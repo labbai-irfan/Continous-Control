@@ -15,6 +15,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     exit 2
 fi
 
+c2_load_module github common
 c2_load_module sync push
 
 c2_github_pull_request_help() {
@@ -55,12 +56,6 @@ Warnings:
   Requires gh. create offers to push your branch first and asks before
   opening the pull request.
 HELP
-}
-
-# Run a read-only gh command; no pager, so output works the same everywhere.
-_c2_github_pr_show() {
-    GH_PAGER="cat" c2_gh_read pr "$@" ||
-        c2_die "$E_GITHUB" "GitHub could not answer (see above)."
 }
 
 c2_github_pull_request() {
@@ -104,8 +99,8 @@ c2_github_pull_request() {
 
     c2_require_repo
     case "$action" in
-        list | status) _c2_github_pr_show "$action" ;;
-        view) _c2_github_pr_show view ${number:+"$number"} ;;
+        list | status) _c2_github_show pr "$action" ;;
+        view) _c2_github_show pr view ${number:+"$number"} ;;
         checkout) _c2_github_pr_checkout "$number" ;;
         create) _c2_github_pr_create ;;
     esac
@@ -156,27 +151,12 @@ _c2_github_pr_create() {
         c2_die "$E_REPO_STATE" "'$current' has no commits that are not already in $remote/$base."
     fi
 
-    if ! c2_is_dry_run; then
-        c2_gh_require
-        if ! c2_interaction_may_prompt && ! c2_is_true "${ASSUME_YES:-false}"; then
-            c2_die "$E_USAGE" "Opening a pull request needs a confirmation, and there is no terminal to ask." \
-                "" "Re-run allowing it (the flag goes before the command):  c2 --yes pr create --fill"
-        fi
-    fi
+    _c2_github_ready "c2 --yes pr create --fill"
 
     # Settle the text before anything is pushed.
-    if [[ "$have_title" == false && "$fill" == false ]]; then
-        c2_interaction_may_prompt || c2_die "$E_USAGE" "The pull request needs a title." \
-            "" "Give one:                 c2 pr create --title \"...\"" \
-            "Or use the commit messages: c2 pr create --fill"
-        c2_prompt title "Title" "$(git log -1 --format=%s)" || c2_cancelled "No answer; nothing was created."
-        have_title=true
-        if [[ "$have_body" == false ]]; then
-            c2_prompt body "Description (optional)" "" || c2_cancelled "No answer; nothing was created."
-        fi
-    fi
-    if [[ "$have_title" == true && -z "${title//[[:space:]]/}" ]]; then
-        c2_die "$E_USAGE" "The title is empty."
+    if [[ "$have_title" == true || "$fill" == false ]]; then
+        _c2_github_ask_text "pull request" "Give one:  c2 pr create --title \"...\"   or use the commit messages:  c2 pr create --fill" \
+            "$(git log -1 --format=%s)"
     fi
 
     local -a gargs=(pr create --base "$base")
@@ -205,13 +185,6 @@ _c2_github_pr_create() {
         fi
     fi
 
-    if c2_is_dry_run; then
-        c2_info "[dry-run] Would run: $(c2_format_cmd gh "${gargs[@]}")"
-        return 0
-    fi
-    c2_confirm_or_cancel "Open this pull request on GitHub now?" "Y"
-    c2_gh_non_interactive "${gargs[@]}" ||
-        c2_die "$E_GITHUB" "GitHub did not create the pull request (see above)." \
-            "" "Try again with:  c2 pr create"
-    c2_success "Pull request opened."
+    _c2_github_change "Open this pull request on GitHub now?" "Y" "${gargs[@]}"
+    if ! c2_is_dry_run; then c2_success "Pull request opened."; fi
 }

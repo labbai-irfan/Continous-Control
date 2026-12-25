@@ -9,9 +9,10 @@
 #   3. run RELEASE_CHECK_COMMAND if configured — shown and CONFIRMED first,
 #      because it is an arbitrary shell command;
 #   4. create an annotated tag via c2_tags_create;
-#   5. optionally publish it via c2_tags_push.
-# The GitHub release step is intentionally not built yet (the github group is a
-# skeleton); --draft is accepted but has no effect until it ships.
+#   5. optionally publish it via c2_tags_push;
+#   6. optionally create the GitHub release via c2_github_releases. Offered on a
+#      terminal when gh is ready and the remote is GitHub. --yes alone never
+#      publishes one; --draft asks for a draft explicitly.
 # ==============================================================================
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     echo "ERROR: ${BASH_SOURCE[0]} is a library and must be sourced, not executed." >&2
@@ -27,7 +28,7 @@ Prepare a release: checks, version suggestion, annotated tag, optional
 push and optional GitHub release.
 
 Options:
-  --draft     Create the GitHub release as a draft
+  --draft     Also create a draft GitHub release (needs gh; notes are generated)
   -h, --help  Show this help
 
 Examples:
@@ -37,7 +38,45 @@ Examples:
 Warnings:
   Requires a clean working tree. Nothing is pushed or published without
   asking. RELEASE_CHECK_COMMAND (if configured) runs first.
+  With --yes the tag is pushed, but a GitHub release is only created with --draft.
 HELP
+}
+
+# _c2_workflows_release_on_github REMOTE: is the host a GitHub one? Only the host
+# counts, not a folder that happens to be called github. Both the configured address
+# and the one after url.*.insteadOf are looked at.
+_c2_workflows_release_on_github() {
+    local url="" host_re='^([a-z+]+://)?([^/@]*@)?[^/:@]*github[^/:]*[:/]'
+    for url in "$(git config --get "remote.$1.url")" "$(git remote get-url "$1" 2>/dev/null)"; do
+        if [[ "$url" =~ $host_re ]]; then return 0; fi
+    done
+    return 1
+}
+
+# _c2_workflows_release_github VERSION REMOTE DRAFT: the GitHub release for a tag
+# that has just been pushed.
+_c2_workflows_release_github() {
+    local version="$1" remote="$2" draft="$3" rc=0
+    local -a opts=(--generate-notes)
+    if [[ "$draft" == true ]]; then
+        opts+=(--draft)
+    else
+        if c2_is_true "${ASSUME_YES:-false}" || ! c2_interaction_may_prompt; then return 0; fi
+        c2_is_true "${GITHUB_ENABLED:-true}" || return 0
+        _c2_workflows_release_on_github "$remote" || return 0
+        c2_command_exists gh && gh auth status >/dev/null 2>&1 || return 0
+        if ! c2_confirm "Also publish a GitHub release for $version? Everyone who can see the repository will see it." "N"; then
+            c2_info "Later:  c2 github releases create $version --generate-notes"
+            return 0
+        fi
+    fi
+    c2_load_module github releases
+    (export ASSUME_YES=true; c2_github_releases create "$version" "${opts[@]}") || rc=$?
+    if ((rc != 0)); then
+        c2_warn "The tag $version is published, but the GitHub release was not created."
+        c2_warn "Retry with:  c2 github releases create $version ${opts[*]}"
+    fi
+    return "$rc"
 }
 
 c2_workflows_release() {
@@ -96,7 +135,13 @@ c2_workflows_release() {
     c2_section "Release"
     c2_kv "Version" "$version"
     c2_kv "Commit" "$(git rev-parse --short HEAD 2>/dev/null || true)"
-    [[ "$draft" == true ]] && c2_warn "GitHub releases are not built in this version; --draft has no effect yet."
+    if [[ "$draft" == true ]]; then
+        c2_kv "GitHub" "draft release"
+        # Find out now, not after the tag exists.
+        [[ -n "$(git remote)" ]] || c2_die "$E_REPO_STATE" "--draft needs a GitHub remote, and there is no remote." \
+            "" "Create one with:  c2 github repo create --push"
+        if ! c2_is_dry_run; then c2_gh_require; fi
+    fi
 
     # Optional configured check — shown and confirmed because it is an arbitrary
     # shell command (from the user's C2 settings, never the project's .c2/config).
@@ -120,7 +165,7 @@ c2_workflows_release() {
 
     # Offer to publish. Skip the whole step under dry-run (nothing was tagged).
     if c2_is_dry_run; then
-        c2_info "[dry-run] Would offer to publish $version to a remote."
+        c2_info "[dry-run] Would offer to publish $version to a remote$([[ "$draft" == true ]] && echo ', then create a draft GitHub release')."
         return 0
     fi
 
@@ -138,13 +183,15 @@ c2_workflows_release() {
         (export ASSUME_YES=true; c2_tags_push "$version" "$remote") || prc=$?
         if ((prc == 0)); then
             c2_success "Released $version and published it to $remote."
-            return 0
+            _c2_workflows_release_github "$version" "$remote" "$draft"
+            return $?
         fi
         c2_warn "Tag $version was created locally, but publishing failed (see above)."
         c2_warn "Retry when ready:  c2 tag push $version $remote"
         return "$E_GIT"
     fi
 
+    [[ "$draft" == false ]] || c2_warn "No GitHub release was created, because the tag is not published."
     c2_info "Tag $version created locally. Publish later with:  c2 tag push $version"
     c2_success "Release $version is tagged locally."
 }

@@ -2,6 +2,7 @@
 # Stand-in for the GitHub CLI in tests: records each call, never uses the network.
 #   FAKE_GH_LOG    file that receives one line per call, arguments in [brackets]
 #   FAKE_GH_AUTH   "no" = nobody is logged in
+#   FAKE_GH_REMOTE URL that "repo create" adds as origin
 #   FAKE_GH_FAIL   words of a command that must fail, e.g. "pr create"
 {
     printf 'prompt=%s ' "${GH_PROMPT_DISABLED:-}"
@@ -14,4 +15,6 @@ if [ "$1 $2" = "auth status" ]; then
     exit 0
 fi
 [ "$1 $2" != "$FAKE_GH_FAIL" ] || { echo "fake gh: refused" >&2; exit 1; }
+# like the real one, repo create adds the remote
+[ "$1 $2" != "repo create" ] || [ -z "$FAKE_GH_REMOTE" ] || git remote add origin "$FAKE_GH_REMOTE"
 echo "fake gh ran: $1 $2"

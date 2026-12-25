@@ -113,6 +113,10 @@ c2_router_init() {
     C2_ACTION_DESC[commits/show]="Show a commit's details and changes (read-only)"
     C2_ACTION_DESC[commits/history]="Short one-line commit history (read-only)"
     C2_ACTION_DESC[github/auth]="Show or manage your GitHub CLI login"
+    C2_ACTION_DESC[github/repository]="View, create, clone or open a GitHub repository (alias: repo)"
+    C2_ACTION_DESC[github/issues]="List, open, view or close issues"
+    C2_ACTION_DESC[github/actions]="See, watch or rerun GitHub Actions runs"
+    C2_ACTION_DESC[github/releases]="List, view or publish GitHub releases"
     C2_ACTION_DESC[github/pull-request]="List, open, view or check out pull requests (alias: pr)"
     C2_ACTION_DESC[workflows/save]="Initialize if needed, stage and commit"
     C2_ACTION_DESC[workflows/sync]="Pull, then push, in one flow"
@@ -289,7 +293,7 @@ c2_router_init() {
         submodules/init submodules/update submodules/sync submodules/status \
         workflows/save workflows/doctor workflows/run workflows/sync workflows/feature \
         workflows/release workflows/cleanup \
-        github/auth github/pull-request \
+        github/auth github/repository github/pull-request github/issues github/actions github/releases \
         commits/commit commits/amend commits/show commits/history \
         repository/clone repository/status repository/info repository/init \
         staging/stage staging/unstage staging/restore staging/diff; do

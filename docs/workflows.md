@@ -154,11 +154,13 @@ never from a project's `.c2/config`. A non-zero check blocks the
 release before anything is tagged. Publishing asks first; nothing is pushed
 without a yes (or `--yes`).
 
-Creating a GitHub release is not built yet (nor is the rest of the `github`
-group), so `--draft` is accepted but has no effect for now.
+Once the tag is published, C2 offers a **GitHub release** when you are on a
+terminal, `gh` is logged in and the remote is GitHub. `--draft` creates a draft
+release, with generated notes, and checks for `gh` before tagging. `--yes` alone
+never creates a GitHub release.
 
 Exit codes: 0; 2 (no version and no terminal); 4 (invalid/duplicate version, or
-a failed check); 5 (publish failed — the tag still exists locally); 7 (declined
+a failed check); 5 (publish failed — the tag still exists locally); 6 (the GitHub release failed — the tag stays published); 7 (declined
 the check); 8 (not a repo, no commits, a dirty tree, or an operation in
 progress). Tests: `tests/workflows/test_release_cleanup.sh`.
 

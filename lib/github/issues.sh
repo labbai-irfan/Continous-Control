@@ -1,82 +1,19 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# C2 — github group
-# File: lib/github/issues.sh
+# C2 — github group | c2 github issues [list | create | view | close]
+# Router: c2 github issues [list | create | view | close]  ->  c2_github_issues
 #
-# USER COMMAND
-#   c2 github issues  (see --help for flags)
+# A layer over `gh issue`; create and close ask first.
 #
-# PLAIN ENGLISH
-#   GitHub.com features via gh CLI (PRs, issues, Actions). Command: issues.
-#
-# GROUP CONTEXT
-#   GitHub.com features via gh CLI (PRs, issues, Actions).
-#
-# ROUTER CONTRACT
-#   Function: c2_github_issues "$@"
-#   Help:     c2_github_issues_help
-#   Loaded by: c2_load_module github issues
-#
-# DEPENDENCIES
-#   Git; lib/core/*; support libraries per lib/LIBRARY.md when needed.
-#
-# DANGER
-#   See BLUEPRINT.md section 5 (danger level).
-#
-# FULL FLOW (implement in c2_github_issues)
-#   1. Parse flags and positional args (-- ends option parsing; paths after).
-#   2. c2_require_repo (+ c2_require_branch / c2_require_no_operation as needed).
-#   3. If nothing to do -> c2_info and return 0.
-#   4. CLI args present -> run without menus; else interactive guide if TTY.
-#   5. Use c2_git / c2_git_try for mutations; c2_git_read for output.
-#   6. Destructive steps -> c2_confirm / c2_confirm_destructive / c2_confirm_force.
-#   7. Print plain-language summary and suggested next command.
-#   Details: BLUEPRINT.md section 5 — github / issues.
-#
-# INTERACTIVE UX (recommended for non-coders)
-#   - Default: c2 sync / c2 workflow sync for "stay up to date".
-#   - Advanced: fetch, pull, push separately (this module).
-#   - Use c2_menu; multi-pick: lib/core/picker.sh; domain lists: see lib/LIBRARY.md (e.g. changes/files.sh).
-#
-# EDGE CASES
-#   - Non-TTY without args: E_USAGE with hints (--yes, paths, --all).
-#   - --dry-run: c2_git prints [dry-run], no changes.
-#   - Merge/rebase in progress: c2_require_no_operation.
-#   - No upstream: suggest c2 push --set-upstream or c2 workflow save.
-#
-# IMPLEMENTATION STATUS
-#   PLANNED, NOT IMPLEMENTED. Only the help text exists; this action is not on
-#   the router allow-list, so c2 refuses to run it until it is built.
-#
-# RELATED COMMANDS
-#   c2 --help github   |   c2 workflow sync   |   c2 status
-#
-# MANUAL TESTS
-#   Playground repo; c2 --dry-run github
-#   See tests/github/ when available.
+# Exit codes: 0; 2 usage, or a change without a terminal and --yes; 3 gh missing;
+# 6 not logged in, or gh failed; 7 declined; 8 not a repository, or wrong state.
 # ==============================================================================
-#
-# Implementation notes:
-#   - Library guard below — never execute this file directly.
-#   - Use only lib/core helpers (MODULE-GUIDE.md).
-#
-# ------------------------------------------------------------------------------
-# c2_github_issues
-#   See FULL FLOW in the header above.
-# ------------------------------------------------------------------------------
-#
-# ------------------------------------------------------------------------------
-# c2_github_issues_help
-#   Router calls this for -h / --help.
-# ------------------------------------------------------------------------------
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     echo "ERROR: ${BASH_SOURCE[0]} is a library and must be sourced, not executed." >&2
     exit 2
 fi
 
-# ==============================================================================
-# HELP  (shown by: c2 ... --help)
-# ==============================================================================
+c2_load_module github common
 
 c2_github_issues_help() {
     cat <<'HELP'
@@ -102,4 +39,56 @@ Examples:
 Warnings:
   Requires gh. create and close ask first.
 HELP
+}
+
+c2_github_issues() {
+    local action="" number="" title="" body="" have_title=false have_body=false create_opt=""
+    while (($# > 0)); do
+        case "$1" in
+            -h | --help) c2_github_issues_help; return 0 ;;
+            --title | --body)
+                (($# >= 2)) || c2_die "$E_USAGE" "Missing value for $1" "Run: c2 github issues --help"
+                create_opt="$1"
+                if [[ "$1" == --title ]]; then title="$2"; have_title=true; else body="$2"; have_body=true; fi
+                shift 2
+                ;;
+            -*) c2_die_unknown_option "$1" "c2 github issues --help" ;;
+            *)
+                if [[ -z "$action" ]]; then action="$1"
+                elif [[ -z "$number" && ("$action" == view || "$action" == close) ]]; then number="${1#\#}"
+                else c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 github issues --help"; fi
+                shift
+                ;;
+        esac
+    done
+    case "${action:=list}" in
+        list | create) ;;
+        view | close)
+            [[ "$number" =~ ^[1-9][0-9]*$ ]] ||
+                c2_die "$E_USAGE" "Which issue? Give its number." "Example: c2 github issues $action 17"
+            ;;
+        *) c2_die "$E_USAGE" "Unknown action: $action" "Use: list, create, view or close" ;;
+    esac
+    if [[ -n "$create_opt" && "$action" != create ]]; then
+        c2_die "$E_USAGE" "$create_opt only works with: c2 github issues create"
+    fi
+
+    c2_require_repo
+    case "$action" in
+        list) _c2_github_show issue list ;;
+        view) _c2_github_show issue view "$number" ;;
+        close)
+            _c2_github_ready "c2 --yes github issues close $number"
+            _c2_github_change "Close issue #$number on GitHub?" "Y" issue close "$number"
+            if ! c2_is_dry_run; then c2_success "Closed issue #$number."; fi
+            ;;
+        create)
+            _c2_github_ready "c2 --yes github issues create --title \"...\""
+            _c2_github_ask_text issue "Give one:  c2 github issues create --title \"...\"" ""
+            c2_section "New issue"
+            c2_kv "Title" "$title"
+            _c2_github_change "Open this issue on GitHub now?" "Y" issue create --title "$title" --body "$body"
+            if ! c2_is_dry_run; then c2_success "Issue opened."; fi
+            ;;
+    esac
 }

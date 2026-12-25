@@ -1,12 +1,17 @@
 # C2 github
 
-GitHub commands, through the [GitHub CLI](https://cli.github.com) (`gh`). Built so
-far: **auth** and **pull-request**. Not built yet: repository, issues, actions,
-releases. Alias: `c2 gh`.
+GitHub commands, through the [GitHub CLI](https://cli.github.com) (`gh`):
+**auth**, **repo**, **pr**, **issues**, **actions** and **releases**. Alias:
+`c2 gh`.
 
 They contact GitHub when you run them. Without `gh` they exit 3 and say how to
 install it; when nobody is logged in they exit 6. `GITHUB_ENABLED=false` turns
 them all off.
+
+Everything that changes something on GitHub asks first. Without a terminal, pass
+`--yes` before the command, or it exits 2. `--dry-run` changes nothing. Shared exit
+codes: 0; 2 (usage); 3 (`gh` missing); 6 (not logged in, or GitHub refused); 7
+(declined); 8 (not a repository, or in the wrong state).
 
 ## c2 github auth
 
@@ -53,6 +58,58 @@ overwrite uncommitted changes.
 Exit: 0; 2 (usage, or no terminal and no `--yes`); 3; 5 (push failed); 6 (not
 logged in, or GitHub refused); 7 (declined); 8 (not a repository, detached HEAD, on
 the base branch, nothing to merge, no such remote).
+
+## c2 github repo
+
+```bash
+c2 github repo [view [OWNER/REPO]]
+c2 github repo create [NAME] [--public | --private] [--push]
+c2 github repo clone <OWNER/REPO> [dir]
+c2 github repo browse
+```
+
+- **create** makes a repository for the current project and adds it as
+  `DEFAULT_REMOTE`; refused when that remote exists. The name defaults to the folder
+  name. **Private unless you pass `--public`**, which adds a warning. `--push` also
+  publishes the current branch.
+- **clone** only clones. [`c2 clone`](../../lib/clone/README.md) also sets the
+  project up.
+- **browse** opens the repository in the browser.
+
+## c2 github issues
+
+```bash
+c2 github issues [list]
+c2 github issues create [--title T] [--body TEXT]
+c2 github issues view <N>
+c2 github issues close <N>
+```
+
+create asks for a missing title on a terminal, and needs `--title` without one.
+
+## c2 github actions
+
+```bash
+c2 github actions [list [--limit N]]     # default 10
+c2 github actions view <RUN-ID> [--log]
+c2 github actions watch <RUN-ID>
+c2 github actions rerun <RUN-ID>
+c2 github actions workflows
+```
+
+Only rerun changes anything.
+
+## c2 github releases
+
+```bash
+c2 github releases [list]
+c2 github releases view <TAG>
+c2 github releases create <TAG> [--notes TEXT] [--generate-notes] [--draft] [--prerelease]
+```
+
+The tag must already be on GitHub (`c2 tag push <TAG>`); otherwise create fails
+instead of letting GitHub make a tag on the default branch. To tag and release in
+one go, use [`c2 release`](../workflows.md#c2-release).
 
 ## Tests
 

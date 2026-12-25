@@ -1,6 +1,6 @@
 # C2 commands
 
-Only commands that work today are listed. Not built yet: `c2 history bisect`, `c2 rebase interactive`, `c2 github repository`, `issues`, `actions` and `releases`, and the `lfs` group; they say so when run.
+Only commands that work today are listed. Not built yet: `c2 history bisect`, `c2 rebase interactive`, and the `lfs` group; they say so when run.
 `c2 help` lists every group; `c2 <command> --help` shows the full help of one command.
 
 ## Global options
@@ -70,6 +70,10 @@ Put them before the command: `c2 -y clone ...`
 | `c2 submodule [status\|init\|sync\|update]` | Manage Git submodules | [submodules.md](commands/submodules.md); alias `c2 submodules`; update asks before network; bare `c2 submodule` = status |
 | `c2 github auth [status\|login\|logout\|setup-git]` | Show or manage your GitHub CLI login | [github.md](commands/github.md#c2-github-auth); needs `gh`; logout and setup-git confirmed |
 | `c2 pr [list\|status\|create\|view\|checkout]` | Pull requests | [github.md](commands/github.md#c2-pr); needs `gh`; create pushes the branch if needed, asks before each step |
+| `c2 github repo [view\|create\|clone\|browse]` | GitHub repositories | [github.md](commands/github.md#c2-github-repo); create is private by default |
+| `c2 github issues [list\|create\|view\|close]` | Issues | [github.md](commands/github.md#c2-github-issues); create and close confirmed |
+| `c2 github actions [list\|view\|watch\|rerun\|workflows]` | GitHub Actions runs | [github.md](commands/github.md#c2-github-actions); rerun confirmed |
+| `c2 github releases [list\|view\|create]` | GitHub releases | [github.md](commands/github.md#c2-github-releases); create confirmed; the tag must be pushed first |
 
 `c2 init` and `c2 config` are separate on purpose: **init** creates the file, **config** works with it.
 `c2 config init` is rejected.
