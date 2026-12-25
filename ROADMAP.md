@@ -2,12 +2,12 @@
 
 ## Implementation status (2026-12-25)
 
-**Built:** 84 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
+**Built:** 86 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
 
 **Not built (help text only):**
 
 - `c2 history bisect`, `c2 rebase interactive`
-- the `github` group: auth, repository, pull-request, issues, actions, releases (and so `c2 release --draft`)
+- the rest of the `github` group: repository, issues, actions, releases (and so `c2 release --draft`)
 - the `lfs` group: install, track, status, sync
 - `c2 doctor` checks: Git identity, upstream, operation in progress, remote, LFS, hooks, fsck, size
 
@@ -233,15 +233,16 @@ Test by committing a fake `.env` and a fake `AKIA...` key in the playground and 
 **Goal:** `gh`-based features. They must degrade gracefully when `gh` is missing.
 
 - [x] `c2_gh_require` in `lib/core/github.sh`. Make sure it's finished and tested first.
-- [ ] `github/auth.sh` → `repository.sh` → `pull-request.sh` → `issues.sh` → `actions.sh` → `releases.sh`
+- [x] `github/auth.sh`, `pull-request.sh`
+- [ ] `github/repository.sh` → `issues.sh` → `actions.sh` → `releases.sh`
 
 Use a **throwaway private GitHub repo** for manual testing.
 
 **Done when:**
-- [ ] With `gh` removed from PATH, every github command exits 3 with install hints.
-- [ ] `github pr create` offers to push the branch first.
+- [x] With `gh` removed from PATH, every built github command exits 3 with install hints.
+- [x] `github pr create` offers to push the branch first.
 - [ ] Nothing is published without a confirmation.
-- [ ] `tests/github` covers routing and the missing-`gh` case, with no network access.
+- [x] `tests/github` covers routing and the missing-`gh` case, with no network access.
 
 ---
 
@@ -317,7 +318,7 @@ Run this checklist at the end:
 | 5 | Destructive and history | Done except `rebase interactive` and `history bisect` |
 | 6 | Advanced Git | Done except LFS |
 | 7 | Hooks, security, templates | Done |
-| 8 | GitHub | Not started (only the `gh` wrapper in `lib/core/github.sh`) |
+| 8 | GitHub | auth and pull-request done; not yet tried against the real GitHub |
 | 9 | Workflows | Done except GitHub releases |
 | 10 | Documentation | Done except `LICENSE` and a changelog |
 | 11 | Final validation | Open: macOS, Windows, interactive menus |

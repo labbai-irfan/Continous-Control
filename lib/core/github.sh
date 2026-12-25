@@ -279,7 +279,7 @@ Install GitHub CLI:
 
 Run:
 
-  gh auth login
+  c2 github auth login
 
 Never paste a GitHub access token into this application."
 

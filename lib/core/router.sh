@@ -112,6 +112,8 @@ c2_router_init() {
     C2_ACTION_DESC[commits/amend]="Change the last commit (confirmed; typed yes if pushed)"
     C2_ACTION_DESC[commits/show]="Show a commit's details and changes (read-only)"
     C2_ACTION_DESC[commits/history]="Short one-line commit history (read-only)"
+    C2_ACTION_DESC[github/auth]="Show or manage your GitHub CLI login"
+    C2_ACTION_DESC[github/pull-request]="List, open, view or check out pull requests (alias: pr)"
     C2_ACTION_DESC[workflows/save]="Initialize if needed, stage and commit"
     C2_ACTION_DESC[workflows/sync]="Pull, then push, in one flow"
     C2_ACTION_DESC[sync/fetch]="Download remote commits and branches (no working-tree change)"
@@ -287,6 +289,7 @@ c2_router_init() {
         submodules/init submodules/update submodules/sync submodules/status \
         workflows/save workflows/doctor workflows/run workflows/sync workflows/feature \
         workflows/release workflows/cleanup \
+        github/auth github/pull-request \
         commits/commit commits/amend commits/show commits/history \
         repository/clone repository/status repository/info repository/init \
         staging/stage staging/unstage staging/restore staging/diff; do

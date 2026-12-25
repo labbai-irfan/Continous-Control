@@ -4,9 +4,8 @@ Legend: `[x]` done & tested · `[~]` done with a known limitation · `[ ]` not b
 
 ## 0. Verification status
 
-Last full run (2026-12-25, Linux, Bash 5.3, Git 2.56): **every suite passes**. One
-file, `tests/github/test_github.sh`, and the placeholder `tests/sync/test_sync.sh`
-are empty and skipped. ShellCheck is clean at warning level. Not run yet:
+Last full run (2026-12-25, Linux, Bash 5.3, Git 2.56): **every suite passes**. The
+placeholder `tests/sync/test_sync.sh` is empty and skipped. ShellCheck is clean at warning level. Not run yet:
 macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh`.
 
 ---
@@ -68,7 +67,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 
 ¹ clone is documented via `lib/clone/README.md` + the overview table.
 
-Allow-list total: **84 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
+Allow-list total: **86 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
 
 ## 3. Interaction system (Auto / Interactive / Direct)
 
@@ -95,7 +94,7 @@ Allow-list total: **84 actions**. Global flags: `-h -V -v -q -n -y --interactive
 - [x] core, interaction, line-endings, clone, config, config-store, detectors, doctor, git-config (×2), info, init (×2), preferences, project, repository, staging-smoke, restore, commits/save, workflows/run
 - [x] sync: fetch, pull, push; workflows: sync, feature, release+cleanup; branches; remotes; tags; stash; history; merge; recovery; rebase
 - [x] repository/status, worktree, maintenance, hooks (commands and what the hooks check), security, submodules, help
-- [ ] skip-stubs (github and the placeholder sync/test_sync) — for unbuilt groups, not coverage
+- [ ] skip-stub: the placeholder sync/test_sync, not coverage
 
 ## 6. Documentation
 
@@ -124,8 +123,9 @@ Allow-list total: **84 actions**. Global flags: `-h -V -v -q -n -y --interactive
 - [x] `maintenance` group done (gc/fsck/prune/repository-size; deep gc & prune confirmed)
 - [x] `hooks` group done (status/install/manage; marker-tracked, backups); the three templates perform real checks
 - [x] `security` group done (secrets/sensitive-files/security-check; heuristic, read-only, nothing uploaded)
+- [x] `github auth` and `github pull-request` done (tested with a fake `gh`, not yet against GitHub)
 - [x] `submodules` group done (status/init/sync/update; update asks before network)
-- [ ] Still skeleton: lfs, github, `history bisect`, `rebase interactive`
+- [ ] Still skeleton: lfs, `github repository/issues/actions/releases`, `history bisect`, `rebase interactive`
 - [ ] Remaining doctor checks: identity, upstream, operation-state, remote, LFS, hooks, fsck, size
 
 ---

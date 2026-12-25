@@ -38,7 +38,7 @@ Unknown keys are ignored with a warning. Invalid values fall back to the default
 | `PROTECTED_BRANCHES` | `main master develop` | Never auto-deleted, extra warnings |
 | `CONFIRM_DESTRUCTIVE` | `true` | Ask before destructive operations |
 | `DRY_RUN` | `false` | Same as `--dry-run` |
-| `GITHUB_ENABLED` | `true` | GitHub CLI features (no command uses them yet) |
+| `GITHUB_ENABLED` | `true` | Allow the [GitHub commands](commands/github.md) |
 | `GITHUB_CLI_REQUIRED` | `false` | Missing `gh` is a failure in `c2 doctor` (a warning when `false`) |
 | `HOOKS_ENABLED` | `true` | Allow installing Git hooks |
 | `SYNC_STRATEGY` | `ff-only` | How `c2 sync` pulls: `ff-only` (stop if the branches diverged), `rebase` or `merge`. A flag on the command wins. `c2 pull` does not use it |

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Stand-in for the GitHub CLI in tests: records each call, never uses the network.
+#   FAKE_GH_LOG    file that receives one line per call, arguments in [brackets]
+#   FAKE_GH_AUTH   "no" = nobody is logged in
+#   FAKE_GH_FAIL   words of a command that must fail, e.g. "pr create"
+{
+    printf 'prompt=%s ' "${GH_PROMPT_DISABLED:-}"
+    for a in "$@"; do printf '[%s]' "$a"; done
+    printf '\n'
+} >>"$FAKE_GH_LOG"
+if [ "$1 $2" = "auth status" ]; then
+    [ "$FAKE_GH_AUTH" != no ] || { echo "You are not logged into any GitHub hosts." >&2; exit 1; }
+    echo "Logged in to github.com account tester"
+    exit 0
+fi
+[ "$1 $2" != "$FAKE_GH_FAIL" ] || { echo "fake gh: refused" >&2; exit 1; }
+echo "fake gh ran: $1 $2"
