@@ -48,7 +48,7 @@ run "$ROOT/c2.sh" hooks install --all
 ok "install --all exits 0" is "$RC" 0
 if [[ -n "${C2_TEST_HOOK_SHELL:-}" ]]; then
     for h in pre-commit commit-msg pre-push; do
-        sed -i "1s|.*|#!$(command -v "$C2_TEST_HOOK_SHELL")|" ".git/hooks/$h"
+        sed -i.bak "1s|.*|#!$(command -v "$C2_TEST_HOOK_SHELL")|" ".git/hooks/$h"
     done
 fi
 

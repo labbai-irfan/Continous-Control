@@ -12,7 +12,7 @@ stdout (no pager).
 c2 log [-n N] [--graph] [--author A] [--since DATE] [-- path]
 ```
 
-A readable history: short hash, date, author, subject. `-n` limits the count
+A readable history: short hash, date, author, subject. `-n` (or `--number`) limits the count
 (default `HISTORY_LIMIT`, 20); `--graph` draws branch/merge lines; `--author`
 and `--since` filter; paths go **after `--`** (`c2 log -- src/app.js`). A bare
 positional is rejected with guidance (use `--` for paths). Exit: 0, 2 (bad `-n`
@@ -26,7 +26,15 @@ c2 reflog [-n N] [ref]
 
 Every position `HEAD` (or a named branch) has been at — including commits that
 look lost, which is how you undo mistakes (see [`c2 recover`](recovery.md)). `-n`
-limits the entries. Exit: 0, 2 (bad `-n`), 4 (no such ref), 8 (not a repo).
+(or `--number`) limits the entries. Exit: 0, 2 (bad `-n`), 4 (no such ref), 8 (not a repo).
+
+## c2 commits history
+
+```bash
+c2 commits history [-n N | --number N] [--graph] [REF]
+```
+
+A short, one-line history. Read-only; [`c2 log`](#c2-log) is the dated view.
 
 ## c2 search
 

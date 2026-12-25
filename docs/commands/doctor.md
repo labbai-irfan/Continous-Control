@@ -27,7 +27,7 @@ Anything else is rejected with exit status 2 and does not start the setup descri
 
 | Section | Check | Required? | Fails when |
 |---------|-------|-----------|------------|
-| Environment | Bash version | yes | older than 4.2 |
+| Environment | Bash version | yes | older than 4.4 |
 | | Git installed | yes | `git` is missing or cannot run |
 | | Git version | yes | older than 2.23 (`c2 unstage` and `c2 restore` use `git restore`) |
 | | Required utilities | yes | `awk`, `sed`, `grep`, `sort` or `mktemp` is missing |

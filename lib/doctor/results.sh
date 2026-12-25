@@ -85,7 +85,7 @@ c2_doctor_total() {
 
 c2_doctor_count() {
     local want="${1:-}" s="" n=0
-    # ${arr[@]+...}: an empty array is "unset" to `set -u` in Bash 4.2-4.3.
+    # ${arr[@]+...}: an empty array is "unset" to `set -u` before Bash 4.4.
     for s in ${_C2_DOCTOR_STATUS[@]+"${_C2_DOCTOR_STATUS[@]}"}; do
         if [[ "$s" == "$want" ]]; then
             n=$((n + 1))

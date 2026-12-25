@@ -53,9 +53,9 @@ c2 hooks install [NAME | --all]
 Copies the example hook(s) into `.git/hooks` and marks them executable. A hook
 C2 already manages is updated in place; a **different** existing hook is backed
 up (`<name>.bak.<time>`) after you confirm — decline and that hook is left alone.
-Refused when `HOOKS_ENABLED=false` (exit 2). Exit: 0, 2 (no name/`--all`, or
-hooks disabled), 4 (no such template), 7 (declined a backup in `--direct` only;
-normally it just skips), 8 (not a repo). `--dry-run` writes nothing.
+Refused when `HOOKS_ENABLED=false` (exit 2). Exit: 0 (also when you decline a
+backup: that hook is skipped), 2 (no name/`--all`, or hooks disabled), 4 (no
+such template), 8 (not a repo). `--dry-run` writes nothing.
 
 ## c2 hooks manage
 

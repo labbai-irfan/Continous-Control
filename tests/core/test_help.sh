@@ -61,5 +61,36 @@ done <<<"$tables"
 out="$("$ROOT/c2.sh" help staging)"
 ok "built actions are not marked" lacks "$out" "not built yet"
 
+# The "Run: ... --help" line of each group help must name a command that works
+for group in init config preferences; do
+    out="$("$ROOT/c2.sh" help "$group")"
+    ok "help $group: says c2 $group --help" has "$out" "Run: c2 $group --help"
+    ok "that command works: c2 $group --help" "$ROOT/c2.sh" "$group" --help >/dev/null
+done
+
+# An existing group with a wrong action is not an "unknown command: <group>"
+rc=0
+out="$("$ROOT/c2.sh" lfs nosuch 2>&1)" || rc=$?
+ok "lfs nosuch: exit 2" test "$rc" -eq 2
+ok "lfs nosuch: names the action" has "$out" "Unknown lfs command: nosuch"
+ok "lfs nosuch: points to the group help" has "$out" "c2 help lfs"
+out="$("$ROOT/c2.sh" lfs --help 2>&1)" || true
+ok "lfs --help shows the group help" has "$out" "Run: c2 lfs <action> --help"
+rc=0
+out="$("$ROOT/c2.sh" nosuch 2>&1)" || rc=$?
+ok "unknown word: still an unknown command" has "$rc $out" "Unknown command: nosuch"
+
+# Child steps (menus, workflows) use the Bash that runs C2, not the one in PATH
+mkdir -p "$C2_TEST_SANDBOX/otherbash"
+printf '#!/bin/sh\necho WRONG-BASH\n' >"$C2_TEST_SANDBOX/otherbash/bash"
+chmod +x "$C2_TEST_SANDBOX/otherbash/bash"
+out="$("$BASH" --norc --noprofile -c '
+    source "$1/lib/core/common.sh"; c2_bootstrap
+    source "$1/lib/core/router.sh"; c2_router_init
+    C2_ROOT="$1"; PATH="$2:$PATH"
+    c2_router_run_child staging diff --help' _ "$ROOT" "$C2_TEST_SANDBOX/otherbash" 2>&1)" || true
+ok "child steps do not take bash from PATH" lacks "$out" "WRONG-BASH"
+ok "child step ran" has "$out" "c2 diff"
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

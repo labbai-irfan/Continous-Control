@@ -505,7 +505,7 @@ c2_router_dispatch() {
 c2_router_run_child() {
     local group="${1:-}" action="${2:-}"
     shift 2 || true
-    local -a cmd=(bash "$C2_ROOT/c2.sh")
+    local -a cmd=("$BASH" "$C2_ROOT/c2.sh")
     if ((${#C2_GLOBAL_FLAG_ARGS[@]} > 0)); then
         cmd+=("${C2_GLOBAL_FLAG_ARGS[@]}")
     fi
@@ -533,7 +533,13 @@ c2_router_group_help() {
             printf '  %s\n' "$a"
         fi
     done
-    printf '\nRun: c2 %s <action> --help\n' "$group"
+    # A group whose only action has its name (init, config, preferences) is run
+    # without an action word: "c2 init init --help" would be an error.
+    if [[ "${C2_GROUP_ACTIONS[$group]:-}" == "$group" ]]; then
+        printf '\nRun: c2 %s --help\n' "$group"
+    else
+        printf '\nRun: c2 %s <action> --help\n' "$group"
+    fi
 }
 
 c2_router_help() {

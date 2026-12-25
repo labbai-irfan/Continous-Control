@@ -55,7 +55,7 @@ or Git refused), 7 (menu cancelled), 8 (not a repo).
 ## c2 branch delete
 
 ```bash
-c2 branch delete <name> [--force]
+c2 branch delete <name> [-f | --force]
 ```
 
 Deletes a **local** branch. Destructive, so it always confirms. A safe delete

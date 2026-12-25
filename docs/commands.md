@@ -39,7 +39,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 amend [-m MSG \| --no-edit]` | Change the last commit: new message and/or add staged changes | [amend.md](commands/amend.md), **rewrites history**, confirmed; typed "yes" if already pushed |
 | `c2 save [-m MSG]` | Initialize if needed, stage, commit (through `c2 commit`) | [save.md](commands/save.md), also `c2 workflow save` |
 | `c2 doctor [--full] [--verbose] [--json]` | Check that C2 and the project are healthy | [doctor.md](commands/doctor.md), read-only, also `c2 workflow doctor` |
-| `c2 run [NAME]` | Run a user-defined workflow (a file of C2 commands); no NAME lists them | [run.md](commands/run.md), changes are confirmed once; destructive and network steps are refused |
+| `c2 run [NAME]` | Run a user-defined workflow (a file of C2 commands); no NAME lists them | [run.md](commands/run.md), shows the steps; changes are confirmed once (default No for workflows from the repository); destructive and network steps are refused |
 | `c2 fetch [remote] [--all] [--prune] [--tags]` | Download remote commits/branches (updates remote-tracking refs; no working-tree change) | [fetch.md](commands/fetch.md), asks before the network; `c2 --yes fetch` in CI |
 | `c2 pull [remote] [branch] [--rebase\|--merge\|--ff-only]` | Bring remote commits into the current branch (fast-forward by default) | [pull.md](commands/pull.md), asks before the network; stops on divergence/conflict with guidance |
 | `c2 push [remote] [branch] [-u] [--force] [--tags]` | Publish local commits (no force by default; `--force` = force-with-lease, confirmed) | [push.md](commands/push.md), refuses without upstream; rejected push guides to pull first |
@@ -62,7 +62,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 revert <commit...> [--no-commit] [--mainline N]` | Undo commits with new commits (safe for shared history) | [recovery.md](commands/recovery.md#c2-revert); `--continue\|--abort\|--skip` on conflict |
 | `c2 cherry-pick <commit...> [-x] [--no-commit]` | Copy commits onto the current branch | [recovery.md](commands/recovery.md#c2-cherry-pick); `--continue\|--abort\|--skip` on conflict |
 | `c2 rebase interactive [BASE \| -n N]` | Edit, reorder, squash or drop recent commits | [rebase.md](commands/rebase.md#c2-rebase-interactive); needs a terminal; pushed commits need typed "yes" |
-| `c2 rebase <upstream> [--onto NEWBASE] [--autostash]` | Replay commits on top of another branch (rewrites history) | [rebase.md](commands/rebase.md); `c2 rebase continue\|skip\|abort`; upstream-tracked needs typed "yes" |
+| `c2 rebase <upstream> [--onto NEWBASE] [--autostash]` | Replay commits on top of another branch (rewrites history) | [rebase.md](commands/rebase.md); `c2 rebase continue\|skip\|abort`; upstream-tracked needs typed "yes"; without a terminal it needs `--yes` |
 | `c2 show [REF] [--stat]` | Show a commit's details and changes | read-only, also `c2 commits show`; default HEAD |
 | `c2 commits history [-n N] [--graph] [REF]` | Short one-line commit history | read-only; the dated view is `c2 log` |
 | `c2 worktree [list\|create\|remove\|prune]` | Manage extra working folders (several branches at once) | [worktree.md](commands/worktree.md); remove/prune confirmed; bare `c2 worktree` lists |
@@ -98,7 +98,7 @@ Put them before the command: `c2 -y clone ...`
 
 ## Commands that need `.c2/config`
 
-`c2 save` and `c2 doctor` initialize the project automatically when `.c2/config` is missing, then continue. Invalid, unsupported or unreadable files are never overwritten: `save` stops with an error, while `doctor` runs and reports the problem. Everything else works with Git only.
+`c2 save`, `c2 sync` and `c2 doctor` initialize the project automatically when `.c2/config` is missing, then continue. Invalid, unsupported or unreadable files are never overwritten: `save` and `sync` stop with an error, while `doctor` runs and reports the problem. Everything else works with Git only.
 
 ## Exit codes
 

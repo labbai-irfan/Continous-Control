@@ -49,9 +49,10 @@ status   info   diff   doctor   log   reflog   search
 stage   unstage   commit   save
 ```
 
-If a workflow contains any changing step, C2 asks **once** before running — "this
-workflow changes your repository, run all N steps?" — and then runs every step
-without prompting again. Without a terminal, pass `--yes` **before** the command
+C2 shows the steps of a workflow before it runs them. If a workflow contains any
+changing step, C2 asks **once** before running and then runs every step without
+prompting again. For a workflow that comes with the repository
+(`.c2/workflows/`) the default answer is **No**: read the steps first. Without a terminal, pass `--yes` **before** the command
 (`c2 --yes run NAME`); otherwise it refuses with exit 2 and changes nothing.
 Destructive or network operations (`restore`, `reset`, `push`, `merge`,
 `rebase`, …) are still **not** allowed in a workflow.

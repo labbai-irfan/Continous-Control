@@ -41,6 +41,8 @@ conflict it **stops and shows the next commands** — it never auto-aborts. It
   (`git <op> --abort`). It does not abort for you.
 - The `SYNC_STRATEGY` setting is **not** used here, only by `c2 sync`: choose
   with the flags above.
+- **Branch names starting with `-` or `+` are refused**, so a name cannot act as
+  a Git option or force an update.
 
 ## Exit codes
 

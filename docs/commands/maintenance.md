@@ -8,7 +8,7 @@ touches the working tree.
 ## c2 maintenance repository-size
 
 ```bash
-c2 maintenance repository-size [-n N]
+c2 maintenance repository-size [-n N | --number N]
 ```
 
 Read-only. Shows the on-disk object counts and sizes (`git count-objects -vH`)
@@ -47,6 +47,7 @@ c2 maintenance prune [--reflog]
 Deletes unreachable loose objects. By default objects still reachable from the
 reflog are **kept** (confirmed once). `--reflog` expires the reflog first — which
 removes the safety net `c2 recover` relies on — so it requires typing **"yes"**.
+Stash entries are kept.
 Exit: 0, 7 (declined), 8 (not a repo). `--dry-run` / `--yes` as elsewhere.
 
 ## Tests

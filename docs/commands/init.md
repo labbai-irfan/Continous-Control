@@ -29,7 +29,7 @@ Invalid, unreadable, or unsupported `.c2/config` files are not replaced automati
 
 ## Automatic bootstrap
 
-`c2 save` (and other commands that need project metadata) run this same workflow in-process when `.c2/config` is missing, then continue. `c2 init` itself does not bootstrap again.
+`c2 save`, `c2 sync` and `c2 doctor` run this same workflow in-process when `.c2/config` is missing, then continue. `c2 init` itself does not bootstrap again.
 
 | Command | Bootstrap |
 |---------|-----------|
@@ -37,7 +37,7 @@ Invalid, unreadable, or unsupported `.c2/config` files are not replaced automati
 | `c2 config` | Exempt (stored file only; does not initialize) |
 | `c2 clone` | Exempt; writes config after clone |
 | `c2 git-init` | Exempt |
-| `c2 save` | Required |
+| `c2 save`, `c2 sync`, `c2 doctor` | Run it when `.c2/config` is missing |
 | `c2 status`, `stage`, `restore`, … | Not required (Git-only) |
 
 ## Exit codes

@@ -41,10 +41,10 @@ c2_load_module config state
 c2_load_module project profile
 c2_load_module project health
 c2_load_module lfs common
-# Minimum versions (docs/installation.md): Bash 4.2 is enforced at startup by
+# Minimum versions (docs/installation.md): Bash 4.4 is enforced at startup by
 # lib/core/common.sh; Git 2.23 is where `git restore` appeared.
 C2_DOCTOR_MIN_BASH_MAJOR=4
-C2_DOCTOR_MIN_BASH_MINOR=2
+C2_DOCTOR_MIN_BASH_MINOR=4
 C2_DOCTOR_MIN_GIT_MAJOR=2
 C2_DOCTOR_MIN_GIT_MINOR=23
 C2_DOCTOR_NET_TIMEOUT=15

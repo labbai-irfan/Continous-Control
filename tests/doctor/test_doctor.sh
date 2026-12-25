@@ -127,17 +127,32 @@ test_bash_version() {
     local out=""
     out="$(inproc "$C2_TEST_SANDBOX" '
         c2_doctor_reset; _c2_doctor_check_bash 5 1; echo "newer=$(doctor_status_of bash)"
-        c2_doctor_reset; _c2_doctor_check_bash 4 2; echo "exact=$(doctor_status_of bash)"
+        c2_doctor_reset; _c2_doctor_check_bash 4 4; echo "exact=$(doctor_status_of bash)"
         c2_doctor_reset; _c2_doctor_check_bash;     echo "real=$(doctor_status_of bash)"
-        c2_doctor_reset; _c2_doctor_check_bash 4 1; echo "old41=$(doctor_status_of bash)|$(doctor_detail_of bash)"
+        c2_doctor_reset; _c2_doctor_check_bash 4 3; echo "old43=$(doctor_status_of bash)|$(doctor_detail_of bash)"
         c2_doctor_reset; _c2_doctor_check_bash 3 2; echo "old32=$(doctor_status_of bash)|$(doctor_detail_of bash)"
     ')" || true
     expect "supported Bash versions pass" contains "$out" "newer=ok"
     expect "the minimum Bash version passes" contains "$out" "exact=ok"
     expect "the running Bash passes" contains "$out" "real=ok"
     expect "unsupported Bash fails with found and required versions" \
-        contains "$out" "old32=fail|found 3.2, requires 4.2 or newer"
-    expect "Bash 4.1 is unsupported" contains "$out" "old41=fail"
+        contains "$out" "old32=fail|found 3.2, requires 4.4 or newer"
+    expect "Bash 4.3 is unsupported" contains "$out" "old43=fail"
+}
+
+# The startup check in common.sh, run with a pretended version (BASH_VERSINFO
+# is read-only, so the block is copied with another variable name).
+test_bash_startup_check() {
+    local block="" v="" rc=0 got=""
+    block="$(sed -n '/^# Bash version check/,/^fi$/p' "$ROOT/lib/core/common.sh")"
+    block="${block//BASH_VERSINFO/V}"
+    for v in "3 2" "4 3" "4 4" "5 0"; do
+        rc=0
+        bash --norc --noprofile -c "V=($v); check() { $block
+}; check" 2>/dev/null || rc=$?
+        got+="$v=$rc;"
+    done
+    expect "startup refuses Bash below 4.4" contains "$got" "3 2=3;4 3=3;4 4=0;5 0=0;"
 }
 
 test_git_checks() {
@@ -931,6 +946,7 @@ run_test() {
 }
 
 run_test test_bash_version
+run_test test_bash_startup_check
 run_test test_git_checks
 run_test test_utilities
 run_test test_github_cli

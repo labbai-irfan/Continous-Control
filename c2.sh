@@ -137,6 +137,14 @@ c2_main() {
     fi
 
     if ! c2_router_resolve "$@"; then
+        local group=""
+        if group="$(c2_router_normalize_group "$1")"; then
+            if [[ "${2:-}" == "-h" || "${2:-}" == "--help" ]]; then
+                c2_router_group_help "$group"
+                return 0
+            fi
+            c2_die "$E_USAGE" "Unknown $1 command: ${2:-}" "Run: c2 help $1"
+        fi
         c2_die "$E_USAGE" "Unknown command: ${1:-}" "Run: c2 --help"
     fi
 

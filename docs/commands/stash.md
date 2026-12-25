@@ -9,7 +9,7 @@ means `stash@{n}` and the default is the newest (`stash@{0}`).
 ## c2 stash create
 
 ```bash
-c2 stash create [-m MSG] [--include-untracked] [--keep-index]
+c2 stash create [-m MSG | --message MSG] [-u | --include-untracked] [--keep-index]
 ```
 
 Saves tracked modifications (and, with `-u`/`--include-untracked`, new untracked

@@ -32,7 +32,7 @@ repo). `--dry-run` creates nothing.
 ## c2 worktree remove
 
 ```bash
-c2 worktree remove <path> [--force]
+c2 worktree remove <path> [-f | --force]
 ```
 
 Removes a linked worktree folder, after confirmation. Refuses when the worktree

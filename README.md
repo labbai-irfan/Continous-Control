@@ -23,7 +23,7 @@ C2 is a Bash CLI for Git projects: clone, configure, inspect, stage, and save wo
 
 `c2 init` initializes a Git project: it detects the stack and writes `.c2/config`. `c2 config` shows and edits that stored file. It does not initialize a project, and `c2 config init` is not a command.
 
-`c2 save` initializes the project automatically when `.c2/config` is missing, then continues the save. `c2 doctor` does the same, then runs a read-only health check of C2 and the project; it never repairs anything and never replaces an invalid `.c2/config`. `c2 clone` does not need a local configuration before cloning; it writes `.c2/config` after a successful clone. `c2 git-init` only creates the Git repository.
+`c2 save` and `c2 sync` initialize the project automatically when `.c2/config` is missing, then continue. `c2 doctor` does the same, then runs a read-only health check of C2 and the project; it never repairs anything and never replaces an invalid `.c2/config`. `c2 clone` does not need a local configuration before cloning; it writes `.c2/config` after a successful clone. `c2 git-init` only creates the Git repository.
 
 `c2 status` shows what is happening in the repository right now (changed files, ahead/behind). `c2 info` shows what the repository is (location, revision, latest commit, remotes with credentials hidden, commit/tag/stash counts). Both are read-only; `info` never uses the network and needs no `.c2/config`. `c2 doctor` checks the environment.
 
@@ -64,6 +64,8 @@ CI runs ShellCheck and the suite on Linux for every push and pull request. macOS
 - [c2 doctor](docs/commands/doctor.md)
 - [c2 info](docs/commands/info.md)
 - [All commands](docs/commands.md)
+- [Installation](docs/installation.md)
+- [Changelog](CHANGELOG.md)
 - [Settings and project configuration](docs/configuration.md)
 - [Library layout](lib/LIBRARY.md)
 - [Init modules](lib/init/README.md)

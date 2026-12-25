@@ -17,7 +17,7 @@ annotated tags, the message subject. A shell-glob `pattern` filters by name
 ## c2 tag create
 
 ```bash
-c2 tag create <name> [ref] [-m MSG] [--lightweight] [--sign]
+c2 tag create <name> [ref] [-m MSG] [-l | --lightweight] [-s | --sign]
 ```
 
 Creates a tag on `HEAD`, or on `ref` (a branch, tag or commit). Tags are

@@ -105,6 +105,9 @@ bin/* text eol=lf
 
 templates/hooks/* text eol=lf
 
+# Stand-ins for external tools in tests: shell scripts without an extension
+tests/*/fake-* text eol=lf
+
 
 # ------------------------------------------------------------------------------
 # Configuration files

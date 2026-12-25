@@ -17,6 +17,7 @@ it does **not** contain its own commit logic, and it does not push.
 | Flag | Effect |
 |------|--------|
 | `-m MSG` | Commit message (required in non-interactive mode) |
+| `-y`, `--yes` | Same as the global `--yes`, also accepted after `save` |
 | `-h`, `--help` | Usage |
 
 Global `--yes` and `--dry-run` apply.
@@ -37,12 +38,12 @@ Global `--yes` and `--dry-run` apply.
 
 | Code | When |
 |------|------|
-| 0 | Work saved (commit created) |
+| 0 | Work saved (commit created), or nothing to commit |
 | 2 | No message without a terminal, or bad arguments |
 | 4 | `.c2/config` is invalid and cannot be used |
 | 5 | A Git command or hook failed |
 | 7 | Cancelled / empty message — nothing committed |
-| 8 | Not a work tree, nothing to commit, or an operation in progress |
+| 8 | Not a work tree, or an operation in progress |
 
 ## Related
 

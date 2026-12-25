@@ -6,8 +6,8 @@ C2 is a Bash program. There is nothing to compile.
 
 | Need | Notes |
 |------|-------|
-| Bash **4.2 or newer** | Older Bash stops with a clear message |
-| Git **2.23 or newer** | `c2 unstage` and `c2 restore` use `git restore`, which first appeared in 2.23. `git init -b` (2.28) is used when available, with a fallback for older versions |
+| Bash **4.4 or newer** | Older Bash stops with a clear message |
+| Git **2.23 or newer** | `c2 unstage` and `c2 restore` use `git restore`, which first appeared in 2.23. `git init -b` (2.28) is used when available, with a fallback for older versions. `c2 git-config` needs **2.26** |
 | `awk`, `sed`, `grep`, `sort`, `mktemp` | Present on every normal Linux, macOS and Git Bash install |
 | `gh` (GitHub CLI), `git-lfs` | Optional. `gh` is needed for `c2 pr` and `c2 github`; `git-lfs` for `c2 lfs`; `c2 doctor` reports whether `gh` is available |
 
@@ -19,6 +19,8 @@ chmod +x ~/c2/bin/c2 ~/c2/c2.sh
 mkdir -p ~/.local/bin
 ln -s ~/c2/bin/c2 ~/.local/bin/c2
 ```
+
+On Git Bash (Windows), do not use `ln -s`: see [below](#per-platform).
 
 Make sure `~/.local/bin` is on your `PATH`. `bin/c2` follows the symlink back to the install folder, so the command works from any directory.
 
@@ -38,7 +40,13 @@ Then make sure the new Bash comes first in `PATH`, and follow the steps above.
 
 **WSL.** Install inside the Linux distribution and keep the folder in the Linux file system (`~`), not under `/mnt/c`, which is much slower.
 
-**Git Bash (Windows).** Run C2 from Git Bash. Keep line endings as LF: the repository's `.gitattributes` forces LF for scripts, and `git config --global core.autocrlf false` is recommended. See [Troubleshooting](troubleshooting.md) if you see `bad interpreter` or `\r` errors.
+**Git Bash (Windows).** Run C2 from Git Bash. Here `ln -s` makes a copy, and a copy of `bin/c2` cannot find `c2.sh`. Add the `bin` folder to `PATH` instead, then open a new window:
+
+```bash
+echo 'export PATH="$HOME/c2/bin:$PATH"' >> ~/.bashrc
+```
+
+Keep line endings as LF: the repository's `.gitattributes` forces LF for scripts, and `git config --global core.autocrlf false` is recommended. See [Troubleshooting](troubleshooting.md) if you see `bad interpreter` or `\r` errors.
 
 ## Verify
 
@@ -62,4 +70,10 @@ See [commands](commands.md) and [configuration](configuration.md).
 
 ## Uninstall
 
-Remove the symlink (`rm ~/.local/bin/c2`) and the install folder (`rm -rf ~/c2`). Projects keep their `.c2/config` files; delete a project's `.c2` folder if you want them gone too.
+Remove the symlink (`rm ~/.local/bin/c2`; on Git Bash, the `PATH` line in `~/.bashrc`) and the install folder (`rm -rf ~/c2`).
+
+These stay until you remove them:
+
+- **Your settings and global workflows:** `~/.config/c2` (or `$XDG_CONFIG_HOME/c2`).
+- **Git hooks installed by C2:** they are copies in each project's `.git/hooks` and keep running without C2. Before you uninstall, run `c2 hooks manage remove <name>` in each project (`pre-commit`, `commit-msg`, `pre-push`), or delete the files later. `c2 hooks status` shows what is installed.
+- **Project files:** each project keeps `.c2/config`; delete its `.c2` folder if you want it gone too.

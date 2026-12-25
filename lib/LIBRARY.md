@@ -54,7 +54,7 @@ There are two kinds of folders under `lib/`, and a file's kind is decided by its
 
 | Kind | Folders | Contains |
 |------|---------|----------|
-| **Router group** | `repository`, `staging`, `commits`, `branches`, `remotes`, `sync`, `merge`, `rebase`, `stash`, `history`, `recovery`, `tags`, `worktree`, `submodules`, `lfs`, `hooks`, `security`, `maintenance`, `github`, `workflows` | **Commands only**: one `<action>.sh` per user action, defining `c2_<group>_<action>` and its `_help`. The one allowed extra is a group's own `common.sh` (private helpers of that group, today only `staging/common.sh`) |
+| **Router group** | `repository`, `staging`, `commits`, `branches`, `remotes`, `sync`, `merge`, `rebase`, `stash`, `history`, `recovery`, `tags`, `worktree`, `submodules`, `lfs`, `hooks`, `security`, `maintenance`, `github`, `workflows` | **Commands only**: one `<action>.sh` per user action, defining `c2_<group>_<action>` and its `_help`. The one allowed extra is a group's own `common.sh` (private helpers of that group: `staging`, `lfs`, `github` and `rebase` have one) |
 | **Support folder** | `core`, `init`, `config`, `git-config`, `project`, `clone`, `info`, `status`, `detectors`, `changes`, `doctor` | Libraries, never router commands. A folder named like a command (`init`, `config`) also holds that command's `<action>.sh` entry point |
 
 So when a feature needs more than its command file, it gets its own support folder (as `clone` and `config` do), and the router group keeps only a thin entry point:

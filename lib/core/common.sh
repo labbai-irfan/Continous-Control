@@ -26,8 +26,8 @@ fi
 # Bash version check. Written in Bash 3 compatible syntax on purpose, so an
 # old Bash (macOS ships 3.2) gets this message instead of a syntax error.
 if [ -z "${BASH_VERSINFO:-}" ] || [ "${BASH_VERSINFO[0]}" -lt 4 ] ||
-    { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 2 ]; }; then
-    echo "ERROR: C2 requires Bash 4.2 or newer (found ${BASH_VERSION:-unknown})." >&2
+    { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 4 ]; }; then
+    echo "ERROR: C2 requires Bash 4.4 or newer (found ${BASH_VERSION:-unknown})." >&2
     echo "  macOS: brew install bash   (then make sure the new bash is first in PATH)" >&2
     return 3
 fi

@@ -24,7 +24,7 @@ Loaded in this order (later wins):
 6. Command-line flags (`--verbose`, `--dry-run`, ...)
 
 Files are **parsed**, never sourced, so they cannot run code. A per-repository settings file is deliberately **not** loaded: a cloned repository could otherwise set `RELEASE_CHECK_COMMAND` and run arbitrary code.
-Unknown keys are ignored with a warning. Invalid values fall back to the default with a warning.
+Unknown keys are ignored with a warning. Invalid values fall back to the default with a warning. One exception: an invalid `DRY_RUN` becomes `true`, so a typo cannot change anything.
 
 | Key | Default | Effect |
 |-----|---------|--------|
@@ -34,7 +34,7 @@ Unknown keys are ignored with a warning. Invalid values fall back to the default
 | `INTERACTION_MODE` | `auto` | `auto`, `interactive`, `direct` — how commands prompt. Edit with [`c2 preferences`](commands/preferences.md); override one run with `--interactive` / `--direct` |
 | `AUTO_PRUNE` | `true` | Add `--prune` to fetches |
 | `DEFAULT_REMOTE` | `origin` | Remote used when none is given |
-| `DEFAULT_BASE_BRANCH` | `main` | Base for feature branches, comparisons, releases; first branch of `c2 git-init` |
+| `DEFAULT_BASE_BRANCH` | `main` | Base branch for `c2 feature`, `c2 branch cleanup`, `c2 workflow cleanup` and `c2 pr create`; first branch of `c2 git-init`. Not used by releases or `c2 branch compare` |
 | `PROTECTED_BRANCHES` | `main master develop` | Never auto-deleted, extra warnings |
 | `CONFIRM_DESTRUCTIVE` | `true` | Ask before destructive operations |
 | `DRY_RUN` | `false` | Same as `--dry-run` |
@@ -43,7 +43,7 @@ Unknown keys are ignored with a warning. Invalid values fall back to the default
 | `HOOKS_ENABLED` | `true` | Allow installing Git hooks |
 | `SYNC_STRATEGY` | `ff-only` | How `c2 sync` pulls: `ff-only` (stop if the branches diverged), `rebase` or `merge`. A flag on the command wins. `c2 pull` does not use it |
 | `CONVENTIONAL_COMMITS` | `false` | Enforce Conventional Commits messages |
-| `LARGE_FILE_THRESHOLD_MB` | `10` | Reported by security and size checks |
+| `LARGE_FILE_THRESHOLD_MB` | `10` | Larger files are reported by `c2 security security-check`. Nothing else reads it |
 | `HISTORY_LIMIT` | `20` | Commits shown by history |
 | `RELEASE_CHECK_COMMAND` | empty | Run (with `bash -c`) before tagging a release |
 | `SHOW_BANNER` | `true` | Banner in interactive mode |

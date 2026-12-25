@@ -4,7 +4,7 @@ Exit codes are listed in [commands.md](commands.md#exit-codes). Re-run with `c2 
 
 Not sure what is wrong? Run **`c2 doctor`** in the project. It checks Bash, Git, the required tools, `.c2/config` and the project, and tells you what to do about each problem. It changes nothing. See [commands/doctor.md](commands/doctor.md).
 
-## "C2 requires Bash 4.2 or newer"
+## "C2 requires Bash 4.4 or newer"
 
 You are running an old Bash (macOS ships 3.2).
 

@@ -25,6 +25,7 @@ on a terminal, an interactive guide lets you choose what to view.
 |------|------|
 | 0 | Diff shown (including an empty diff) |
 | 2 | Bad arguments |
+| 4 | Unknown branch, tag or commit |
 | 5 | A Git command failed |
 | 8 | Not inside a work tree |
 

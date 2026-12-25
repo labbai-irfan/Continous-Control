@@ -46,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Bash 5
-        if: runner.os == 'macOS' # the system Bash is 3.2; C2 needs 4.2
+        if: runner.os == 'macOS' # the system Bash is 3.2; C2 needs 4.4
         run: brew install bash
       - name: Show versions
         run: |

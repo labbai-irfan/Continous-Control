@@ -33,7 +33,8 @@ Examples:
   c2 merge feature/x --squash
 
 Warnings:
-  Asks first. On conflicts, lists the files and the next steps.
+  Asks first on a terminal; without one it merges without asking.
+  On conflicts, lists the files and the next steps.
 HELP
 }
 

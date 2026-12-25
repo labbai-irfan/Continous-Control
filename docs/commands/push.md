@@ -16,7 +16,7 @@ that could do so is gated.
 |------|--------|
 | `remote` `branch` | Where to push (default: the configured upstream of the current branch) |
 | `-u`, `--set-upstream` | Set the upstream while pushing (the first push of a new branch) |
-| `--force` | Overwrite the remote branch — uses `--force-with-lease` and asks you to **type the branch name**. Never a plain `git push --force` |
+| `-f`, `--force` | Overwrite the remote branch — uses `--force-with-lease` and asks you to **type the branch name**. Never a plain `git push --force` |
 | `--tags` | Also push tags |
 | `-h`, `--help` | Usage |
 
@@ -36,6 +36,8 @@ that could do so is gated.
 - **Pushes the current branch, even when its upstream has another name**
   (`work` tracking `origin/topic` updates `topic`). If that other name is in
   `PROTECTED_BRANCHES`, C2 refuses (exit 8) and suggests `c2 push -u`.
+- **Branch names starting with `-` or `+` are refused**, so a name cannot act
+  as a Git option or force a push.
 - **Never changes Git config.**
 
 ## Exit codes
