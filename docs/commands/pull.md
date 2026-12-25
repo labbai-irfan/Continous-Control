@@ -39,8 +39,8 @@ conflict it **stops and shows the next commands** — it never auto-aborts. It
 - **Conflict (`--rebase`/`--merge`):** stops, leaves the merge/rebase in
   progress, and prints how to finish (`git <op> --continue`) or cancel
   (`git <op> --abort`). It does not abort for you.
-- The `SYNC_STRATEGY` setting is **not** used, here or in `c2 sync`: choose with
-  the flags above.
+- The `SYNC_STRATEGY` setting is **not** used here, only by `c2 sync`: choose
+  with the flags above.
 
 ## Exit codes
 

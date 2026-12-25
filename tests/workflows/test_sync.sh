@@ -87,6 +87,33 @@ ok "sync (diverged): stops with exit 8" is "$RC" 8
 ok "sync (diverged): origin not pushed over (still c4)" is "$(omain "$ORIGIN")" "$C4"
 ok "sync (diverged): local commit preserved" is "$(whead "$WORK")" "$C3LOCAL"
 
+# --- SYNC_STRATEGY decides when no flag is given; a flag wins -----------------
+# still diverged from above: c4 on the remote, c3local here
+export C2_SYNC_STRATEGY=rebase
+run "$WORK" --yes sync --ff-only
+ok "SYNC_STRATEGY=rebase with --ff-only: the flag wins (exit 8)" is "$RC" 8
+ok "SYNC_STRATEGY=rebase with --ff-only: nothing changed" is "$(whead "$WORK")" "$C3LOCAL"
+run "$WORK" --yes pull
+ok "c2 pull ignores SYNC_STRATEGY (exit 8)" is "$RC" 8
+run "$WORK" --yes sync
+ok "SYNC_STRATEGY=rebase: diverged sync exits 0" is "$RC" 0
+ok "SYNC_STRATEGY=rebase: local commit replayed on c4" is "$(git -C "$WORK" rev-parse HEAD~1)" "$C4"
+ok "SYNC_STRATEGY=rebase: published" is "$(omain "$ORIGIN")" "$(whead "$WORK")"
+
+git -C "$OTHER" pull -q --ff-only origin main
+printf 'm\n' >"$OTHER/m.txt"; git -C "$OTHER" add m.txt; git -C "$OTHER" commit -qm c5
+git -C "$OTHER" push -q origin main
+printf 'n\n' >"$WORK/n.txt"; git -C "$WORK" add n.txt; git -C "$WORK" commit -qm c5local
+export C2_SYNC_STRATEGY=merge
+run "$WORK" --yes sync
+ok "SYNC_STRATEGY=merge: diverged sync exits 0" is "$RC" 0
+ok "SYNC_STRATEGY=merge: made a merge commit" git -C "$WORK" rev-parse -q --verify HEAD^2 >/dev/null
+
+export C2_SYNC_STRATEGY=nonsense
+run "$WORK" --dry-run --yes sync
+ok "invalid SYNC_STRATEGY: falls back to ff-only" is "$RC/$([[ "$OUT$ERR" == *"using ff-only"*"pull (ff-only)"* || "$OUT$ERR" == *"pull (ff-only)"*"using ff-only"* ]] && echo y)" "0/y"
+unset C2_SYNC_STRATEGY
+
 # --- --no-push: pull only, do not publish ------------------------------------
 O2="$SB/o2.git"; W2="$SB/w2"
 git init -q --bare "$O2"

@@ -32,7 +32,6 @@ Unknown keys are ignored with a warning. Invalid values fall back to the default
 | `LOG_FILE` | empty | Plain-text log file (empty = none) |
 | `COLOR_ENABLED` | `auto` | `auto`, `true`, `false` |
 | `INTERACTION_MODE` | `auto` | `auto`, `interactive`, `direct` — how commands prompt. Edit with [`c2 preferences`](commands/preferences.md); override one run with `--interactive` / `--direct` |
-| `AUTO_FETCH` | `true` | **No effect yet.** Meant to fetch before sync, feature, release and branch cleanup |
 | `AUTO_PRUNE` | `true` | Add `--prune` to fetches |
 | `DEFAULT_REMOTE` | `origin` | Remote used when none is given |
 | `DEFAULT_BASE_BRANCH` | `main` | Base for feature branches, comparisons, releases; first branch of `c2 git-init` |
@@ -42,7 +41,7 @@ Unknown keys are ignored with a warning. Invalid values fall back to the default
 | `GITHUB_ENABLED` | `true` | GitHub CLI features (no command uses them yet) |
 | `GITHUB_CLI_REQUIRED` | `false` | Missing `gh` is a failure in `c2 doctor` (a warning when `false`) |
 | `HOOKS_ENABLED` | `true` | Allow installing Git hooks |
-| `SYNC_STRATEGY` | `rebase` | **No effect yet.** Use the `--rebase`, `--merge` or `--ff-only` flag of `c2 sync` / `c2 pull` |
+| `SYNC_STRATEGY` | `ff-only` | How `c2 sync` pulls: `ff-only` (stop if the branches diverged), `rebase` or `merge`. A flag on the command wins. `c2 pull` does not use it |
 | `CONVENTIONAL_COMMITS` | `false` | Enforce Conventional Commits messages |
 | `LARGE_FILE_THRESHOLD_MB` | `10` | Reported by security and size checks |
 | `HISTORY_LIMIT` | `20` | Commits shown by history |

@@ -14,7 +14,6 @@
 
 **Other open work:**
 
-- connect or remove the settings `AUTO_FETCH` and `SYNC_STRATEGY`, which nothing reads
 - CI: add ShellCheck, macOS and Windows
 - `LICENSE` still has its `<year> <copyright holders>` placeholder; there is no `CHANGELOG.md`
 

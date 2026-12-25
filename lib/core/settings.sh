@@ -27,7 +27,7 @@ fi
 # enabled with the --yes flag.
 readonly -a C2_CONFIG_KEYS=(
     LOG_LEVEL LOG_FILE COLOR_ENABLED INTERACTION_MODE
-    AUTO_FETCH AUTO_PRUNE
+    AUTO_PRUNE
     DEFAULT_REMOTE DEFAULT_BASE_BRANCH PROTECTED_BRANCHES
     CONFIRM_DESTRUCTIVE DRY_RUN
     GITHUB_ENABLED GITHUB_CLI_REQUIRED HOOKS_ENABLED
@@ -38,7 +38,7 @@ readonly -a C2_CONFIG_KEYS=(
 
 # Settings normalised to exactly "true" / "false" after loading.
 readonly -a C2_BOOLEAN_KEYS=(
-    AUTO_FETCH AUTO_PRUNE CONFIRM_DESTRUCTIVE DRY_RUN GITHUB_ENABLED
+    AUTO_PRUNE CONFIRM_DESTRUCTIVE DRY_RUN GITHUB_ENABLED
     GITHUB_CLI_REQUIRED HOOKS_ENABLED CONVENTIONAL_COMMITS SHOW_BANNER SHOW_SPINNER
 )
 
@@ -64,7 +64,6 @@ c2_settings_defaults() {
     LOG_FILE=""
     COLOR_ENABLED="auto"
     INTERACTION_MODE="auto"
-    AUTO_FETCH="true"
     AUTO_PRUNE="true"
     DEFAULT_REMOTE="origin"
     DEFAULT_BASE_BRANCH="main"
@@ -74,7 +73,7 @@ c2_settings_defaults() {
     GITHUB_ENABLED="true"
     GITHUB_CLI_REQUIRED="false"
     HOOKS_ENABLED="true"
-    SYNC_STRATEGY="rebase"
+    SYNC_STRATEGY="ff-only"
     CONVENTIONAL_COMMITS="false"
     LARGE_FILE_THRESHOLD_MB="10"
     HISTORY_LIMIT="20"
@@ -240,8 +239,8 @@ c2_settings_validate() {
     case "${SYNC_STRATEGY,,}" in
         rebase | merge | ff-only) SYNC_STRATEGY="${SYNC_STRATEGY,,}" ;;
         *)
-            c2_warn "Invalid SYNC_STRATEGY '$SYNC_STRATEGY' (rebase|merge|ff-only); using rebase."
-            SYNC_STRATEGY="rebase"
+            c2_warn "Invalid SYNC_STRATEGY '$SYNC_STRATEGY' (rebase|merge|ff-only); using ff-only."
+            SYNC_STRATEGY="ff-only"
             ;;
     esac
 

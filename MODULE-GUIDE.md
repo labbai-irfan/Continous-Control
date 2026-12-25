@@ -142,7 +142,7 @@ Prints `ERROR: ...` plus the extra lines, then exits with that code.
 
 ### Settings you can read (`config/defaults.conf`)
 
-`$DEFAULT_REMOTE`, `$DEFAULT_BASE_BRANCH`, `$HISTORY_LIMIT`, `$AUTO_FETCH`, `$CONVENTIONAL_COMMITS`, ... (all listed in `config/defaults.conf`). Booleans: `if c2_is_true "$AUTO_FETCH"; then`.
+`$DEFAULT_REMOTE`, `$DEFAULT_BASE_BRANCH`, `$HISTORY_LIMIT`, `$AUTO_PRUNE`, `$CONVENTIONAL_COMMITS`, ... (all listed in `config/defaults.conf`). Booleans: `if c2_is_true "$AUTO_PRUNE"; then`.
 
 ---
 

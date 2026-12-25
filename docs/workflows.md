@@ -108,7 +108,8 @@ in, then **push** yours. It is a thin orchestrator — it calls `c2 pull` then
 
 - Authorizes the network **once** (confirm, or `--yes`; no terminal and no
   `--yes` exits 2), then runs the steps without re-prompting.
-- Pull is fast-forward by default; `--rebase`/`--merge` are explicit. A diverged
+- Pull follows the [`SYNC_STRATEGY`](configuration.md) setting, fast-forward only
+  unless you change it; `--rebase`/`--merge`/`--ff-only` override it. A diverged
   branch or a conflict **stops before push** with that operation's guidance —
   nothing is force-pushed or auto-aborted.
 - Never force-pushes; `--no-push` pulls only. Never changes Git config.

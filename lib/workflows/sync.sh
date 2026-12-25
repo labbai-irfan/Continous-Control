@@ -8,7 +8,8 @@
 # then c2_sync_push, and reimplements neither. It authorizes the network ONCE
 # (confirm, or --yes; no terminal and no --yes exits 2), then runs the steps:
 #
-#   1. pull  (fast-forward by default; --rebase / --merge are explicit)
+#   1. pull  (SYNC_STRATEGY, fast-forward only unless changed; the flags
+#      --rebase / --merge / --ff-only override it for one run)
 #   2. push  (normal push; sync never force-pushes)
 #
 # It stops at the first step that fails and leaves that operation's own guidance
@@ -32,11 +33,14 @@ Bring your current branch level with its remote: pull the remote's commits in,
 then push yours. Reuses c2 pull and c2 push, so the same safety rules apply.
 
 Options:
-  --ff-only    Pull by fast-forward only (the default); stop if diverged
+  --ff-only    Pull by fast-forward only; stop if diverged
   --rebase     Pull by replaying your commits on top of the remote ones
   --merge      Pull by merging the two histories
   --no-push    Pull only; do not push afterwards
   -h, --help   Show this help
+
+Without a strategy option, the SYNC_STRATEGY setting decides (ff-only unless you
+changed it; see docs/configuration.md).
 
 Syncing contacts the network, so C2 asks once. With no terminal or in --direct
 mode, pass --yes (before the command) to allow it; otherwise it exits with a
@@ -79,7 +83,7 @@ c2_workflows_sync() {
                 ;;
         esac
     done
-    [[ -n "$strategy" ]] || strategy="ff-only"
+    [[ -n "$strategy" ]] || strategy="${SYNC_STRATEGY:-ff-only}"
 
     c2_require_repo
     c2_require_no_operation
