@@ -4,9 +4,9 @@ Legend: `[x]` done & tested · `[~]` done with a known limitation · `[ ]` not b
 
 ## 0. Verification status
 
-Last full run (2026-12-25, Linux, Bash 5.3, Git 2.56): **every suite passes**. The
-placeholder `tests/sync/test_sync.sh` is empty and skipped. ShellCheck is clean at warning level. Not run yet:
-macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh`.
+Last full run (2026-12-25, Linux, macOS and Windows, Bash 5.3, Git 2.56): **every suite passes**. The
+placeholder `tests/sync/test_sync.sh` is empty and skipped. ShellCheck is clean at warning level. The
+interactive menus are only tested on Linux. Refresh with `bash tests/run-tests.sh`.
 
 ---
 

@@ -28,7 +28,7 @@ bash tests/run-tests.sh
 shellcheck --severity=warning c2.sh   # or any other script; CI checks them all
 ```
 
-CI runs ShellCheck and the suite on Linux for every push and pull request. macOS and Windows also run, but do not block yet.
+CI runs ShellCheck and the suite on Linux, macOS and Windows for every push and pull request. All must pass. The suite is split into parts there; `bash tests/run-tests.sh 2/6` runs the second of six.
 
 ## More
 

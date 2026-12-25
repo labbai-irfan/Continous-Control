@@ -4,9 +4,7 @@
 
 **Built:** 99 of 99 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
 
-**Other open work:**
-
-- CI on macOS and Windows has never run yet; once a system passes, make it required in [`tests.yml`](.github/workflows/tests.yml)
+**Other open work:** the interactive menus are only tested on Linux.
 
 **Design reference, not synced to code:** [`BLUEPRINT.md`](BLUEPRINT.md), [`docs/clone-full-reference.md`](docs/clone-full-reference.md). Check `lib/` before copying from them.
 
@@ -313,4 +311,4 @@ Run this checklist at the end:
 | 8 | GitHub | Done; tested with a fake `gh`, not yet tried against the real GitHub |
 | 9 | Workflows | Done |
 | 10 | Documentation | Done |
-| 11 | Final validation | Open: macOS, Windows, interactive menus |
+| 11 | Final validation | Open: interactive menus on macOS and Windows |
