@@ -342,8 +342,8 @@ c2_require_no_operation() {
         revert) hints=("  c2 revert --continue"
             "  c2 revert --abort") ;;
         bisect) hints=("  c2 bisect reset       end the bisect session") ;;
-        am) hints=("  git am --continue"
-            "  git am --abort") ;;
+        am) hints=("  c2 patch --continue"
+            "  c2 patch --abort") ;;
     esac
 
     c2_die "$E_REPO_STATE" "A $op is in progress. Finish or abort it first." \

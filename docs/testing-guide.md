@@ -679,6 +679,47 @@ c2 --yes save -m "Step 5"
   - **Do:** Type `y` and press Enter.
   - **Expect:** C2 takes you back to `main`.
 
+### Git options, files and patches
+
+Still in the same project:
+
+- [ ] `c2 log -2 --oneline`
+  - **Expect:** Two short lines, starting with **"Step 5"**.
+- [ ] `c2 blame app.txt`
+  - **Expect:** Your name in front of the line **"failed"**.
+- [ ] `c2 contributors`
+  - **Expect:** Your name with the number of commits: **6**.
+- [ ] `c2 switch -c try-things`
+  - **Expect:** **"Created and switched to 'try-things'."**
+- [ ] `c2 move n1.txt one.txt`
+  - **Expect:** **"Moved to one.txt."**
+- [ ] `c2 commit -am "Rename a file"`
+  - **Expect:** **"Committed"** and your message.
+- [ ] `c2 patch create -1 -o patches`
+  - **Expect:** **"Made 1 patch file"** with its name.
+- [ ] `c2 export project.zip`
+  - **Expect:** **"Saved"** and the name of the zip file.
+- [ ] `c2 clean -n -d`
+  - **Expect:** A list with **"patches/"** and **"project.zip"**. Nothing is deleted.
+- [ ] `c2 clean -d`
+  - **Do:** Type `y` and press Enter.
+  - **Expect:** The same list, a question, then **"Deleted 2 items."**
+- [ ] `c2 remove n2.txt`
+  - **Do:** Press Enter, which means no.
+  - **Expect:** Nothing is deleted.
+- [ ] `c2 note add -m "Tested"`
+  - **Expect:** **"Added a note"**. `c2 note` shows it.
+- [ ] `c2 git describe --all`
+  - **Expect:** **"heads/try-things"**. This is Git's own answer.
+- [ ] `c2 git reset --hard HEAD~1`
+  - **Do:** Type `no` and press Enter.
+  - **Expect:** A red warning, and nothing happens.
+- [ ] `c2 switch -`
+  - **Expect:** Back on `main`.
+- [ ] `c2 branch -D try-things`
+  - **Do:** Type `try-things` and press Enter.
+  - **Expect:** The branch is deleted.
+
 ---
 
 ## 11. Tags, releases and workflows
@@ -1037,7 +1078,7 @@ expected and what you saw. `c2 doctor` and `c2 --verbose <command>` show more de
 | 7. Conflicts and rebase | `merge`, `status`, `merge conflicts`, `merge abort`, `merge continue`, `rebase`, `log`, `rebase interactive`, `rebase abort`, `rebase skip`, `rebase continue` |
 | 8. Fix mistakes | `revert`, `reset`, `log`, `recover`, `cherry-pick`, `reflog` |
 | 9. Set work aside | `stash create`, `status`, `stash list`, `stash apply`, `stash pop`, `stash cleanup` |
-| 10. Look at the past | `log`, `commits history`, `show`, `search`, `bisect start`, `bisect run`, `bisect reset` |
+| 10. Look at the past | `log`, `commits history`, `show`, `search`, `bisect start`, `bisect run`, `bisect reset`, `blame`, `contributors`, `switch`, `move`, `commit`, `patch create`, `export`, `clean`, `remove`, `note add`, `git`, `branch` |
 | 11. Tags, releases and workflows | `tag create`, `tag list`, `tag push`, `release`, `tag delete`, `run`, `workflow cleanup` |
 | 12. Safety checks and hooks | `security`, `save`, `security sensitive-files`, `security secrets`, `hooks install`, `hooks`, `hooks manage` |
 | 13. Extra folders, submodules and large files | `worktree create`, `worktree list`, `worktree remove`, `worktree prune`, `submodule status`, `submodule init`, `submodule sync`, `submodule update`, `lfs status`, `lfs install`, `lfs track`, `lfs sync` |

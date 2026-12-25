@@ -166,7 +166,7 @@ if [[ "$(script --version 2>/dev/null)" == *util-linux* ]]; then
     mkdir "$SB/plain"
     tty "$SB/plain" '0\n'
     ok "home menu outside a repository" has "$OUT" "1. Clone a repository"
-    tty "$REPO" '8\n3\n0\n0\n0\n'
+    tty "$REPO" '8\n4\n0\n0\n0\n'
     ok "all commands: groups with a description" has "$OUT" "Stash        Set unfinished work aside for later"
     ok "all commands: actions with a description" has "$OUT" "switch           Switch to another branch"
 

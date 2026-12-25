@@ -13,18 +13,21 @@ fi
 c2_commits_show_help() {
     cat <<'HELP'
 Usage:
-  c2 show [REF] [--stat]
+  c2 show [REF] [--stat | --name-only | --name-status]
 
 Show a commit's details and changes (default: the latest commit).
 
 Options:
-  --stat      List changed files only
-  -h, --help  Show this help
+  --stat         List changed files only
+  --name-only    Only the names of the changed files
+  --name-status  The names, with A (added), M (modified) or D (deleted)
+  -h, --help     Show this help
 
 Examples:
   c2 show
   c2 show HEAD~2
   c2 show v1.0.0 --stat
+  c2 show main:README.md          # a file as it is on main
 
 Warnings:
   None (read-only).
@@ -32,10 +35,10 @@ HELP
 }
 
 c2_commits_show() {
-    local ref="" stat=false
+    local ref="" view=""
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --stat) stat=true; shift ;;
+            --stat | --name-only | --name-status) view="$1"; shift ;;
             -h | --help) c2_commits_show_help; return 0 ;;
             --) shift; [[ $# -gt 0 ]] && { ref="$1"; shift; }
                 [[ $# -gt 0 ]] && c2_die "$E_USAGE" "Show one ref at a time: unexpected '$1'." "Run: c2 show --help"; break ;;
@@ -58,7 +61,7 @@ c2_commits_show() {
         c2_die "$E_VALIDATION" "No such commit or ref: $ref" "" "Find one with:  c2 log"
 
     local -a gargs=(--no-pager show --date=short)
-    [[ "$stat" == true ]] && gargs+=(--stat)
+    [[ -n "$view" ]] && gargs+=("$view")
     gargs+=("$ref")
 
     c2_git_read_safe colour "${gargs[@]}"

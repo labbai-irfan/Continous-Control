@@ -65,7 +65,7 @@ c2_load_module changes files
 c2_staging_diff_help() {
     cat <<'HELP'
 Usage:
-  c2 diff [--staged] [--stat] [REF] [-- paths]
+  c2 diff [--staged] [--stat] [REF [REF2]] [-- paths]
 
 Show what changed (read-only).
 
@@ -73,15 +73,20 @@ With no options and no paths, an interactive guide lets you choose
 what to view.
 
 Options:
-  --staged    Show changes prepared for the next save
-  --stat      Short summary per file instead of full line-by-line diff
-  -h, --help  Show this help
+  --staged, --cached  Show changes prepared for the next save
+  --stat              Short summary per file instead of full line-by-line diff
+  --name-only         Only the names of the changed files
+  --name-status       The names, with A (added), M (modified) or D (deleted)
+  --word-diff         Mark changed words instead of whole lines
+  -w                  Ignore changes in spaces
+  -h, --help          Show this help
 
 Examples:
   c2 diff                         # interactive guide
   c2 diff --staged                # prepared changes only
   c2 diff --stat                  # summary of unprepared changes
   c2 diff --stat main             # compare current branch to main
+  c2 diff v1.0.0 v1.1.0           # compare two versions (or v1.0.0..v1.1.0)
   c2 diff -- src/                 # only under src/
 
 Warnings:
@@ -95,17 +100,21 @@ HELP
 
 c2_staging_diff() {
     local staged=false stat=false ref=""
-    local -a paths=() args=()
+    local -a paths=() args=() view=()
     local saw_ref=false
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --staged)
+            --staged | --cached)
                 staged=true
                 shift
                 ;;
             --stat)
                 stat=true
+                shift
+                ;;
+            --name-only | --name-status | --word-diff | -w)
+                view+=("$1")
                 shift
                 ;;
             -h | --help)
@@ -135,18 +144,27 @@ c2_staging_diff() {
     c2_require_repo
 
     if [[ "$staged" == "false" && "$stat" == "false" && -z "$ref" ]] &&
-        ((${#paths[@]} == 0)) && c2_is_interactive; then
+        ((${#paths[@]} + ${#view[@]} == 0)) && c2_is_interactive; then
         _c2_staging_diff_interactive_guide
         return 0
     fi
 
     if [[ "$staged" == "true" ]]; then args+=(--cached); fi
     if [[ "$stat" == "true" ]]; then args+=(--stat); fi
+    args+=("${view[@]+"${view[@]}"}")
     if [[ -n "$ref" ]]; then
-        if ! git rev-parse --verify --quiet "${ref}^{commit}" >/dev/null; then
+        if [[ "$ref" == *..* ]]; then
+            git rev-parse --quiet "$ref" -- >/dev/null 2>&1 || c2_die "$E_VALIDATION" "Unknown range: $ref"
+        elif ! git rev-parse --verify --quiet "${ref}^{commit}" >/dev/null; then
             c2_die "$E_VALIDATION" "Unknown branch, tag or commit: $ref"
         fi
         args+=("$ref")
+        # A second version, unless a file has that name.
+        if ((${#paths[@]} > 0)) && [[ "$ref" != *..* && ! -e "${paths[0]}" ]] &&
+            git rev-parse --verify --quiet "${paths[0]}^{commit}" >/dev/null; then
+            args+=("${paths[0]}")
+            paths=("${paths[@]:1}")
+        fi
     fi
     if ((${#paths[@]} > 0)); then
         args+=(-- "${paths[@]}")

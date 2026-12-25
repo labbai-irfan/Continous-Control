@@ -44,15 +44,17 @@ Put them before the command: `c2 -y clone ...`
 | `c2 pull [remote] [branch] [--rebase\|--merge\|--ff-only]` | Bring remote commits into the current branch (fast-forward by default) | [pull.md](commands/pull.md), asks before the network; stops on divergence/conflict with guidance |
 | `c2 push [remote] [branch] [-u] [--force] [--tags]` | Publish local commits (no force by default; `--force` = force-with-lease, confirmed) | [push.md](commands/push.md), offers to publish a new branch (without a terminal it refuses and says how); rejected push guides to pull first |
 | `c2 sync [remote] [branch] [--rebase\|--merge\|--ff-only] [--no-push]` | Pull then push, in one authorized flow (reuses pull + push) | [workflows.md](workflows.md#c2-sync), also `c2 workflow sync`; never force-pushes |
-| `c2 branch [list\|create\|switch\|delete\|rename\|compare\|cleanup]` | Manage branches (delete/cleanup confirmed; compare read-only) | [branch.md](commands/branch.md); bare `c2 branch` lists |
+| `c2 branch [list\|create\|switch\|delete\|rename\|compare\|upstream\|cleanup]` | Manage branches (delete/cleanup confirmed; compare read-only) | [branch.md](commands/branch.md); bare `c2 branch` lists |
 | `c2 switch [name]` | Switch to another branch (menu if no name) | alias of `c2 branch switch`, see [branch.md](commands/branch.md) |
 | `c2 feature [name] [--base B] [--no-switch]` | Start a feature branch from the base (normalized name) | [workflows.md](workflows.md#c2-feature), also `c2 workflow feature`; reuses `c2 branch create` |
 | `c2 release [version] [--draft]` | Tag a release on a clean tree and optionally publish it | [workflows.md](workflows.md#c2-release), also `c2 workflow release`; reuses `c2 tag create`/`push` |
 | `c2 workflow cleanup [--base B]` | Prune remotes, delete merged branches, run maintenance | [workflows.md](workflows.md#c2-workflow-cleanup); reuses `c2 fetch --prune`/`c2 branch cleanup` |
-| `c2 remote [list\|add\|remove\|update\|health]` | Manage remotes (remove/update confirmed; credentials hidden; health is a read-only reachability check) | [remote.md](commands/remote.md); bare `c2 remote` lists |
+| `c2 remote [list\|add\|remove\|rename\|update\|prune\|health]` | Manage remotes (remove/update confirmed; credentials hidden; health is a read-only reachability check) | [remote.md](commands/remote.md); bare `c2 remote` lists |
 | `c2 tag [list\|create\|delete\|push]` | Mark releases with tags (annotated by default; delete confirmed; push asks before the network) | [tag.md](commands/tag.md); bare `c2 tag` lists |
-| `c2 stash [create\|list\|apply\|pop\|cleanup]` | Set uncommitted work aside and bring it back (cleanup confirmed; `save`/`push` alias `create`) | [stash.md](commands/stash.md); bare `c2 stash` lists |
-| `c2 log [-n N] [--graph] [--author A] [--since DATE] [-- path]` | Readable commit history with filters | [history.md](commands/history.md#c2-log), read-only, also `c2 history log` |
+| `c2 stash [create\|list\|show\|apply\|pop\|branch\|drop\|clear\|cleanup]` | Set uncommitted work aside and bring it back (cleanup confirmed; `save`/`push` alias `create`) | [stash.md](commands/stash.md); bare `c2 stash` lists |
+| `c2 log [-N] [--oneline] [--graph] [--all] [filters] [REF] [-- path]` | Readable commit history with filters | [history.md](commands/history.md#c2-log), read-only, also `c2 history log` |
+| `c2 blame <file> [-L A,B] [REF]` | Who last changed each line | read-only, also `c2 history blame` |
+| `c2 contributors [REF] [--since DATE]` | Who made how many commits | read-only, also `c2 history contributors` |
 | `c2 today` | What you saved today, what is not saved or sent yet, and what to do next | [history.md](commands/history.md#c2-today), read-only, also `c2 history today` |
 | `c2 reflog [-n N] [ref]` | Where HEAD/a branch has been (recover lost commits) | [history.md](commands/history.md#c2-reflog), read-only, also `c2 history reflog` |
 | `c2 bisect start\|good\|bad\|skip\|run\|log\|reset` | Find the commit that brought a bug | [history.md](commands/history.md#c2-bisect), also `c2 history bisect`; reset confirmed |
@@ -72,10 +74,18 @@ Put them before the command: `c2 -y clone ...`
 | `c2 update [--check]` | Get the newest version of C2 itself | [maintenance.md](commands/maintenance.md#c2-update); asks first, also `c2 maintenance update` |
 | `c2 hooks [status\|install\|manage]` | Install & manage Git hooks from C2 templates | [hooks.md](commands/hooks.md); alias `c2 hook`; remove confirmed; bare `c2 hooks` = status |
 | `c2 security [secrets\|sensitive-files\|security-check]` | Local, heuristic checks for secrets/credentials | [security.md](commands/security.md); read-only, nothing uploaded; bare `c2 security` = security-check |
-| `c2 submodule [status\|init\|sync\|update]` | Manage Git submodules | [submodules.md](commands/submodules.md); alias `c2 submodules`; update asks before network; bare `c2 submodule` = status |
+| `c2 submodule [status\|add\|init\|sync\|update]` | Manage Git submodules | [submodules.md](commands/submodules.md); alias `c2 submodules`; update asks before network; bare `c2 submodule` = status |
 | `c2 github auth [status\|login\|logout\|setup-git]` | Show or manage your GitHub CLI login | [github.md](commands/github.md#c2-github-auth); needs `gh`; logout and setup-git confirmed |
 | `c2 pr [list\|status\|create\|view\|checkout]` | Pull requests | [github.md](commands/github.md#c2-pr); needs `gh`; create pushes the branch if needed, asks before each step |
+| `c2 move <file> <new name>` | Rename or move files | alias `mv`; `--force` confirmed |
+| `c2 remove <path> [--keep] [-r] [-f]` | Delete files, or only stop tracking them | alias `rm`; confirmed |
+| `c2 clean [-d] [-x\|-X] [-e PATTERN]` | Delete files Git does not track | **destructive**, listed and confirmed |
+| `c2 patch create\|apply` | Commits as files to send, or apply such files | `--continue\|--skip\|--abort` on conflict |
+| `c2 export <file.zip> [REF]` | One version as a zip or tar file | asks before replacing a file |
+| `c2 note [show\|add\|remove\|list]` | Extra text on a commit | remove confirmed |
+| `c2 git <git command>` | Any Git command with any option; Git's exit code | [git-comparison.md](git-comparison.md); risky ones ask first; no password check |
 | `c2 lfs install\|track\|status\|sync` | Keep large files out of Git history with Git LFS | [lfs.md](commands/lfs.md); needs `git-lfs` |
+| `c2 github cli <gh command>` | Any `gh` command with any option | [git-comparison.md](git-comparison.md#5-github-every-gh-command); changes confirmed |
 | `c2 github repo [view\|create\|clone\|browse]` | GitHub repositories | [github.md](commands/github.md#c2-github-repo); create is private by default |
 | `c2 github issues [list\|create\|view\|close]` | Issues | [github.md](commands/github.md#c2-github-issues); create and close confirmed |
 | `c2 github actions [list\|view\|watch\|rerun\|workflows]` | GitHub Actions runs | [github.md](commands/github.md#c2-github-actions); rerun confirmed |

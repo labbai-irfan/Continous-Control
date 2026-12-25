@@ -109,7 +109,8 @@ c2_die() {
 #   Danger:  Terminates the process.
 # ------------------------------------------------------------------------------
 c2_die_unknown_option() {
-    c2_die "$E_USAGE" "Unknown option: ${1:-}" "Run: ${2:-c2 --help}"
+    c2_die "$E_USAGE" "Unknown option: ${1:-}" "Run: ${2:-c2 --help}" \
+        "Every Git option also works through:  c2 git <command>"
 }
 
 # ------------------------------------------------------------------------------

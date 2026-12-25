@@ -4,7 +4,8 @@ Every C2 command, from your first day to the rare ones, in plain words.
 You do not need to know Git to start.
 
 **In a hurry?** Read parts 1 to 4. The rest is there for when you need it.
-For a short table of all commands, see [commands.md](commands.md).
+For a short table of all commands, see [commands.md](commands.md). If you know Git, see
+[Git, GitHub and C2 side by side](git-comparison.md).
 
 ## Contents
 
@@ -30,6 +31,7 @@ For a short table of all commands, see [commands.md](commands.md).
 20. [Options that work with every command](#20-options-that-work-with-every-command)
 21. [When something goes wrong](#21-when-something-goes-wrong)
 22. [Which command do I need?](#22-which-command-do-i-need)
+23. [Files, patches and any Git command](#23-files-patches-and-any-git-command)
 
 ---
 
@@ -274,7 +276,10 @@ c2 stage --all
 
 | Option | What it does |
 |--------|--------------|
-| `-a`, `--all` | Take every change |
+| `-a`, `-A`, `--all` | Take every change |
+| `-u`, `--update` | Only files that Git already knows |
+| `-N` | Show new files in `c2 diff` without choosing them yet |
+| `-f` | Also take files that `.gitignore` leaves out |
 | `-p`, `--select`, `--patch` | Choose parts inside a file |
 
 ### c2 unstage
@@ -299,13 +304,17 @@ Shows the changed lines. It changes nothing.
 c2 diff                 # a guide asks what to show
 c2 diff --staged        # only what is ready to commit
 c2 diff --stat main     # short comparison with main
+c2 diff v1.0.0 v1.1.0   # compare two versions
 c2 diff -- src/         # only this folder
 ```
 
 | Option | What it does |
 |--------|--------------|
-| `--staged` | Only the changes chosen for the next commit |
+| `--staged`, `--cached` | Only the changes chosen for the next commit |
 | `--stat` | A short summary for each file |
+| `--name-only`, `--name-status` | Only the file names |
+| `-w` | Ignore changes in spaces |
+| `--word-diff` | Mark changed words instead of lines |
 
 ### c2 commit
 
@@ -314,12 +323,21 @@ Saves only what you staged. `c2 save` does both steps for you.
 ```bash
 c2 commit -m "Fix login redirect"
 c2 commit --all -m "Add search"
+c2 commit -am "Add search"      # the same, shorter
 ```
 
 | Option | What it does |
 |--------|--------------|
-| `-m`, `--message MSG` | The message |
+| `-m`, `--message MSG` | The message. A second `-m` adds a paragraph |
+| `-F FILE` | Take the message from a file |
 | `-a`, `--all` | Stage everything first |
+| `--amend` | Change the last commit instead, like `c2 amend` |
+| `--author`, `--date` | Record another person or date |
+| `-s` | Add a "Signed-off-by" line |
+| `-S` | Sign it with your key |
+| `-n`, `--no-verify` | Skip the hooks |
+| `--allow-empty` | Commit without any change |
+| `--fixup REF` | Mark it as a correction of an older commit |
 | `--allow-secrets` | Commit even if something looks like a password or key |
 
 ### c2 amend
@@ -335,9 +353,12 @@ c2 amend --no-edit
 |--------|--------------|
 | `-m`, `--message MSG` | New message |
 | `--no-edit` | Keep the message, only add the staged changes |
+| `-a`, `--all` | Stage everything first |
+| `--reset-author` | Make yourself the author |
+| `--allow-secrets` | Go on even if something looks like a password or key |
 
 **Careful:** if the commit was already sent, you must type "yes", and then send it with
-`c2 push --force`. `c2 amend` does not look for passwords.
+`c2 push --force`.
 
 ### c2 restore
 
@@ -376,8 +397,9 @@ c2 fetch --all --prune
 | Option | What it does |
 |--------|--------------|
 | `--all` | From every remote |
-| `--prune` | Forget remote branches that were deleted there (on by default) |
-| `--tags` | Also get all tags |
+| `-p`, `--prune` | Forget remote branches that were deleted there (on by default) |
+| `-t`, `--tags` | Also get all tags |
+| `--depth N`, `--unshallow` | Get only the last N commits, or the whole history after all |
 
 ### c2 pull
 
@@ -392,8 +414,9 @@ c2 pull --rebase
 | Option | What it does |
 |--------|--------------|
 | `--ff-only` | Only when no joining is needed (the default) |
-| `--rebase` | Put your commits on top of the new ones |
+| `-r`, `--rebase` | Put your commits on top of the new ones |
 | `--merge` | Join both with a merge commit |
+| `--autostash` | Put unsaved changes aside meanwhile |
 
 ### c2 push
 
@@ -402,6 +425,7 @@ Sends your commits to the remote.
 ```bash
 c2 push
 c2 push -u origin my-branch     # the first time for a new branch
+c2 push origin --delete old     # delete the branch "old" on the remote
 ```
 
 | Option | What it does |
@@ -409,6 +433,9 @@ c2 push -u origin my-branch     # the first time for a new branch
 | `-u`, `--set-upstream` | Connect your branch to the one on the remote |
 | `-f`, `--force` | Replace the remote's version. You must type the branch name, and it refuses if someone else changed it |
 | `--tags` | Also send tags |
+| `--all` | Send every branch |
+| `-d`, `--delete` | Delete a branch or tag on the remote. You must type its name |
+| `--no-verify` | Skip the hook |
 
 **Careful:** `--force` can remove commits that other people need.
 
@@ -442,7 +469,14 @@ you, and Git refuses if they would be overwritten. The long name is `c2 branch s
 ```bash
 c2 switch
 c2 switch main
+c2 switch -                 # back to the last branch
+c2 switch -c new-branch     # make it and go there
 ```
+
+| Option | What it does |
+|--------|--------------|
+| `-c`, `--create NAME` | Make a new branch |
+| `-d`, `--detach` | Look at an old commit without a branch |
 
 ### c2 branch list
 
@@ -456,8 +490,14 @@ c2 branch list --all
 
 | Option | What it does |
 |--------|--------------|
-| `--all` | Yours and the remote's |
-| `--remote` | Only the remote's |
+| `-a`, `--all` | Yours and the remote's |
+| `-r`, `--remote` | Only the remote's |
+| `-v` | Also the last commit of each |
+| `--show-current` | Only the name of the current branch |
+| `--merged`, `--no-merged` | Only branches that are, or are not, merged already |
+| `--contains REF` | Only branches that have this commit |
+
+Git's `c2 branch -d NAME`, `-D NAME`, `-m NEW` and `-u origin/main` work too.
 
 ### c2 branch create
 
@@ -502,6 +542,20 @@ c2 branch delete feature/done
 | Option | What it does |
 |--------|--------------|
 | `-f`, `--force` | Delete it even with unmerged work (you must type its name) |
+
+### c2 branch upstream
+
+Shows or sets the remote branch that belongs to yours. `c2 pull`, `push` and `sync` use it.
+
+```bash
+c2 branch upstream
+c2 branch upstream origin/main
+```
+
+| Option | What it does |
+|--------|--------------|
+| `--unset` | Remove the connection |
+| `--branch NAME` | Do it for another branch |
 
 ### c2 branch cleanup
 
@@ -727,6 +781,14 @@ Shows what is in the drawer. `c2 stash` alone does the same.
 c2 stash list
 ```
 
+### c2 stash show
+
+Shows the changes inside. Add `--stat` for only the file names.
+
+```bash
+c2 stash show 1
+```
+
 ### c2 stash pop
 
 Brings the newest one back and takes it out of the drawer. Give a number for an older one.
@@ -743,6 +805,30 @@ Brings it back but also keeps a copy in the drawer.
 
 ```bash
 c2 stash apply
+```
+
+### c2 stash branch
+
+Makes a new branch and brings the stash back there. Useful when `c2 stash pop` gives conflicts.
+
+```bash
+c2 stash branch login-work
+```
+
+### c2 stash drop
+
+Deletes one stash, after asking. Without a number: the newest.
+
+```bash
+c2 stash drop 2
+```
+
+### c2 stash clear
+
+Deletes every stash, after asking.
+
+```bash
+c2 stash clear
 ```
 
 ### c2 stash cleanup
@@ -772,16 +858,57 @@ Recent commits with date and author. Commits you have not sent yet are marked.
 
 ```bash
 c2 log
+c2 log -10 --oneline
 c2 log --author "Sam" --since "1 month ago"
+c2 log main..feature/login    # what main does not have
 c2 log -- src/app.js          # only this file
 ```
 
 | Option | What it does |
 |--------|--------------|
-| `-n`, `--number N` | How many |
+| `-10`, `-n 10`, `--number 10` | How many |
+| `--oneline` | Only the number and the message |
 | `--graph` | Draw the branches |
+| `--all` | Every branch |
+| `--stat`, `--name-only`, `--name-status` | Also the changed files |
+| `-p`, `--patch` | Also the changed lines |
 | `--author A` | Only this person |
+| `--grep TEXT` | Only messages with this text |
+| `--since DATE`, `--until DATE` | Only after or before this date |
+| `--merges`, `--no-merges` | Only merges, or none |
+| `--reverse` | Oldest first |
+| `--follow` | Follow a file that was renamed |
+
+### c2 blame
+
+Shows who last changed each line of a file, and when.
+
+```bash
+c2 blame src/app.js
+c2 blame src/app.js -L 40,60
+```
+
+| Option | What it does |
+|--------|--------------|
+| `-L FROM,TO` | Only these lines |
+| `-w` | Ignore changes in spaces |
+| `-C` | Also find lines that came from other files |
+
+### c2 contributors
+
+Counts the commits of each person.
+
+```bash
+c2 contributors
+c2 contributors --since "3 months ago"
+```
+
+| Option | What it does |
+|--------|--------------|
 | `--since DATE` | Only after this date |
+| `-e`, `--email` | Also show email addresses |
+| `--all` | Every branch |
+| `--no-merges` | Do not count merges |
 
 ### c2 commits history
 
@@ -954,6 +1081,20 @@ Removes the connection, after asking. No commits are lost.
 c2 remote remove upstream
 ```
 
+### c2 remote rename
+
+```bash
+c2 remote rename origin upstream
+```
+
+### c2 remote prune
+
+Forgets branches that were deleted on the server. Your own branches stay.
+
+```bash
+c2 remote prune
+```
+
 ### c2 remote health
 
 Checks that the remotes answer and that no password is stored in an address.
@@ -1061,6 +1202,15 @@ c2 github releases create v1.2.0 --generate-notes
 | `--generate-notes` | Let GitHub write them |
 | `--draft` | Save it without publishing |
 | `--prerelease` | Mark it as a test version |
+
+### c2 github cli
+
+Runs any other command of GitHub's program `gh`, with any option. It asks before a change.
+
+```bash
+c2 github cli label list
+c2 github cli pr merge 5 --squash
+```
 
 ---
 
@@ -1209,6 +1359,18 @@ Forgets folders that you deleted by hand. It asks first.
 ```bash
 c2 worktree prune
 ```
+
+### c2 submodule add
+
+Puts another repository inside this one.
+
+```bash
+c2 submodule add https://github.com/me/library.git libs/library
+```
+
+| Option | What it does |
+|--------|--------------|
+| `-b`, `--branch BRANCH` | Follow this branch of the other repository |
 
 ### c2 submodule status
 
@@ -1568,3 +1730,114 @@ For scripts, every command ends with a number:
 | check for passwords | `c2 security` |
 | check that all is well | `c2 doctor` |
 | get the newest C2 | `c2 update` |
+
+---
+
+## 23. Files, patches and any Git command
+
+### c2 move
+
+Renames or moves files, ready for the next commit. `c2 mv` is the same.
+
+```bash
+c2 move old.txt new.txt
+c2 move a.js b.js src/
+```
+
+| Option | What it does |
+|--------|--------------|
+| `-f`, `--force` | Overwrite a file with that name, after asking |
+| `-k` | Skip files that cannot be moved |
+
+### c2 remove
+
+Deletes files, ready for the next commit. It asks first. `c2 rm` is the same.
+
+```bash
+c2 remove old.txt
+c2 remove --keep .env     # Git forgets it, the file stays
+```
+
+| Option | What it does |
+|--------|--------------|
+| `--keep`, `--cached` | Keep the file on your computer |
+| `-r`, `--recursive` | Needed for a folder |
+| `-f`, `--force` | Also when it has unsaved changes |
+
+### c2 clean
+
+Deletes new files that were never saved. It shows the list and asks.
+
+```bash
+c2 clean -n      # only look
+c2 clean -d      # folders too
+```
+
+| Option | What it does |
+|--------|--------------|
+| `-n`, `--preview` | Only show the list |
+| `-d` | Folders too |
+| `-x` | Ignored files too, such as `.env` |
+| `-X` | Only ignored files |
+| `-e PATTERN` | Keep these |
+
+**Careful:** these files cannot be brought back.
+
+### c2 patch
+
+Turns commits into files that you can send, and uses files that you got.
+
+```bash
+c2 patch create -3 -o patches
+c2 patch apply patches/*.patch
+c2 patch apply fix.diff --check
+```
+
+| Option | What it does |
+|--------|--------------|
+| `-3`, `-n 3` | The last 3 commits |
+| `-o`, `--output DIR` | Where to put the files |
+| `--check` | Only test if it fits |
+| `--continue`, `--skip`, `--abort` | After a conflict: go on, leave this one out, or stop |
+
+### c2 export
+
+Saves one version as a zip or tar file, without the history.
+
+```bash
+c2 export project.zip
+c2 export app-1.0.zip v1.0.0 --prefix app-1.0
+```
+
+| Option | What it does |
+|--------|--------------|
+| `--prefix NAME` | Put everything in a folder with this name |
+
+### c2 note
+
+Adds text to a commit without changing the commit.
+
+```bash
+c2 note add -m "Tested on Linux"
+c2 note
+c2 note list
+c2 note remove
+```
+
+| Option | What it does |
+|--------|--------------|
+| `-m`, `--message TEXT` | The text |
+| `-f`, `--force` | Replace the note that is there |
+
+### c2 git
+
+Runs **any** Git command with **any** option, for everything that has no C2 command.
+C2 asks first when it can lose work. It does not look for passwords here.
+
+```bash
+c2 git describe --tags
+c2 git log --graph --all -10
+c2 --dry-run git reset --hard HEAD~1     # only show it
+```
+
+[Git, GitHub and C2 side by side](git-comparison.md) lists every Git command and option.

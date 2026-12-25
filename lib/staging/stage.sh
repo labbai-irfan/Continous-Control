@@ -86,7 +86,10 @@ With no paths and no --all, an interactive guide lists your changed
 files and asks what to include.
 
 Options:
-  -a, --all              Prepare every change without asking
+  -a, -A, --all          Prepare every change without asking
+  -u, --update           Only files that Git already knows; no new files
+  -N, --intent-to-add    Show new files in c2 diff, without preparing them yet
+  -f, --force            Also prepare files that .gitignore leaves out
   -p, --select, --patch  Advanced: choose parts inside a file (line by line)
   -h, --help             Show this help
 
@@ -117,10 +120,28 @@ HELP
 # ============================================================
 
 c2_staging_stage() {
-    c2_staging_parse_args stage "$@"
+    local arg="" special="" end=false
+    local -a rest=()
+    for arg in "$@"; do
+        if [[ "$end" == true ]]; then rest+=("$arg"); continue; fi
+        case "$arg" in
+            --) end=true; rest+=("$arg") ;;
+            -A) rest+=(--all) ;;
+            -u | --update | -N | --intent-to-add | -f | --force)
+                [[ -z "$special" ]] || c2_die "$E_USAGE" "Use only one of -u, -N and -f." "Run: c2 stage --help"
+                special="$arg"
+                ;;
+            *) rest+=("$arg") ;;
+        esac
+    done
+    c2_staging_parse_args stage "${rest[@]+"${rest[@]}"}"
     set -- "${_C2_STAGING_PATHS[@]+"${_C2_STAGING_PATHS[@]}"}"
 
     c2_require_repo
+    if [[ -n "$special" ]]; then
+        _c2_staging_stage_special "$special" "$@"
+        return 0
+    fi
 
     if ! c2_is_dirty; then
         c2_info "No changes to prepare."
@@ -128,6 +149,35 @@ c2_staging_stage() {
     fi
 
     c2_staging_dispatch stage "$_C2_STAGING_ALL" "$_C2_STAGING_PATCH" "$@"
+}
+
+# ------------------------------------------------------------------------------
+# _c2_staging_stage_special OPTION [paths...]
+#   Git's own variants of add: -u (known files), -N (only announce), -f (ignored).
+# ------------------------------------------------------------------------------
+_c2_staging_stage_special() {
+    local option="$1"
+    shift
+    if [[ "$_C2_STAGING_PATCH" == true ]]; then
+        c2_die "$E_USAGE" "$option cannot be used with --select." "Run: c2 stage --help"
+    fi
+    case "$option" in
+        -u | --update)
+            if (($# == 0)); then set -- ":/"; fi
+            c2_git add -u -- "$@"
+            ;;
+        -N | --intent-to-add)
+            (($# > 0)) || c2_die "$E_USAGE" "$option needs the names of the new files." "Run: c2 stage --help"
+            c2_git add -N -- "$@"
+            if ! c2_is_dry_run; then c2_success "Now visible in c2 diff. Not prepared yet:  c2 stage"; fi
+            return 0
+            ;;
+        *)
+            (($# > 0)) || c2_die "$E_USAGE" "$option needs the names of the ignored files." "Run: c2 stage --help"
+            c2_git add -f -- "$@"
+            ;;
+    esac
+    if ! c2_is_dry_run; then _c2_staging_stage_show_summary; fi
 }
 
 # ------------------------------------------------------------------------------

@@ -26,13 +26,21 @@ c2_load_module commits commit
 c2_commits_amend_help() {
     cat <<'HELP'
 Usage:
-  c2 amend [-m MSG | --no-edit]
+  c2 amend [-m MSG | --no-edit] [options]
 
 Change the last commit: its message and/or add the currently staged changes.
 
 Options:
   -m, --message MSG  New commit message (replaces the whole old message)
   --no-edit          Keep the current message
+  -a, --all          Stage all changes first
+  --author AUTHOR    Record another author: "Name <email>"
+  --reset-author     Make yourself the author
+  --date DATE        Record another date
+  -s, --signoff      Add a "Signed-off-by" line with your name
+  -S, --gpg-sign     Sign the commit with your key
+  -n, --no-verify    Skip the commit hooks
+  --allow-secrets    Go on even if something looks like a password or key
   -h, --help         Show this help
 
 Staged changes are always included, also with -m. Without an option C2 asks for
@@ -51,19 +59,33 @@ HELP
 }
 
 c2_commits_amend() {
-    local msg="" have_msg=false no_edit=false
+    local msg="" have_msg=false no_edit=false all=false allow_secrets=false
+    _C2_COMMIT_EXTRA=()
 
     while (($# > 0)); do
+        if [[ "$1" == -a?* ]]; then set -- -a "-${1#-a}" "${@:2}"; fi
         case "$1" in
             -h | --help) c2_commits_amend_help; return 0 ;;
+            -a | --all) all=true; shift ;;
+            --allow-secrets) allow_secrets=true; shift ;;
+            --reset-author) _C2_COMMIT_EXTRA+=("$1"); shift ;;
             -m | --message)
                 (($# >= 2)) || c2_die "$E_USAGE" "Missing value for $1" "Run: c2 amend --help"
-                msg="$2"
+                msg+="${msg:+$'\n\n'}$2"
                 have_msg=true
                 shift 2
                 ;;
+            -m?* | --message=*)
+                msg+="${msg:+$'\n\n'}"
+                if [[ "$1" == -m* ]]; then msg+="${1#-m}"; else msg+="${1#--message=}"; fi
+                have_msg=true
+                shift
+                ;;
             --no-edit) no_edit=true; shift ;;
-            -*) c2_die_unknown_option "$1" "c2 amend --help" ;;
+            -*)
+                _c2_commits_git_option "$@" || c2_die_unknown_option "$1" "c2 amend --help"
+                shift "$_C2_COMMIT_SHIFT"
+                ;;
             *) c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 amend --help" ;;
         esac
     done
@@ -81,7 +103,14 @@ c2_commits_amend() {
     old="$(git rev-parse HEAD)"
     old_short="$(git rev-parse --short HEAD)"
     subject="$(git log -1 --format=%s | c2_sanitize_stream)"
+    if [[ "$all" == true ]]; then
+        c2_commits_require_no_conflicts
+        c2_git add -A -- :/
+    fi
     if _c2_commits_has_staged; then staged=true; fi
+    if [[ "$staged" == true && "$allow_secrets" == false ]] && ! c2_is_dry_run; then
+        c2_security_staged_check "c2 amend --allow-secrets"
+    fi
 
     c2_section "Amend last commit"
     c2_kv "Commit" "$old_short  $subject"
@@ -103,7 +132,7 @@ c2_commits_amend() {
         if [[ -n "$(git log -1 --format=%b)" ]]; then
             c2_warn "The current message has more than one paragraph; all of it is replaced."
         fi
-    elif [[ "$staged" == false ]]; then
+    elif [[ "$staged" == false && ${#_C2_COMMIT_EXTRA[@]} -eq 0 ]]; then
         c2_die "$E_REPO_STATE" "Nothing is staged and the message stays the same, so there is nothing to amend." \
             "" "Stage changes first:  c2 stage" \
             "Or change the message:  c2 amend -m \"message\""
@@ -113,7 +142,7 @@ c2_commits_amend() {
         git --no-pager diff --cached --stat
     fi
 
-    local -a gargs=(--amend)
+    local -a gargs=(--amend "${_C2_COMMIT_EXTRA[@]+"${_C2_COMMIT_EXTRA[@]}"}")
     if [[ "$have_msg" == true ]]; then gargs+=(-m "$msg"); else gargs+=(--no-edit); fi
 
     local pushed=""

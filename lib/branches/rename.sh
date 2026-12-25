@@ -28,7 +28,7 @@ Examples:
 
 Warnings:
   The branch on the remote is NOT renamed. Afterwards: c2 push -u origin <new>,
-  then delete the old remote branch (git push origin --delete <old>).
+  then delete the old remote branch:  c2 push origin --delete <old>
 HELP
 }
 

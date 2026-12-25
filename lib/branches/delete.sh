@@ -34,7 +34,7 @@ Examples:
 
 Warnings:
   DESTRUCTIVE: always asks first. The current branch cannot be deleted. Deleting
-  the branch on a remote is not done here (use: git push <remote> --delete <name>).
+  the branch on a remote is a separate step:  c2 push origin --delete <name>
 HELP
 }
 

@@ -19,7 +19,8 @@ Every position HEAD (or a branch) has been at, including commits that
 seem lost. Use it to undo mistakes (see c2 recover).
 
 Options:
-  -n, --number N  Number of entries
+  -N, -n N        Number of entries, e.g. -10
+  --number N      The same as -n N
   -h, --help      Show this help
 
 Examples:
@@ -39,6 +40,7 @@ c2_history_reflog() {
             -n | --number) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "-n needs a number." "Run: c2 reflog --help"
                 n="$1"; shift ;;
             -n*) n="${1#-n}"; shift ;;
+            -[0-9]*) n="${1#-}"; shift ;;
             --number=*) n="${1#--number=}"; shift ;;
             -h | --help) c2_history_reflog_help; return 0 ;;
             --) shift; [[ $# -gt 0 ]] && { ref="$1"; shift; }

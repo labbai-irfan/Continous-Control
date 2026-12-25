@@ -18,18 +18,20 @@ fi
 c2_sync_fetch_help() {
     cat <<'HELP'
 Usage:
-  c2 fetch [remote | --all] [--prune] [--tags]
+  c2 fetch [remote | --all] [--prune] [--tags] [--depth N]
 
 Download new commits, branches and tags from a remote. It updates your
 remote-tracking branches (origin/main, ...) and changes nothing in your working
 tree or staging area.
 
 Options:
-  --all       Fetch from every configured remote
-  --prune     Drop remote-tracking branches deleted on the remote
-              (already on by default when AUTO_PRUNE=true)
-  --tags      Also fetch all tags
-  -h, --help  Show this help
+  --all        Fetch from every configured remote
+  -p, --prune  Drop remote-tracking branches deleted on the remote
+               (already on by default when AUTO_PRUNE=true)
+  -t, --tags   Also fetch all tags
+  --depth N    Only the last N commits of each branch
+  --unshallow  Get the whole history of a clone made with --depth
+  -h, --help   Show this help
 
 Fetching contacts the network, so C2 asks first. With no terminal (CI, a pipe)
 or in --direct mode it does not prompt: pass --yes to allow it, otherwise it
@@ -49,12 +51,23 @@ HELP
 
 c2_sync_fetch() {
     local all=false prune=false tags=false remote=""
+    local -a extra=()
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --all) all=true; shift ;;
-            --prune) prune=true; shift ;;
-            --tags) tags=true; shift ;;
+            -p | --prune) prune=true; shift ;;
+            -t | --tags) tags=true; shift ;;
+            --unshallow) extra+=("$1"); shift ;;
+            --depth | --depth=*)
+                if [[ "$1" == --depth ]]; then
+                    (($# >= 2)) || c2_die "$E_USAGE" "--depth needs a number." "Run: c2 fetch --help"
+                    set -- "--depth=$2" "${@:3}"
+                fi
+                c2_validate_positive_int "--depth" "${1#--depth=}"
+                extra+=("$1")
+                shift
+                ;;
             -h | --help) c2_sync_fetch_help; return 0 ;;
             --) shift; [[ $# -gt 0 ]] && remote="$1"; break ;;
             -*) c2_die_unknown_option "$1" "c2 fetch --help" ;;
@@ -101,6 +114,7 @@ c2_sync_fetch() {
 
     if [[ "$prune" == true ]] || c2_is_true "${AUTO_PRUNE:-false}"; then fargs+=(--prune); fi
     if [[ "$tags" == true ]]; then fargs+=(--tags); fi
+    fargs+=("${extra[@]+"${extra[@]}"}")
 
     c2_section "Fetch"
     c2_kv "From" "$from"

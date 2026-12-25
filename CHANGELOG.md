@@ -37,6 +37,15 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 - `c2 today` shows what you saved today and what is not sent yet.
 - `c2 update` gets the newest version of C2 itself. It shows what is new, asks first,
   and goes back if the new version does not start.
+- `c2 git` runs any Git command with any option, and `c2 github cli` any `gh` command.
+  Both ask before a risky command.
+- New commands: `move`, `remove`, `clean`, `blame`, `contributors`, `patch`, `export`,
+  `note`, `branch upstream`, `stash show`, `drop`, `clear` and `branch`, `remote rename`
+  and `prune`, and `submodule add`.
+- The options that Git users know work on the C2 commands, such as `c2 log -10 --oneline`,
+  `c2 commit -am`, `c2 commit --amend`, `c2 switch -c`, `c2 branch -d` and
+  `c2 push --delete`. [Git, GitHub and C2 side by side](docs/git-comparison.md) lists all.
+- `c2 amend` also looks for passwords and keys.
 - Menus can be used with the arrow keys. Typing a number still works.
 - `c2 completion bash` and `c2 completion zsh` set up the Tab key.
 - Mistyped commands get a suggestion ("Did you mean: c2 status").
@@ -78,6 +87,7 @@ again.
 
 ### Fixed
 
+- `c2 push origin HEAD` pushes the current branch, not a branch called "HEAD".
 - `c2 git-init --gitignore` no longer marks the new `.gitignore` as executable.
 - `c2 rebase continue` no longer reports a conflict at an edit step, opens the
   editor when a step needs it, and refuses unstaged changes.

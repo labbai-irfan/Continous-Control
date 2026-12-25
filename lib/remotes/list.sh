@@ -17,7 +17,8 @@ Usage:
 List remotes and their URLs. Credentials in URLs are hidden.
 
 Options:
-  -h, --help  Show this help
+  -v, --verbose  Accepted because Git has it; URLs are always shown
+  -h, --help     Show this help
 
 Examples:
   c2 remote list
@@ -31,6 +32,7 @@ c2_remotes_list() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             -h | --help) c2_remotes_list_help; return 0 ;;
+            -v | --verbose) shift ;;
             --) shift; break ;;
             -*) c2_die_unknown_option "$1" "c2 remote list --help" ;;
             *) c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 remote list --help" ;;

@@ -92,6 +92,8 @@ Options:
   -a, --all             Apply to the whole repository
   -s, --source REF      Replace files with the version from REF (branch/tag/commit)
       --include-staged  Also discard prepared changes (back to the last commit)
+  -S, --staged          Only take files out of the next commit; edits are kept
+                        (the same as c2 unstage)
   -u, --untracked       Also delete new, untracked files and folders
   -p, --patch           Advanced: choose which pieces to discard
   -h, --help            Show this help
@@ -119,6 +121,20 @@ c2_staging_restore() {
     local all=false patch=false untracked=false include_staged=false source=""
     local -a paths=() restore_args=() diff_args=()
     local preview="" untracked_list=""
+
+    # "git restore --staged" does not touch the files: that is c2 unstage.
+    local arg="" end=false staged=false
+    local -a rest=()
+    for arg in "$@"; do
+        if [[ "$end" == false && ( "$arg" == -S || "$arg" == --staged ) ]]; then staged=true; continue; fi
+        if [[ "$arg" == -- ]]; then end=true; fi
+        rest+=("$arg")
+    done
+    if [[ "$staged" == true ]]; then
+        c2_load_module staging unstage
+        c2_staging_unstage "${rest[@]+"${rest[@]}"}"
+        return 0
+    fi
 
     while [[ $# -gt 0 ]]; do
         case "$1" in

@@ -350,6 +350,7 @@ c2_clone_workflow_interactive() {
 }
 
 c2_clone_workflow_cli() {
+    C2_CLONE_GIT_OPTIONS=()
     local url="${1:-}" dest="" branch="" depth="" setup_mode="skip" type_id=""
     shift || true
 
@@ -375,6 +376,10 @@ c2_clone_workflow_cli() {
                 c2_clone_require_value "$1" "${2:-}"
                 type_id="$2"
                 shift 2
+                ;;
+            --single-branch | --recurse-submodules)
+                C2_CLONE_GIT_OPTIONS+=("$1")
+                shift
                 ;;
             --setup)
                 setup_mode="auto"

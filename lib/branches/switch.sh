@@ -13,17 +13,23 @@ c2_branches_switch_help() {
 Usage:
   c2 switch [name]
   c2 branch switch [name]
+  c2 switch -c <new name> [start-point]
 
 Switch to another branch. With no name, pick one from a menu (needs a terminal).
 If the branch only exists on a remote, Git creates a local tracking branch.
 
 Options:
-  -h, --help  Show this help
+  -c, --create NAME  Create a branch and switch to it (c2 branch create)
+  -d, --detach       Look at a tag or commit without a branch
+  -                  Back to the branch you were on before
+  -h, --help         Show this help
 
 Examples:
   c2 switch main
   c2 branch switch feature/login
   c2 switch                       # choose from a menu
+  c2 switch -                     # back to the last branch
+  c2 switch -c fix/header main
 
 Warnings:
   Uncommitted changes move with you; Git refuses the switch if they would be
@@ -32,9 +38,18 @@ HELP
 }
 
 c2_branches_switch() {
-    local name=""
+    local name="" detach=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
+            -c | --create)
+                shift
+                (($# > 0)) || c2_die "$E_USAGE" "-c needs the name of the new branch." "Use: c2 switch -c <name>"
+                c2_load_module branches create
+                c2_branches_create "$@"
+                return 0
+                ;;
+            -d | --detach) detach=true; shift ;;
+            -) name="$1"; shift ;;
             -h | --help) c2_branches_switch_help; return 0 ;;
             --) shift; [[ $# -gt 0 ]] && name="$1"; break ;;
             -*) c2_die_unknown_option "$1" "c2 switch --help" ;;
@@ -48,6 +63,18 @@ c2_branches_switch() {
     done
 
     c2_require_repo
+    if [[ "$detach" == true ]]; then
+        : "${name:=HEAD}"
+        c2_require_ref_arg commit "$name"
+        git rev-parse -q --verify "$name^{commit}" >/dev/null 2>&1 ||
+            c2_die "$E_VALIDATION" "No such tag or commit: $name" "" "Find one with:  c2 log"
+        c2_git checkout --quiet --detach "$name"
+        if ! c2_is_dry_run; then
+            c2_success "You are looking at $name, on no branch."
+            c2_info "Go back:  c2 switch -     Keep new commits:  c2 switch -c <name>"
+        fi
+        return 0
+    fi
 
     if [[ -z "$name" ]]; then
         if c2_interaction_may_prompt; then
@@ -63,7 +90,8 @@ c2_branches_switch() {
         fi
     fi
 
-    if [[ "$name" == -* ]]; then c2_require_ref_arg branch "$name"; fi
+    if [[ "$name" == -?* ]]; then c2_require_ref_arg branch "$name"; fi
     c2_git_switch "$name"
-    c2_is_dry_run || c2_success "Switched to '$name'."
+    if [[ "$name" == - ]] && ! c2_is_dry_run; then name="$(c2_current_branch)"; fi
+    c2_is_dry_run || c2_success "Switched to '${name:-a commit without a branch}'."
 }

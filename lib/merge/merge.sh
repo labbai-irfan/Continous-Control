@@ -16,16 +16,23 @@ fi
 c2_merge_merge_help() {
     cat <<'HELP'
 Usage:
-  c2 merge <branch> [--no-ff | --ff-only | --squash]
+  c2 merge <branch> [--no-ff | --ff-only | --squash] [-m MSG]
+  c2 merge --continue | --abort
 
 Merge another branch into the current branch. The incoming commits are
 shown before anything changes.
 
 Options:
-  --no-ff     Always create a merge commit
-  --ff-only   Only merge if no merge commit is needed
-  --squash    Combine all changes into one staged change (then run c2 commit)
-  -h, --help  Show this help
+  --no-ff            Always create a merge commit
+  --ff-only          Only merge if no merge commit is needed
+  --squash           Combine all changes into one staged change (then run c2 commit)
+  -m, --message MSG  Message of the merge commit
+  --no-commit        Stop before the merge commit, so that you can look first
+  --allow-unrelated-histories
+                     Join two projects that have no commit in common
+  --continue         The same as c2 merge continue
+  --abort            The same as c2 merge abort
+  -h, --help         Show this help
 
 Examples:
   c2 merge feature/login
@@ -39,7 +46,8 @@ HELP
 }
 
 c2_merge_merge() {
-    local branch="" mode=""
+    local branch="" mode="" no_commit=false
+    local -a extra=()
     _c2_merge_set_mode() {
         [[ -z "$mode" ]] || c2_die "$E_USAGE" "Choose only one of --no-ff, --ff-only, --squash." "Run: c2 merge --help"
         mode="$1"
@@ -49,6 +57,16 @@ c2_merge_merge() {
             --no-ff) _c2_merge_set_mode no-ff; shift ;;
             --ff-only) _c2_merge_set_mode ff-only; shift ;;
             --squash) _c2_merge_set_mode squash; shift ;;
+            -m | --message)
+                (($# >= 2)) || c2_die "$E_USAGE" "Missing value for $1" "Run: c2 merge --help"
+                extra+=(-m "$2")
+                shift 2
+                ;;
+            --message=*) extra+=(-m "${1#--message=}"); shift ;;
+            --no-commit) no_commit=true; extra+=(--no-commit); shift ;;
+            --allow-unrelated-histories) extra+=("$1"); shift ;;
+            --continue) shift; c2_load_module merge continue; c2_merge_continue "$@"; return 0 ;;
+            --abort) shift; c2_load_module merge abort; c2_merge_abort "$@"; return 0 ;;
             -h | --help) c2_merge_merge_help; return 0 ;;
             --) shift; [[ $# -gt 0 ]] && { branch="$1"; shift; }
                 [[ $# -gt 0 ]] && c2_die "$E_USAGE" "Merge one branch at a time: unexpected '$1'." "Run: c2 merge --help"; break ;;
@@ -92,7 +110,9 @@ c2_merge_merge() {
         ff-only) gargs+=(--ff-only) ;;
         squash) gargs+=(--squash) ;;
     esac
-    gargs+=("$branch")
+    # A merge without a merge commit would ignore --no-commit.
+    if [[ "$no_commit" == true && -z "$mode" ]]; then gargs+=(--no-ff); fi
+    gargs+=("${extra[@]+"${extra[@]}"}" "$branch")
 
     if c2_is_dry_run; then
         c2_info "[dry-run] Would run: git ${gargs[*]}"
@@ -108,6 +128,9 @@ c2_merge_merge() {
     if ((rc == 0)); then
         if [[ "$mode" == "squash" ]]; then
             c2_success "Squashed '$branch' into the staging area. Review, then:  c2 commit -m \"Merge $branch\""
+        elif [[ "$no_commit" == true ]]; then
+            c2_success "'$branch' is merged but not committed. Look at it:  c2 diff --staged"
+            c2_info "Finish:  c2 merge continue     Cancel:  c2 merge abort"
         else
             c2_success "Merged '$branch' into '$current'."
         fi

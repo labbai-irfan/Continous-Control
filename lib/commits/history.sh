@@ -18,7 +18,8 @@ Usage:
 Short one-line history of the current branch or of REF.
 
 Options:
-  -n, --number N  Number of commits (default: HISTORY_LIMIT)
+  -N, -n N        Number of commits, e.g. -10 (default: HISTORY_LIMIT)
+  --number N      The same as -n N
   --graph         Draw branch and merge lines
   -h, --help      Show this help
 
@@ -39,6 +40,8 @@ c2_commits_history() {
             -n | --number) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "-n needs a number." "Run: c2 commits history --help"
                 n="$1"; shift ;;
             -n*) n="${1#-n}"; shift ;;
+            -[0-9]*) n="${1#-}"; shift ;;
+            --oneline) shift ;; # always so here
             --number=*) n="${1#--number=}"; shift ;;
             --graph) graph=true; shift ;;
             -h | --help) c2_commits_history_help; return 0 ;;

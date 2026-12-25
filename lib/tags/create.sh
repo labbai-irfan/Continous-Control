@@ -22,6 +22,7 @@ Create a tag on HEAD or REF. Tags are annotated (with a message) by default.
 
 Options:
   -m, --message MSG  Tag message
+  -a, --annotate     With a message (the default)
   -l, --lightweight  Just a name, no message
   -s, --sign         GPG-signed tag
   -h, --help         Show this help
@@ -52,6 +53,7 @@ c2_tags_create() {
             --message=*) msg="${1#--message=}"; have_msg=true; shift ;;
             --lightweight | -l) lightweight=true; shift ;;
             --sign | -s) sign=true; shift ;;
+            -a | --annotate) shift ;; # already the default
             -h | --help) c2_tags_create_help; return 0 ;;
             --) shift; while [[ $# -gt 0 ]]; do _c2_tags_create_positional "$1"; shift; done; break ;;
             -*) c2_die_unknown_option "$1" "c2 tag create --help" ;;

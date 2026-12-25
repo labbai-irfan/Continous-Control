@@ -21,15 +21,16 @@ c2_load_module rebase common
 c2_rebase_interactive_help() {
     cat <<'HELP'
 Usage:
-  c2 rebase interactive [BASE | -n N]
+  c2 rebase interactive [BASE | -n N] [--autosquash]
 
 Edit, reorder, squash or drop recent commits in your editor.
 Without BASE or -n: the commits that are not in the upstream yet.
 With a branch as BASE, your commits also move on top of that branch.
 
 Options:
-  -n N        Work on the last N commits
-  -h, --help  Show this help
+  -n N          Work on the last N commits
+  --autosquash  Put commits made with c2 commit --fixup where they belong
+  -h, --help    Show this help
 
 Examples:
   c2 rebase interactive -n 3
@@ -42,7 +43,7 @@ HELP
 }
 
 c2_rebase_interactive() {
-    local base="" count=""
+    local base="" count="" autosquash=false
     while (($# > 0)); do
         case "$1" in
             -h | --help) c2_rebase_interactive_help; return 0 ;;
@@ -52,6 +53,7 @@ c2_rebase_interactive() {
                 count="$2"
                 shift 2
                 ;;
+            --autosquash) autosquash=true; shift ;;
             -*) c2_die_unknown_option "$1" "c2 rebase interactive --help" ;;
             *)
                 [[ -z "$base" ]] || c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 rebase interactive --help"
@@ -71,6 +73,7 @@ c2_rebase_interactive() {
 
     local range="" total=""
     local -a gargs=(rebase -i)
+    if [[ "$autosquash" == true ]]; then gargs+=(--autosquash); fi
     if [[ -n "$count" ]]; then
         total="$(git rev-list --count --first-parent HEAD)"
         if ((count > total)); then

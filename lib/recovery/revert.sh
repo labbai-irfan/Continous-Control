@@ -23,12 +23,12 @@ Usage:
 Create new commits that undo earlier ones. Safe for pushed history.
 
 Options:
-  --no-commit   Apply the undo but do not commit yet
-  --mainline N  Parent to keep when reverting a merge commit (usually 1)
-  --continue    Continue after resolving conflicts
-  --abort       Cancel and return to the previous state
-  --skip        Skip the current commit
-  -h, --help    Show this help
+  -n, --no-commit   Apply the undo but do not commit yet
+  -m, --mainline N  Parent to keep when reverting a merge commit (usually 1)
+  --continue        Continue after resolving conflicts
+  --abort           Cancel and return to the previous state
+  --skip            Skip the current commit
+  -h, --help        Show this help
 
 Examples:
   c2 revert 3f2a9c1
@@ -55,8 +55,8 @@ c2_recovery_revert() {
     }
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --no-commit) no_commit=true; shift ;;
-            --mainline) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "--mainline needs a number." "Run: c2 revert --help"
+            -n | --no-commit) no_commit=true; shift ;;
+            -m | --mainline) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "--mainline needs a number." "Run: c2 revert --help"
                 mainline="$1"; shift ;;
             --mainline=*) mainline="${1#--mainline=}"; shift ;;
             --continue) _c2_rv_set_state continue; shift ;;

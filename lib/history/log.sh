@@ -15,20 +15,36 @@ fi
 c2_history_log_help() {
     cat <<'HELP'
 Usage:
-  c2 log [-n N] [--graph] [--author A] [--since DATE] [-- path]
+  c2 log [-N] [options] [REF] [-- path]
 
 Recent commits with date and author, with optional filters. On a terminal, commits
 that you have not sent yet are marked. Redirected output has plain dates.
 
 Options:
-  -n, --number N  Number of commits (default: HISTORY_LIMIT)
+  -N, -n N        Number of commits, e.g. -10 (default: HISTORY_LIMIT)
+  --number N      The same as -n N
+  --oneline       Only the ID and the message
   --graph         Draw branch and merge lines
+  --stat          Also list the changed files
+  -p, --patch     Also show the changes line by line
+  --name-only     Also list the names of the changed files
+  --name-status   The same, with A (added), M (modified) or D (deleted)
   --author A      Only commits by A
+  --grep TEXT     Only commits with TEXT in the message
   --since DATE    Only commits after DATE, e.g. "2 weeks ago" or 2026-01-31
+  --until DATE    Only commits before DATE
+  --all           Every branch, not only this one
+  --merges        Only merge commits
+  --no-merges     No merge commits
+  --reverse       Oldest first
+  --follow        Follow one file when it was renamed (needs -- path)
   -h, --help      Show this help
 
 Examples:
   c2 log
+  c2 log -10 --oneline
+  c2 log --all --graph
+  c2 log main..feature/login                   # commits that main does not have
   c2 log --author "Sam" --since "1 month ago"
   c2 log -- src/app.js                         # history of one file
 
@@ -38,13 +54,21 @@ HELP
 }
 
 c2_history_log() {
-    local n="" graph=false author="" since=""
-    local -a paths=()
+    local n="" graph=false author="" since="" oneline=false detail=false
+    local -a paths=() refs=() extra=()
     while [[ $# -gt 0 ]]; do
         case "$1" in
             -n | --number) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "-n needs a number." "Run: c2 log --help"
                 n="$1"; shift ;;
             -n*) n="${1#-n}"; shift ;;
+            -[0-9]*) n="${1#-}"; shift ;;
+            --oneline) oneline=true; shift ;;
+            --stat | -p | --patch | --name-only | --name-status) detail=true; extra+=("$1"); shift ;;
+            --all | --merges | --no-merges | --reverse | --follow) extra+=("$1"); shift ;;
+            --grep | --until | --before | --after)
+                (($# >= 2)) || c2_die "$E_USAGE" "$1 needs a value." "Run: c2 log --help"
+                extra+=("$1=$2"); shift 2 ;;
+            --grep=* | --until=* | --before=* | --after=*) extra+=("$1"); shift ;;
             --number=*) n="${1#--number=}"; shift ;;
             --graph) graph=true; shift ;;
             --author) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "--author needs a value." "Run: c2 log --help"
@@ -56,7 +80,7 @@ c2_history_log() {
             -h | --help) c2_history_log_help; return 0 ;;
             --) shift; paths+=("$@"); break ;;
             -*) c2_die_unknown_option "$1" "c2 log --help" ;;
-            *) c2_die "$E_USAGE" "Unexpected argument: $1" "" "Put paths after --:  c2 log -- <path>" ;;
+            *) refs+=("$1"); shift ;;
         esac
     done
 
@@ -69,19 +93,28 @@ c2_history_log() {
         return 0
     fi
 
+    local ref=""
+    for ref in "${refs[@]+"${refs[@]}"}"; do
+        # This also takes a range such as main..feature.
+        git rev-parse -q "$ref" -- >/dev/null 2>&1 ||
+            c2_die "$E_USAGE" "No such branch, tag or commit: $ref" "" "Put paths after --:  c2 log -- <path>"
+    done
+
     # 0x01 separates what _c2_history_log_friendly puts together again.
     local format='%h  %ad  %an  %s'
-    if [[ -t 1 ]]; then format='%x01%H%x01%h%x01%ar%x01%an  %s'; fi
+    if [[ "$oneline" == true ]]; then format='%h %s'
+    elif [[ -t 1 ]]; then format='%x01%H%x01%h%x01%ar%x01%an  %s'; fi
     local -a gargs=(--no-pager log "--max-count=$n" --date=short "--format=$format")
     [[ "$graph" == true ]] && gargs+=(--graph)
     [[ -n "$author" ]] && gargs+=("--author=$author")
     [[ -n "$since" ]] && gargs+=("--since=$since")
-    ((${#paths[@]})) && gargs+=(-- "${paths[@]}")
+    gargs+=("${extra[@]+"${extra[@]}"}" "${refs[@]+"${refs[@]}"}" --)
+    ((${#paths[@]})) && gargs+=("${paths[@]}")
 
-    # Only the graph is coloured: the format itself has no colours.
+    # Only the graph and the changes are coloured: the format itself has no colours.
     local mode=plain
-    [[ "$graph" == true ]] && mode=colour
-    if [[ -t 1 ]]; then
+    [[ "$graph" == true || "$detail" == true ]] && mode=colour
+    if [[ -t 1 && "$oneline" == false ]]; then
         _c2_history_log_friendly "$mode" "${gargs[@]}"
     else
         c2_git_read_safe "$mode" "${gargs[@]}"

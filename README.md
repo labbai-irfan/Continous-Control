@@ -82,6 +82,7 @@ to see what it would run: `c2 --dry-run save -m "test"`.
 ## More
 
 - [The complete guide](docs/complete-guide.md): every command explained in plain words, from start to end
+- [Git, GitHub and C2 side by side](docs/git-comparison.md): every Git and `gh` command and option, and the C2 command for it
 - [Test C2 yourself](docs/testing-guide.md): try every feature in a safe practice folder
 - [All commands](docs/commands.md)
 - [Installation](docs/installation.md)

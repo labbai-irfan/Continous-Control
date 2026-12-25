@@ -20,12 +20,16 @@ Interactive clone with validation, project detection, C2 configuration, and opti
 Does not require a local .c2/config before the clone. After a successful clone, C2 writes .c2/config from the detected profile (no second configuration wizard).
 
 Options:
-  --branch NAME    Branch to check out (default: remote HEAD)
+  -b, --branch NAME
+                   Branch to check out (default: remote HEAD)
   --path DIR       Clone destination (same as positional directory)
   --type ID        Project type slug (react, node, django, …)
   --setup          Run setup after clone (non-interactive)
   --no-setup       Skip setup (default for CLI with URL)
   --depth N        Shallow clone (advanced; not prompted interactively)
+  --single-branch  Download only the branch that is checked out
+  --recurse-submodules
+                   Also download the submodules
   -h, --help       Show this help
 
 Examples:
@@ -60,6 +64,11 @@ c2_repository_clone() {
                 end_of_options=true
                 shift
                 ;;
+            -b)
+                c2_clone_require_value --branch "${2:-}"
+                opts+=(--branch "$2")
+                shift 2
+                ;;
             --branch | --path | --depth | --type)
                 c2_clone_require_value "$1" "${2:-}"
                 opts+=("$1" "$2")
@@ -93,6 +102,7 @@ c2_repository_clone() {
             for arg in "${opts[@]+"${opts[@]}"}"; do
                 case "$arg" in
                     --setup | --no-setup | --branch | --path | --depth | --type) ;;
+                    --single-branch | --recurse-submodules) ;;
                     -*) c2_die_unknown_option "$arg" "c2 clone --help" ;;
                 esac
             done

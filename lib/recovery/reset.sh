@@ -16,17 +16,19 @@ fi
 c2_recovery_reset_help() {
     cat <<'HELP'
 Usage:
-  c2 reset [--soft | --mixed | --hard] [TARGET]
+  c2 reset [--soft | --mixed | --keep | --hard] [TARGET]
 
 Move the current branch to another commit (default: HEAD).
   --soft   keep the changes staged
   --mixed  keep the changes, unstaged (default)
+  --keep   drop the commits, but keep changes you have not committed
   --hard   discard the changes
 A command to undo the reset is printed before anything changes.
 
 Options:
   --soft      Keep changes staged
   --mixed     Keep changes unstaged
+  --keep      Drop commits; stops if your uncommitted changes would be lost
   --hard      Discard commits and uncommitted changes
   -h, --help  Show this help
 
@@ -44,13 +46,14 @@ HELP
 c2_recovery_reset() {
     local mode="" target=""
     _c2_reset_set_mode() {
-        [[ -z "$mode" ]] || c2_die "$E_USAGE" "Choose only one of --soft, --mixed, --hard." "Run: c2 reset --help"
+        [[ -z "$mode" ]] || c2_die "$E_USAGE" "Choose only one of --soft, --mixed, --keep, --hard." "Run: c2 reset --help"
         mode="$1"
     }
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --soft) _c2_reset_set_mode soft; shift ;;
             --mixed) _c2_reset_set_mode mixed; shift ;;
+            --keep) _c2_reset_set_mode keep; shift ;;
             --hard) _c2_reset_set_mode hard; shift ;;
             -h | --help) c2_recovery_reset_help; return 0 ;;
             --) shift; [[ $# -gt 0 ]] && { target="$1"; shift; }
@@ -74,7 +77,8 @@ c2_recovery_reset() {
     current="$(c2_current_branch)"
 
     git rev-parse -q --verify "$target^{commit}" >/dev/null 2>&1 ||
-        c2_die "$E_VALIDATION" "No such commit: $target" "" "Name a branch, tag or commit, e.g. HEAD~1."
+        c2_die "$E_VALIDATION" "No such commit: $target" "" "Name a branch, tag or commit, e.g. HEAD~1." \
+            "To take a file out of the next commit:  c2 unstage $target"
 
     local before="" before_short="" tgt_short=""
     before="$(git rev-parse HEAD 2>/dev/null || true)"

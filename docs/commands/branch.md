@@ -63,7 +63,8 @@ Deletes a **local** branch. Destructive, so it always confirms. A safe delete
 (`git branch -d`) refuses an unmerged branch; `--force` discards unmerged commits
 and asks you to **type the branch name** (`c2_confirm_force`). The current branch
 cannot be deleted. After a delete C2 prints the tip SHA so you can recover it
-(`git branch <name> <sha>`). Deleting a remote branch is not done here.
+(`git branch <name> <sha>`). To delete a branch on the remote:
+`c2 push origin --delete <name>`.
 
 Exit: 0 (deleted), 2 (missing name), 4 (no such branch), 7 (declined), 8 (current
 branch, checked out in another worktree, or unmerged without `--force`).

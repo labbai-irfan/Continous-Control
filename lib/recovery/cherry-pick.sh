@@ -23,12 +23,13 @@ Usage:
 Copy commits from another branch onto the current branch.
 
 Options:
-  -x           Record the original commit ID in the message
-  --no-commit  Apply the changes but do not commit yet
-  --continue   Continue after resolving conflicts
-  --abort      Cancel and return to the previous state
-  --skip       Skip the current commit
-  -h, --help   Show this help
+  -x                Record the original commit ID in the message
+  -n, --no-commit   Apply the changes but do not commit yet
+  -m, --mainline N  Parent to compare with when copying a merge commit (usually 1)
+  --continue        Continue after resolving conflicts
+  --abort           Cancel and return to the previous state
+  --skip            Skip the current commit
+  -h, --help        Show this help
 
 Examples:
   c2 cherry-pick 3f2a9c1
@@ -47,7 +48,7 @@ _c2_cherry_pick_in_progress() {
 }
 
 c2_recovery_cherry_pick() {
-    local state="" record=false no_commit=false
+    local state="" record=false no_commit=false mainline=""
     local -a commits=()
     _c2_cp_set_state() {
         [[ -z "$state" ]] || c2_die "$E_USAGE" "Choose only one of --continue, --abort, --skip." "Run: c2 cherry-pick --help"
@@ -56,7 +57,10 @@ c2_recovery_cherry_pick() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             -x) record=true; shift ;;
-            --no-commit) no_commit=true; shift ;;
+            -n | --no-commit) no_commit=true; shift ;;
+            -m | --mainline) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "--mainline needs a number." "Run: c2 cherry-pick --help"
+                mainline="$1"; shift ;;
+            --mainline=*) mainline="${1#--mainline=}"; shift ;;
             --continue) _c2_cp_set_state continue; shift ;;
             --abort) _c2_cp_set_state abort; shift ;;
             --skip) _c2_cp_set_state skip; shift ;;
@@ -106,6 +110,9 @@ c2_recovery_cherry_pick() {
     # --- apply one or more commits -------------------------------------------
     ((${#commits[@]} > 0)) || c2_die "$E_USAGE" "Name at least one commit to copy." \
         "" "Example:  c2 cherry-pick <commit>"
+    if [[ -n "$mainline" ]] && ! c2_is_positive_int "$mainline"; then
+        c2_die "$E_USAGE" "--mainline takes a positive number (usually 1)." "Run: c2 cherry-pick --help"
+    fi
     c2_require_no_operation
     c2_require_branch
 
@@ -118,6 +125,7 @@ c2_recovery_cherry_pick() {
     local -a gargs=(cherry-pick)
     [[ "$record" == true ]] && gargs+=(-x)
     [[ "$no_commit" == true ]] && gargs+=(--no-commit)
+    [[ -n "$mainline" ]] && gargs+=("--mainline=$mainline")
     gargs+=("${commits[@]}")
 
     c2_section "Cherry-pick"

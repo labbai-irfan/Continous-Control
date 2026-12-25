@@ -15,19 +15,20 @@ fi
 c2_stash_create_help() {
     cat <<'HELP'
 Usage:
-  c2 stash create [-m MSG] [--include-untracked] [--keep-index]
+  c2 stash create [-m MSG] [--include-untracked] [--keep-index] [-- paths]
 
 Put your uncommitted changes aside, leaving a clean working tree.
 
 Options:
   -m, --message MSG        Description of the stash
   -u, --include-untracked  Also stash new, untracked files
-  --keep-index             Keep staged changes in place
+  -k, --keep-index         Keep staged changes in place
   -h, --help               Show this help
 
 Examples:
   c2 stash create -m "half-done login"
   c2 stash create -u
+  c2 stash create -m "only the styles" -- css/
 
 Warnings:
   None. Bring the changes back with c2 stash pop.
@@ -36,6 +37,7 @@ HELP
 
 c2_stash_create() {
     local msg="" have_msg=false untracked=false keep_index=false
+    local -a paths=()
     while [[ $# -gt 0 ]]; do
         case "$1" in
             -m | --message) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "-m needs a message." "Run: c2 stash create --help"
@@ -43,9 +45,9 @@ c2_stash_create() {
             -m*) msg="${1#-m}"; have_msg=true; shift ;;
             --message=*) msg="${1#--message=}"; have_msg=true; shift ;;
             -u | --include-untracked) untracked=true; shift ;;
-            --keep-index) keep_index=true; shift ;;
+            -k | --keep-index) keep_index=true; shift ;;
             -h | --help) c2_stash_create_help; return 0 ;;
-            --) shift; [[ $# -gt 0 ]] && c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 stash create --help"; break ;;
+            --) shift; paths=("$@"); break ;;
             -*) c2_die_unknown_option "$1" "c2 stash create --help" ;;
             *) c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 stash create --help" ;;
         esac
@@ -59,8 +61,9 @@ c2_stash_create() {
     # Is there anything the stash would actually save?
     local -a probe=(status --porcelain)
     [[ "$untracked" == true ]] || probe+=(--untracked-files=no)
-    if [[ -z "$(git "${probe[@]}" 2>/dev/null)" ]]; then
-        c2_info "Nothing to stash — your working tree is already clean."
+    if [[ -z "$(git "${probe[@]}" -- "${paths[@]+"${paths[@]}"}" 2>/dev/null)" ]]; then
+        if ((${#paths[@]} > 0)); then c2_info "Nothing to stash in: ${paths[*]}"
+        else c2_info "Nothing to stash — your working tree is already clean."; fi
         [[ "$untracked" != true ]] && c2_info "New, untracked files are ignored unless you pass -u."
         return 0
     fi
@@ -69,6 +72,7 @@ c2_stash_create() {
     [[ "$keep_index" == true ]] && gargs+=(--keep-index)
     [[ "$untracked" == true ]] && gargs+=(--include-untracked)
     [[ "$have_msg" == true ]] && gargs+=(-m "$msg")
+    if ((${#paths[@]} > 0)); then gargs+=(-- "${paths[@]}"); fi
 
     c2_section "Stash changes"
     [[ "$have_msg" == true ]] && c2_kv "Message" "$msg"
@@ -81,5 +85,6 @@ c2_stash_create() {
     fi
 
     c2_git "${gargs[@]}"
-    c2_success "Stashed. Your working tree is clean.  Bring it back with:  c2 stash pop"
+    if ((${#paths[@]} > 0)); then c2_success "Stashed: ${paths[*]}.  Bring it back with:  c2 stash pop"
+    else c2_success "Stashed. Your working tree is clean.  Bring it back with:  c2 stash pop"; fi
 }

@@ -19,16 +19,17 @@ fi
 c2_sync_pull_help() {
     cat <<'HELP'
 Usage:
-  c2 pull [remote] [branch] [--rebase | --merge | --ff-only]
+  c2 pull [remote] [branch] [--rebase | --merge | --ff-only] [--autostash]
 
 Get the latest commits for the current branch. By default it only
 fast-forwards, so your history is never changed silently.
 
 Options:
-  --ff-only   Only fast-forward (the default); stop if the branches diverged
-  --rebase    Replay your local commits on top of the remote ones
-  --merge     Combine both with a merge commit
-  -h, --help  Show this help
+  --ff-only     Only fast-forward (the default); stop if the branches diverged
+  -r, --rebase  Replay your local commits on top of the remote ones
+  --merge       Combine both with a merge commit (Git: --no-rebase)
+  --autostash   Put local changes aside and bring them back afterwards
+  -h, --help    Show this help
 
 Fetching/integrating contacts the network, so C2 asks first. With no terminal
 or in --direct mode, pass --yes (before the command) to allow it; otherwise it
@@ -47,12 +48,13 @@ HELP
 }
 
 c2_sync_pull() {
-    local strategy="" remote="" branch=""
+    local strategy="" remote="" branch="" autostash=false
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --rebase) strategy="rebase"; shift ;;
-            --merge) strategy="merge"; shift ;;
+            -r | --rebase) strategy="rebase"; shift ;;
+            --merge | --no-rebase) strategy="merge"; shift ;;
+            --autostash) autostash=true; shift ;;
             --ff-only) strategy="ff-only"; shift ;;
             -h | --help) c2_sync_pull_help; return 0 ;;
             --) shift; while [[ $# -gt 0 ]]; do
@@ -117,6 +119,7 @@ c2_sync_pull() {
         merge) gargs+=(--no-rebase) ;;
         ff-only) gargs+=(--ff-only) ;;
     esac
+    [[ "$autostash" == true ]] && gargs+=(--autostash)
     # The full name, so that a tag with the same name is never pulled instead.
     if git rev-parse -q --verify "refs/remotes/$remote/$branch" >/dev/null; then
         gargs+=("$remote" "refs/heads/$branch")

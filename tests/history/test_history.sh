@@ -69,8 +69,39 @@ ok "log -- path shows the file's history" has "$OUT" "add login"
 
 run log -n 0
 ok "log -n 0 (not positive) exits 2" is "$RC" 2
-run log main
-ok "log with a bare positional exits 2" is "$RC" 2
+run log no-such-thing
+ok "log with an unknown word exits 2" is "$RC" 2
+ok "log with an unknown word explains paths" has "$ERR" "c2 log -- <path>"
+run log -2 --oneline
+ok "log -2 --oneline: two short lines" is "$(nlines "$OUT") $(head -1 <<<"$OUT" | cut -d' ' -f2-)" "2 fix a bug"
+run log main~1 --name-only -1
+ok "log REF starts there" has "$OUT" "add login"
+ok "log --name-only lists files" has "$OUT" "app.js"
+run log main~1..main
+ok "log takes a range" is "$(nlines "$OUT")" 1
+run log --grep login
+ok "log --grep" is "$(nlines "$OUT")" 1
+run log --reverse --oneline
+ok "log --reverse" has "$(head -1 <<<"$OUT")" "init"
+run log --until 2001-01-01
+ok "log --until" is "$RC$OUT" 0
+run reflog -1
+ok "reflog -1" is "$RC $(grep -c 'HEAD@{' <<<"$OUT")" "0 1"
+run commits history -1
+ok "commits history -1" is "$(nlines "$OUT")" 1
+run blame app.js -L 2,2
+ok "blame names the author of a line" has "$OUT" "Dana"
+ok "blame -L shows only that line" is "$(nlines "$OUT")" 1
+run blame HEAD~1 app.js
+ok "blame takes Git's order too" has "$OUT" "Sam"
+run blame nofile
+ok "blame of an unknown file exits 4" is "$RC" 4
+run contributors --email
+ok "contributors counts" has "$OUT" "Sam <sam@example.com>"
+run contributors main~1..main
+ok "contributors of a range" is "$RC $(grep -c Dana <<<"$OUT") $(grep -c Sam <<<"$OUT")" "0 1 0"
+run contributors nope
+ok "contributors of an unknown range exits 4" is "$RC" 4
 
 # =====================  reflog  ==============================================
 run reflog

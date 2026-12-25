@@ -77,12 +77,17 @@ _c2_completion_values() {
         branches/switch | branches/delete | branches/rename | branches/compare | merge/merge | \
             rebase/rebase | rebase/interactive) _c2_completion_refs refs/heads ;;
         tags/delete | tags/push) _c2_completion_refs refs/tags ;;
-        remotes/remove | remotes/update | remotes/health)
+        remotes/remove | remotes/rename | remotes/update | remotes/prune | remotes/health)
             if ((position == 0)); then git remote 2>/dev/null | _c2_completion_safe; fi ;;
         sync/fetch | sync/pull | sync/push | workflows/sync)
             if ((position == 0)); then git remote 2>/dev/null | _c2_completion_safe
             elif ((position == 1)); then _c2_completion_refs refs/heads; fi ;;
-        stash/apply | stash/pop) git stash list --format=%gd 2>/dev/null | grep -oE '[0-9]+' || true ;;
+        stash/apply | stash/pop | stash/show | stash/drop) git stash list --format=%gd 2>/dev/null | grep -oE '[0-9]+' || true ;;
+        branches/upstream) if ((position == 0)); then _c2_completion_refs refs/remotes; fi ;;
+        history/log | history/contributors) _c2_completion_refs refs/heads ;;
+        tools/note) if ((position == 0)); then printf '%s\n' show add remove list; fi ;;
+        tools/patch) if ((position == 0)); then printf '%s\n' create apply; fi ;;
+        tools/git) if ((position == 0)); then git --list-cmds=main,nohelpers 2>/dev/null | _c2_completion_safe; fi ;;
         hooks/manage) if ((position == 0)); then printf '%s\n' show enable disable remove; fi ;;
     esac
     return 0

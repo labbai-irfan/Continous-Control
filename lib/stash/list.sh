@@ -16,6 +16,8 @@ Usage:
 
 List stash entries with their age and description.
 
+"c2 stash -u" and "c2 stash -m TEXT" set work aside, like c2 stash create.
+
 Options:
   -h, --help  Show this help
 
@@ -31,6 +33,11 @@ c2_stash_list() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             -h | --help) c2_stash_list_help; return 0 ;;
+            -u | --include-untracked | -m* | --message=* | -k | --keep-index)
+                c2_load_module stash create
+                c2_stash_create "$@"
+                return 0
+                ;;
             --) shift; break ;;
             -*) c2_die_unknown_option "$1" "c2 stash list --help" ;;
             *) c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 stash list --help" ;;

@@ -23,7 +23,8 @@ fi
 c2_sync_push_help() {
     cat <<'HELP'
 Usage:
-  c2 push [remote] [branch] [-u | --set-upstream] [--force] [--tags]
+  c2 push [remote] [branch] [-u] [--force] [--tags] [options]
+  c2 push [remote] --delete <branch or tag>
 
 Publish the commits on your current branch to a remote.
 
@@ -32,7 +33,13 @@ Options:
   -f, --force         Overwrite the remote branch (uses --force-with-lease and
                       asks you to type the branch name; refuses if the remote
                       moved unexpectedly). Never a plain --force.
+                      --force-with-lease is the same here
   --tags              Also push tags
+  --follow-tags       Also push the tags that belong to these commits
+  --all               Push every local branch
+  -d, --delete        Delete a branch or tag on the remote (type its name to confirm)
+  --no-verify         Skip the pre-push hook
+  -n, --dry-run       Only show what would be pushed
   -h, --help          Show this help
 
 Pushing contacts the network, so C2 asks first. With no terminal or in --direct
@@ -44,6 +51,7 @@ Examples:
   c2 push -u origin main          # first push of a new branch
   c2 --yes push                   # no prompt (CI)
   c2 push --force                 # overwrite (force-with-lease, confirmed)
+  c2 push origin --delete old     # delete the branch "old" on origin
 
 Warnings:
   A force push can discard commits other people rely on. Prefer c2 pull --rebase
@@ -76,12 +84,47 @@ _c2_sync_offer_publish() {
         "Or name them:        c2 $command <remote> <branch>"
 }
 
+# _c2_sync_push_delete REMOTE NAME [OPTION...]: delete a branch or tag on the remote.
+_c2_sync_push_delete() {
+    local remote="$1" name="$2" w="" warn=""
+    shift 2
+    c2_require_repo
+    c2_require_ref_arg remote "$remote"
+    c2_require_ref_arg branch "$name"
+    git remote get-url "$remote" >/dev/null 2>&1 ||
+        c2_die "$E_VALIDATION" "Unknown remote: $remote" "" "List them with:  c2 remote list"
+
+    warn="This deletes '$name' on $remote for everybody."
+    for w in ${PROTECTED_BRANCHES:-}; do
+        if [[ "$w" == "$name" ]]; then warn+="  '$name' is a PROTECTED branch."; fi
+    done
+    local -a gargs=(push "$@" "$remote" --delete "$name")
+    c2_section "Delete on the remote"
+    c2_kv "Remote" "$remote"
+    c2_kv "Delete" "$name"
+    if c2_is_dry_run; then
+        c2_info "[dry-run] Would run: git ${gargs[*]} (nothing deleted)"
+        return 0
+    fi
+    c2_confirm_force "$warn" "$(c2_format_cmd git "${gargs[@]}")" "$name"
+    c2_git_non_interactive "${gargs[@]}" ||
+        c2_die "$E_GIT" "'$name' was not deleted (see above)." \
+            "" "Check the name (c2 branch list --remote), your network and your access."
+    c2_success "Deleted '$name' on $remote. Your local branch or tag is still here."
+}
+
 c2_sync_push() {
-    local force=false publish=false setup=false tags=false remote="" branch=""
+    local force=false publish=false setup=false tags=false remote="" branch="" delete=false all=false
+    local DRY_RUN="${DRY_RUN:-false}"
+    local -a extra=()
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            -f | --force) force=true; shift ;;
+            -f | --force | --force-with-lease) force=true; shift ;;
+            -d | --delete) delete=true; shift ;;
+            --all) all=true; shift ;;
+            --follow-tags | --no-verify) extra+=("$1"); shift ;;
+            -n | --dry-run) DRY_RUN=true; shift ;;
             -u | --set-upstream) setup=true; shift ;;
             --tags) tags=true; shift ;;
             -h | --help) c2_sync_push_help; return 0 ;;
@@ -101,9 +144,30 @@ c2_sync_push() {
         esac
     done
 
+    if [[ "$delete" == true ]]; then
+        if [[ "$force$setup$tags$all" == *true* ]]; then
+            c2_die "$E_USAGE" "Use --delete on its own." "Use: c2 push origin --delete <name>"
+        fi
+        # "c2 push --delete old": one word is the name, not the remote.
+        if [[ -n "$remote" && -z "$branch" ]]; then branch="$remote"; remote="${DEFAULT_REMOTE:-origin}"; fi
+        [[ -n "$branch" ]] || c2_die "$E_USAGE" "Name the branch or tag to delete." "Use: c2 push origin --delete <name>"
+        _c2_sync_push_delete "$remote" "$branch" "${extra[@]+"${extra[@]}"}"
+        return 0
+    fi
+    # "git push origin HEAD" means the current branch, not a branch called HEAD.
+    if [[ "$branch" == HEAD ]]; then branch=""; fi
+    if [[ "$all" == true && -n "$branch" ]]; then
+        c2_die "$E_USAGE" "--all pushes every branch, so do not name one." "Use: c2 push --all [remote]"
+    fi
+
     c2_require_repo
     c2_require_no_operation
-    c2_require_branch
+    if [[ "$all" == true ]]; then
+        : "${remote:=${DEFAULT_REMOTE:-origin}}"
+        branch=all
+    else
+        c2_require_branch
+    fi
     local current=""
     current="$(c2_current_branch)"
 
@@ -142,11 +206,18 @@ c2_sync_push() {
 
     local protected=false w=""
     for w in ${PROTECTED_BRANCHES:-}; do [[ "$w" == "$branch" ]] && protected=true; done
+    if [[ "$all" == true ]]; then
+        [[ -n "$(git for-each-ref --count=1 refs/heads)" ]] || c2_die "$E_REPO_STATE" "There are no branches to push."
+        current="all branches"
+    fi
 
     # Full names: a bare <name> pushes the LOCAL branch or tag called <name>, which
     # is not always the current branch. Name both sides when they differ.
     local refspec="refs/heads/$current"
-    if [[ "$branch" != "$current" ]]; then
+    # Not "--all": Git does not take that together with --tags.
+    if [[ "$all" == true ]]; then
+        refspec="refs/heads/*:refs/heads/*"
+    elif [[ "$branch" != "$current" ]]; then
         # Typical cause: a branch started from origin/main tracks main. Never put
         # its commits on a protected branch as a side effect.
         if [[ "$protected" == true ]]; then
@@ -161,11 +232,13 @@ c2_sync_push() {
     [[ "$setup" == true ]] && gargs+=(--set-upstream)
     [[ "$force" == true ]] && gargs+=(--force-with-lease)
     [[ "$tags" == true ]] && gargs+=(--tags)
-    gargs+=("$remote" "$refspec")
+    gargs+=("${extra[@]+"${extra[@]}"}" "$remote" "$refspec")
+    local to="$remote/$branch"
+    if [[ "$all" == true ]]; then to="$remote"; fi
 
     c2_section "Push"
     c2_kv "Branch" "$current"
-    c2_kv "To" "$remote/$branch"
+    c2_kv "To" "$to"
     c2_kv "Mode" "$([[ "$force" == true ]] && echo 'force (with lease)' || echo normal)"
     c2_kv "Command" "git ${gargs[*]}"
 
@@ -177,13 +250,13 @@ c2_sync_push() {
     # Authorize. A force push always uses the strong, type-the-branch-name
     # confirmation; a normal push uses the network gate (confirm, or --yes).
     if [[ "$force" == true ]]; then
-        local warn="Force-pushing rewrites $remote/$branch and can discard commits other people rely on."
+        local warn="Force-pushing rewrites $to and can discard commits other people rely on."
         [[ "$protected" == true ]] && warn="$warn  '$branch' is a PROTECTED branch."
         c2_confirm_force "$warn" "$(c2_format_cmd git "${gargs[@]}")" "$branch"
     elif [[ "$publish" == true ]]; then
         : # already asked above
     elif c2_interaction_may_prompt; then
-        c2_confirm_or_cancel "Push $current to $remote/$branch now?" "Y"
+        c2_confirm_or_cancel "Push $current to $to now?" "Y"
     elif ! c2_is_true "${ASSUME_YES:-false}"; then
         c2_die "$E_USAGE" "Pushing contacts the network, and there is no terminal to ask." \
             "" "Re-run allowing it (the flag goes before the command):  c2 --yes push"
@@ -192,7 +265,7 @@ c2_sync_push() {
     local rc=0
     c2_git_non_interactive "${gargs[@]}" || rc=$?
     if ((rc == 0)); then
-        c2_success "Pushed $current to $remote/$branch."
+        c2_success "Pushed $current to $to."
         return 0
     fi
 

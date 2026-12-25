@@ -26,8 +26,8 @@ declare -gA C2_GROUP_DESC=()
 declare -gA C2_GROUP_ACTIONS=()
 # Every group, the everyday ones first: the order of the help and the menus.
 declare -gra C2_GROUP_ORDER=(
-    staging commits branches sync history recovery stash merge rebase tags remotes github
-    workflows repository worktree submodules lfs hooks security maintenance init config git-config preferences
+    staging commits files branches sync history recovery stash merge rebase tags remotes github
+    workflows repository worktree submodules lfs hooks security maintenance tools init config git-config preferences
 )
 # Groups whose default action takes no words of its own, so another word after the
 # group is a mistyped action ("c2 branch lst"), not an argument.
@@ -68,6 +68,8 @@ c2_router_init() {
         "maintenance:Maintenance"
         "github:GitHub"
         "workflows:Workflows"
+        "files:Files"
+        "tools:Git tools"
     )
     local entry="" g="" t=""
     for entry in "${groups[@]}"; do
@@ -99,6 +101,8 @@ c2_router_init() {
     C2_GROUP_DESC[security]="Look for passwords and keys in the project"
     C2_GROUP_DESC[maintenance]="Check, clean and measure the repository"
     C2_GROUP_DESC[github]="Pull requests, issues, releases and CI runs"
+    C2_GROUP_DESC[files]="Move, delete and clean up files"
+    C2_GROUP_DESC[tools]="Any Git command, patches, export and notes"
     C2_GROUP_DESC[workflows]="Guided steps: save, sync, feature, release"
 
     C2_GROUP_ACTIONS[init]="init"
@@ -108,22 +112,24 @@ c2_router_init() {
     C2_GROUP_ACTIONS[repository]="init clone status info"
     C2_GROUP_ACTIONS[staging]="stage unstage restore diff"
     C2_GROUP_ACTIONS[commits]="commit amend history show"
-    C2_GROUP_ACTIONS[branches]="list create switch rename delete compare cleanup"
-    C2_GROUP_ACTIONS[remotes]="list add remove update health"
+    C2_GROUP_ACTIONS[branches]="list create switch rename delete compare upstream cleanup"
+    C2_GROUP_ACTIONS[remotes]="list add remove rename update prune health"
     C2_GROUP_ACTIONS[sync]="fetch pull push"
     C2_GROUP_ACTIONS[merge]="merge conflicts continue abort"
     C2_GROUP_ACTIONS[rebase]="rebase interactive continue skip abort"
-    C2_GROUP_ACTIONS[stash]="create list apply pop cleanup"
-    C2_GROUP_ACTIONS[history]="log today reflog bisect search"
+    C2_GROUP_ACTIONS[stash]="create list show apply pop branch drop clear cleanup"
+    C2_GROUP_ACTIONS[history]="log today blame contributors reflog bisect search"
     C2_GROUP_ACTIONS[recovery]="undo recover reset revert cherry-pick"
     C2_GROUP_ACTIONS[tags]="create list delete push"
     C2_GROUP_ACTIONS[worktree]="list create remove prune"
-    C2_GROUP_ACTIONS[submodules]="init update sync status"
+    C2_GROUP_ACTIONS[submodules]="add init update sync status"
     C2_GROUP_ACTIONS[lfs]="install track status sync"
     C2_GROUP_ACTIONS[hooks]="install status manage"
     C2_GROUP_ACTIONS[security]="secrets sensitive-files security-check"
     C2_GROUP_ACTIONS[maintenance]="gc fsck prune repository-size update"
-    C2_GROUP_ACTIONS[github]="auth repository pull-request issues actions releases"
+    C2_GROUP_ACTIONS[github]="auth repository pull-request issues actions releases cli"
+    C2_GROUP_ACTIONS[files]="move remove clean"
+    C2_GROUP_ACTIONS[tools]="git patch export note"
     C2_GROUP_ACTIONS[workflows]="save sync feature release cleanup doctor run"
 
     C2_ACTION_DESC[init/init]="Initialize a Git project for C2 (.c2/config)"
@@ -220,6 +226,24 @@ c2_router_init() {
     C2_ACTION_DESC[submodules/init]="Register submodules from .gitmodules"
     C2_ACTION_DESC[submodules/sync]="Update submodule URLs from .gitmodules"
     C2_ACTION_DESC[submodules/update]="Download submodules / check out expected commits"
+    C2_ACTION_DESC[files/move]="Rename or move files (git mv)"
+    C2_ACTION_DESC[files/remove]="Delete files, or stop tracking them (git rm; confirmed)"
+    C2_ACTION_DESC[files/clean]="Delete files Git does not track (listed and confirmed)"
+    C2_ACTION_DESC[tools/git]="Run any Git command with any option (risky ones ask first)"
+    C2_ACTION_DESC[tools/patch]="Save commits as files to send, or apply such files"
+    C2_ACTION_DESC[tools/export]="Save one version as a zip or tar file"
+    C2_ACTION_DESC[tools/note]="Attach extra text to a commit"
+    C2_ACTION_DESC[history/blame]="Who last changed each line of a file (read-only)"
+    C2_ACTION_DESC[history/contributors]="Who made how many commits (read-only)"
+    C2_ACTION_DESC[branches/upstream]="Show or set the remote branch of a branch"
+    C2_ACTION_DESC[stash/show]="Show the changes inside a stash (read-only)"
+    C2_ACTION_DESC[stash/drop]="Delete one stash entry (confirmed)"
+    C2_ACTION_DESC[stash/clear]="Delete every stash entry (confirmed)"
+    C2_ACTION_DESC[stash/branch]="Continue a stash on a new branch"
+    C2_ACTION_DESC[remotes/rename]="Rename a remote"
+    C2_ACTION_DESC[remotes/prune]="Forget branches that were deleted on the server"
+    C2_ACTION_DESC[submodules/add]="Put another repository inside this one"
+    C2_ACTION_DESC[github/cli]="Run any gh command with any option (changes ask first)"
     C2_ACTION_DESC[workflows/doctor]="Check that C2 and this project are healthy"
     C2_ACTION_DESC[workflows/run]="Run a user-defined workflow (.c2/workflows/<name>)"
     C2_ACTION_DESC[workflows/feature]="Start a feature branch from the base (normalized name)"
@@ -236,6 +260,7 @@ c2_router_init() {
     C2_GROUP_ALIAS[maint]=maintenance
     C2_GROUP_ALIAS[gh]=github
     C2_GROUP_ALIAS[workflow]=workflows
+    C2_GROUP_ALIAS[file]=files
     C2_GROUP_ALIAS[prefs]=preferences
     C2_GROUP_ALIAS[preference]=preferences
 
@@ -245,6 +270,12 @@ c2_router_init() {
     C2_ACTION_ALIAS[github:release]=releases
     C2_ACTION_ALIAS[github:run]=actions
     C2_ACTION_ALIAS[github:runs]=actions
+    C2_ACTION_ALIAS[files:mv]=move
+    C2_ACTION_ALIAS[files:rm]=remove
+    C2_ACTION_ALIAS[remotes:rm]=remove
+    C2_ACTION_ALIAS[remotes:set-url]=update
+    C2_ACTION_ALIAS[worktree:add]=create
+    C2_ACTION_ALIAS[history:shortlog]=contributors
     C2_ACTION_ALIAS[branches:ls]=list
     C2_ACTION_ALIAS[branches:new]=create
     C2_ACTION_ALIAS[branches:checkout]=switch
@@ -285,11 +316,18 @@ c2_router_init() {
         "unstage:staging unstage"
         "restore:staging restore"
         "diff:staging diff"
+        "move:files move"
+        "mv:files move"
+        "remove:files remove"
+        "rm:files remove"
+        "clean:files clean"
         "commit:commits commit"
         "amend:commits amend"
         "show:commits show"
         "log:history log"
         "today:history today"
+        "blame:history blame"
+        "contributors:history contributors"
         "reflog:history reflog"
         "bisect:history bisect"
         "search:history search"
@@ -307,6 +345,10 @@ c2_router_init() {
         "run:workflows run"
         "feature:workflows feature"
         "release:workflows release"
+        "patch:tools patch"
+        "export:tools export"
+        "note:tools note"
+        "git:tools git"
     )
     local pair="" w="" rest=""
     for pair in "${sc[@]}"; do
@@ -343,6 +385,11 @@ c2_router_init() {
         github/auth github/repository github/pull-request github/issues github/actions github/releases \
         commits/commit commits/amend commits/show commits/history \
         repository/clone repository/status repository/info repository/init \
+        files/move files/remove files/clean \
+        tools/git tools/patch tools/export tools/note \
+        history/blame history/contributors branches/upstream \
+        stash/show stash/drop stash/clear stash/branch \
+        remotes/rename remotes/prune submodules/add github/cli \
         staging/stage staging/unstage staging/restore staging/diff; do
         C2_IMPLEMENTED_ACTIONS[$impl]=1
     done
@@ -834,6 +881,11 @@ c2_router_unknown() {
         checkout) guess=switch ;;
         publish | upload) guess=push ;;
         download) guess=pull ;;
+        shortlog) guess="contributors" ;;
+        annotate) guess="blame" ;;
+        format-patch | am | apply) guess="patch" ;;
+        archive) guess="export" ;;
+        notes) guess="note" ;;
         *)
             guess="$(c2_router_suggest "$word" "${C2_SHORTCUT_ORDER[@]}" "${C2_GROUP_ORDER[@]}" \
                 "${!C2_GROUP_ALIAS[@]}" menu help version completion)"
@@ -841,5 +893,9 @@ c2_router_unknown() {
     esac
     c2_display_escape "$word"
     shown="$C2_DISPLAY_OUT"
+    if git --list-cmds=main,nohelpers 2>/dev/null | grep -qxF -- "$word"; then
+        c2_die "$E_USAGE" "C2 has no command of its own for: git $shown" ${guess:+"Did you mean:  c2 $guess"} \
+            "The Git command itself, with all its options:  c2 git $shown"
+    fi
     c2_die "$E_USAGE" "Unknown command: $shown" ${guess:+"Did you mean:  c2 $guess"} "Run: c2 --help"
 }

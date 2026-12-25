@@ -23,8 +23,8 @@ Check out a branch in a second folder, so you can work on two branches
 at the same time.
 
 Options:
-  --new-branch NAME  Create branch NAME for the new worktree
-  -h, --help         Show this help
+  -b, --new-branch NAME  Create branch NAME for the new worktree
+  -h, --help             Show this help
 
 Examples:
   c2 worktree create ../hotfix hotfix/crash
@@ -40,7 +40,7 @@ c2_worktree_create() {
     local -a positional=()
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --new-branch) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "--new-branch needs a name." "Run: c2 worktree create --help"
+            -b | --new-branch) shift; [[ $# -gt 0 ]] || c2_die "$E_USAGE" "--new-branch needs a name." "Run: c2 worktree create --help"
                 new_branch="$1"; shift ;;
             --new-branch=*) new_branch="${1#--new-branch=}"; shift ;;
             -h | --help) c2_worktree_create_help; return 0 ;;

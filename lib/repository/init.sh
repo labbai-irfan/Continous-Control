@@ -87,7 +87,7 @@ Create a new Git repository, optionally with a .gitignore template.
 To adopt an existing repo into C2 (detect, .c2/config), use: c2 init
 
 Options:
-  --branch NAME         Name of the first branch (default: DEFAULT_BASE_BRANCH)
+  -b, --branch NAME     Name of the first branch (default: DEFAULT_BASE_BRANCH)
   --gitignore TEMPLATE  Add a .gitignore: nodejs, python, react, flutter, java, generic
   -h, --help            Show this help
 
@@ -117,7 +117,7 @@ c2_repository_init() {
                 c2_repository_init_help
                 return 0
                 ;;
-            --branch)
+            -b | --branch | --initial-branch)
                 branch="${2:-}"
                 c2_require_option_value --branch "$branch" "c2 repository init --help"
                 shift 2

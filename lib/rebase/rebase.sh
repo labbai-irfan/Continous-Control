@@ -18,13 +18,18 @@ c2_rebase_rebase_help() {
     cat <<'HELP'
 Usage:
   c2 rebase <upstream> [--onto NEWBASE] [--autostash]
+  c2 rebase -i | --continue | --skip | --abort
 
 Replay the current branch's commits on top of another branch or commit.
 
 Options:
-  --onto NEWBASE  Move the commits onto NEWBASE instead
-  --autostash     Put local changes aside and restore them afterwards
-  -h, --help      Show this help
+  --onto NEWBASE     Move the commits onto NEWBASE instead
+  --autostash        Put local changes aside and restore them afterwards
+  -i, --interactive  The same as c2 rebase interactive
+  --continue         The same as c2 rebase continue
+  --skip             The same as c2 rebase skip
+  --abort            The same as c2 rebase abort
+  -h, --help         Show this help
 
 Examples:
   c2 rebase main
@@ -47,6 +52,15 @@ c2_rebase_rebase() {
                 onto="$1"; shift ;;
             --onto=*) onto="${1#--onto=}"; shift ;;
             --autostash) autostash=true; shift ;;
+            -i | --interactive)
+                shift
+                c2_load_module rebase interactive
+                c2_rebase_interactive "$@" ${upstream:+"$upstream"}
+                return 0
+                ;;
+            --continue) shift; c2_load_module rebase continue; c2_rebase_continue "$@"; return 0 ;;
+            --skip) shift; c2_load_module rebase skip; c2_rebase_skip "$@"; return 0 ;;
+            --abort) shift; c2_load_module rebase abort; c2_rebase_abort "$@"; return 0 ;;
             -h | --help) c2_rebase_rebase_help; return 0 ;;
             --) shift; [[ $# -gt 0 ]] && { upstream="$1"; shift; }
                 [[ $# -gt 0 ]] && c2_die "$E_USAGE" "One upstream at a time: unexpected '$1'." "Run: c2 rebase --help"; break ;;
