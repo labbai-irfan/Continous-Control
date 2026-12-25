@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+src="${BASH_SOURCE[0]}"
+while [[ -L "$src" ]]; do
+    dir="$(cd -P "$(dirname -- "$src")" && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+done
+dir="$(cd -P "$(dirname -- "$src")" && pwd)"
+root="$(cd -P "$dir/.." && pwd)"
+
+if [[ ! -f "$root/c2.sh" ]]; then
+    echo "ERROR: c2.sh not found at $root/c2.sh" >&2
+    exit 1
+fi
+
+exec bash "$root/c2.sh" "$@"

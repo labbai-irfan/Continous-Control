@@ -1,0 +1,739 @@
+# ==============================================================================
+# C2 - .gitattributes
+# ==============================================================================
+#
+# Purpose:
+#   Defines how Git handles files in this repository.
+#
+# This file controls things such as:
+#
+#   - Text vs binary detection
+#   - Line-ending normalization
+#   - LF/CRLF behavior
+#   - GitHub Linguist classification
+#   - Diff behavior
+#   - Merge behavior
+#   - Generated-file classification
+#   - Documentation classification
+#   - Shell-script handling
+#   - GitHub Actions handling
+#
+# Supported development environments:
+#
+#   - Linux
+#   - macOS
+#   - Windows
+#   - WSL
+#   - Git Bash
+#
+# IMPORTANT:
+#   .gitattributes affects files tracked by Git.
+#   It does NOT decide which files are ignored.
+#
+#   Use .gitignore for:
+#       "Should Git track this file?"
+#
+#   Use .gitattributes for:
+#       "How should Git treat this tracked file?"
+#
+# ==============================================================================
+
+
+# ==============================================================================
+# 1. DEFAULT TEXT DETECTION
+# ==============================================================================
+#
+# Let Git automatically detect whether files are text.
+#
+# `text=auto` tells Git:
+#
+#   - Detect text files automatically.
+#   - Normalize recognized text files in the repository.
+#   - Leave binary files alone.
+#
+# This is a good repository-wide default.
+#
+
+* text=auto
+
+
+# ==============================================================================
+# 2. LINE ENDINGS
+# ==============================================================================
+#
+# This project contains Bash scripts and must work on Linux/WSL/macOS.
+#
+# Therefore source files should use LF.
+#
+# LF:
+#
+#   Line Feed
+#   \n
+#   Hex: 0A
+#
+# CRLF:
+#
+#   Carriage Return + Line Feed
+#   \r\n
+#   Hex: 0D 0A
+#
+# Windows commonly uses CRLF.
+# Linux/macOS commonly use LF.
+#
+# We want Git to normalize source files to LF.
+#
+
+
+# ------------------------------------------------------------------------------
+# Bash
+# ------------------------------------------------------------------------------
+
+*.sh text eol=lf
+*.bash text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# Executable files inside bin/
+# ------------------------------------------------------------------------------
+
+bin/* text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# Git hook templates
+# ------------------------------------------------------------------------------
+
+templates/hooks/* text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# Configuration files
+# ------------------------------------------------------------------------------
+
+*.conf text eol=lf
+*.cfg text eol=lf
+*.ini text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# Documentation
+# ------------------------------------------------------------------------------
+
+*.md text eol=lf
+*.txt text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# Git-related files
+# ------------------------------------------------------------------------------
+
+.gitignore text eol=lf
+.gitattributes text eol=lf
+.gitmodules text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# GitHub configuration
+# ------------------------------------------------------------------------------
+
+.github/* text eol=lf
+.github/workflows/* text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# Data/configuration formats
+# ------------------------------------------------------------------------------
+
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+*.xml text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# Web/source files
+# ------------------------------------------------------------------------------
+
+*.html text eol=lf
+*.css text eol=lf
+*.scss text eol=lf
+*.js text eol=lf
+*.jsx text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+
+
+# ------------------------------------------------------------------------------
+# Programming languages
+# ------------------------------------------------------------------------------
+
+*.py text eol=lf
+*.java text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.go text eol=lf
+*.rs text eol=lf
+*.dart text eol=lf
+
+
+# ==============================================================================
+# 3. DOCUMENTATION / PROJECT FILES
+# ==============================================================================
+#
+# These files should always be treated as text.
+#
+
+README.md       text eol=lf
+CHANGELOG.md    text eol=lf
+LICENSE         text eol=lf
+
+
+# ==============================================================================
+# 4. SHELL SCRIPT DIFF BEHAVIOR
+# ==============================================================================
+#
+# Shell scripts are executable code.
+#
+# Explicitly treating them as text makes Git diffs behave predictably.
+#
+
+*.sh diff
+
+
+# ==============================================================================
+# 5. BASH SCRIPT MERGE BEHAVIOR
+# ==============================================================================
+#
+# Bash scripts should normally use standard 3-way Git merging.
+#
+# We intentionally do NOT use custom merge drivers here.
+#
+# Why?
+#
+# A custom merge driver for executable scripts can silently produce
+# incorrect code.
+#
+# Git's normal conflict detection is safer.
+#
+
+
+# ==============================================================================
+# 6. BINARY FILES
+# ==============================================================================
+#
+# Binary files should never be subjected to text normalization.
+#
+# `binary` is shorthand for:
+#
+#   -text
+#
+# and disables normal text processing.
+#
+
+
+# ------------------------------------------------------------------------------
+# Images
+# ------------------------------------------------------------------------------
+
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.webp      binary
+*.bmp       binary
+*.tiff      binary
+*.ico       binary
+*.svg       text
+
+
+# ------------------------------------------------------------------------------
+# Documents
+# ------------------------------------------------------------------------------
+
+*.pdf       binary
+
+
+# ------------------------------------------------------------------------------
+# Archives
+# ------------------------------------------------------------------------------
+
+*.zip       binary
+*.tar       binary
+*.gz        binary
+*.tgz       binary
+*.bz2       binary
+*.xz        binary
+*.7z        binary
+*.rar       binary
+
+
+# ------------------------------------------------------------------------------
+# Compiled/binary artifacts
+# ------------------------------------------------------------------------------
+
+*.exe       binary
+*.dll       binary
+*.so        binary
+*.dylib     binary
+*.bin       binary
+*.o         binary
+*.a         binary
+*.class     binary
+
+
+# ==============================================================================
+# 7. FONT FILES
+# ==============================================================================
+#
+# Fonts are binary files.
+#
+
+*.woff       binary
+*.woff2      binary
+*.ttf        binary
+*.otf        binary
+*.eot        binary
+
+
+# ==============================================================================
+# 8. VIDEO / AUDIO
+# ==============================================================================
+#
+# Media files should not be treated as text.
+#
+
+*.mp4       binary
+*.mov       binary
+*.avi       binary
+*.mkv       binary
+*.webm      binary
+
+*.mp3       binary
+*.wav       binary
+*.ogg       binary
+*.flac      binary
+*.m4a       binary
+
+
+# ==============================================================================
+# 9. DATABASE FILES
+# ==============================================================================
+#
+# SQLite and other database files are binary.
+#
+# Do not commit development databases unless intentionally required.
+# .gitignore should normally handle whether these files are tracked.
+#
+
+*.db        binary
+*.sqlite    binary
+*.sqlite3   binary
+
+
+# ==============================================================================
+# 10. ARCHITECTURE / DIAGRAM FILES
+# ==============================================================================
+#
+# Mermaid is text and therefore should remain diffable.
+#
+
+*.mmd text eol=lf
+
+
+# ==============================================================================
+# 11. GIT ATTRIBUTES FOR DOCUMENTATION
+# ==============================================================================
+#
+# GitHub Linguist can classify files for repository statistics.
+#
+# Documentation files should not inflate the primary programming-language
+# statistics of the repository.
+#
+
+docs/ linguist-documentation=true
+
+
+# ==============================================================================
+# 12. SHELL LANGUAGE CLASSIFICATION
+# ==============================================================================
+#
+# GitHub Linguist normally detects shell scripts automatically.
+#
+# Explicit classification makes the intent clear.
+#
+
+*.sh linguist-language=Shell
+*.bash linguist-language=Shell
+
+
+# ==============================================================================
+# 13. CONFIGURATION LANGUAGE CLASSIFICATION
+# ==============================================================================
+#
+# Configuration files are generally not the primary source-code language.
+#
+# We leave most configuration formats to Linguist's normal detection.
+#
+
+
+# ==============================================================================
+# 14. GENERATED FILES
+# ==============================================================================
+#
+# If this repository later generates files automatically, mark them as
+# generated.
+#
+# GitHub can then avoid counting them as primary source code.
+#
+# IMPORTANT:
+#   Do NOT mark normal source files as generated.
+#
+# Example:
+#
+# generated/ linguist-generated=true
+#
+# Uncomment this only if you actually create a generated/ directory.
+#
+
+# generated/ linguist-generated=true
+
+
+# ==============================================================================
+# 15. GENERATED DOCUMENTATION
+# ==============================================================================
+#
+# If documentation is generated automatically:
+#
+# docs/generated/ linguist-generated=true
+#
+# Keep this disabled until such a directory actually exists.
+#
+
+# docs/generated/ linguist-generated=true
+
+
+# ==============================================================================
+# 16. TEST FIXTURES
+# ==============================================================================
+#
+# Test fixtures are real repository content but should generally not affect
+# GitHub's language statistics.
+#
+# If you create large fixture directories, classify them as vendored/generated
+# depending on their actual purpose.
+#
+# Do NOT automatically classify all tests as generated.
+#
+
+
+# ==============================================================================
+# 17. VENDORED CODE
+# ==============================================================================
+#
+# If third-party source code is committed into the repository, GitHub Linguist
+# can exclude it from language statistics.
+#
+# Example:
+#
+# vendor/ linguist-vendored=true
+#
+# Do NOT mark your own lib/ directory as vendored.
+#
+
+# vendor/ linguist-vendored=true
+
+
+# ==============================================================================
+# 18. THIRD-PARTY CODE
+# ==============================================================================
+#
+# If a future directory contains copied third-party code:
+#
+
+# third-party/ linguist-vendored=true
+
+
+# ==============================================================================
+# 19. DOCUMENTATION FILES
+# ==============================================================================
+#
+# Explicitly identify common documentation formats.
+#
+
+*.md  linguist-documentation=true
+*.txt linguist-documentation=true
+
+
+# ==============================================================================
+# 20. LICENSE FILE
+# ==============================================================================
+#
+# The license is documentation/legal metadata rather than application code.
+#
+
+LICENSE linguist-documentation=true
+
+
+# ==============================================================================
+# 21. CHANGELOG
+# ==============================================================================
+#
+
+CHANGELOG.md linguist-documentation=true
+
+
+# ==============================================================================
+# 22. README
+# ==============================================================================
+#
+
+README.md linguist-documentation=true
+
+
+# ==============================================================================
+# 23. SHELL COMPLETION FILES
+# ==============================================================================
+#
+# If shell completion scripts are added later, keep them as LF text.
+#
+
+completions/* text eol=lf
+
+
+# ==============================================================================
+# 24. SYSTEM / OS FILES
+# ==============================================================================
+#
+# These should normally also be excluded by .gitignore.
+#
+# If one somehow enters the repository, treat them as text/binary appropriately.
+#
+
+.DS_Store binary
+Thumbs.db binary
+
+
+# ==============================================================================
+# 25. PATCH / DIFF FILES
+# ==============================================================================
+#
+# Patch files should remain text and use LF.
+#
+
+*.patch text eol=lf
+*.diff  text eol=lf
+
+
+# ==============================================================================
+# 26. CSV / TSV
+# ==============================================================================
+#
+# These are text files and should remain diffable.
+#
+
+*.csv text eol=lf
+*.tsv text eol=lf
+
+
+# ==============================================================================
+# 27. ENVIRONMENT FILES
+# ==============================================================================
+#
+# IMPORTANT:
+#
+# .gitattributes does NOT prevent secrets from being committed.
+#
+# That is the job of .gitignore and your security checks.
+#
+# If environment files are intentionally tracked as examples, keep them
+# normalized as text.
+#
+
+.env.example text eol=lf
+.env.template text eol=lf
+
+
+# ==============================================================================
+# 28. SECRET / CREDENTIAL FILES
+# ==============================================================================
+#
+# Do NOT add `*.env` or credential files here just to "secure" them.
+#
+# .gitattributes does NOT stop Git from tracking a file.
+#
+# Use:
+#
+#   .gitignore
+#   security checks
+#   secret scanning
+#
+# instead.
+#
+
+
+# ==============================================================================
+# 29. GITHUB ACTIONS
+# ==============================================================================
+#
+# GitHub Actions workflows are YAML files and should use LF.
+#
+
+.github/workflows/*.yml  text eol=lf
+.github/workflows/*.yaml text eol=lf
+
+
+# ==============================================================================
+# 30. GITHUB ISSUE / PR TEMPLATES
+# ==============================================================================
+
+.github/ISSUE_TEMPLATE/* text eol=lf
+.github/PULL_REQUEST_TEMPLATE/* text eol=lf
+
+
+# ==============================================================================
+# 31. DOCKER FILES
+# ==============================================================================
+#
+# Dockerfiles are text.
+#
+
+Dockerfile* text eol=lf
+
+
+# ==============================================================================
+# 32. MAKEFILES
+# ==============================================================================
+#
+# Makefiles are text.
+#
+
+Makefile text eol=lf
+*.mk text eol=lf
+
+
+# ==============================================================================
+# 33. VERSION / RELEASE FILES
+# ==============================================================================
+
+VERSION text eol=lf
+
+
+# ==============================================================================
+# 34. LICENSE VARIANTS
+# ==============================================================================
+
+LICENSE.* text eol=lf
+
+
+# ==============================================================================
+# 35. SECURITY POLICY
+# ==============================================================================
+
+SECURITY.md text eol=lf
+SECURITY.md linguist-documentation=true
+
+
+# ==============================================================================
+# 36. CONTRIBUTING DOCUMENTATION
+# ==============================================================================
+
+CONTRIBUTING.md text eol=lf
+CONTRIBUTING.md linguist-documentation=true
+
+
+# ==============================================================================
+# 37. CODEOWNERS
+# ==============================================================================
+
+CODEOWNERS text eol=lf
+.github/CODEOWNERS text eol=lf
+
+
+# ==============================================================================
+# 38. KEEP SHELL SCRIPTS DIFFABLE
+# ==============================================================================
+#
+# Never mark shell scripts as binary.
+#
+# This allows:
+#
+#   git diff
+#   git blame
+#   GitHub pull-request diffs
+#
+# to work normally.
+#
+
+*.sh -binary
+
+
+# ==============================================================================
+# 39. KEEP MARKDOWN DIFFABLE
+# ==============================================================================
+
+*.md -binary
+
+
+# ==============================================================================
+# 40. KEEP CONFIGURATION DIFFABLE
+# ==============================================================================
+
+*.conf -binary
+*.json  -binary
+*.yaml  -binary
+*.yml   -binary
+
+
+# ==============================================================================
+# 41. FUTURE GENERATED ARTIFACTS
+# ==============================================================================
+#
+# These are intentionally commented.
+#
+# Enable them only when these directories actually become generated output.
+#
+
+# build/ linguist-generated=true
+# dist/ linguist-generated=true
+# generated/ linguist-generated=true
+
+
+# ==============================================================================
+# 42. FUTURE VENDORED DEPENDENCIES
+# ==============================================================================
+#
+
+# vendor/ linguist-vendored=true
+
+
+# ==============================================================================
+# 43. IMPORTANT REPOSITORY POLICY
+# ==============================================================================
+#
+# The project intentionally uses LF for source code.
+#
+# Developers should configure their local Git environment appropriately.
+#
+# Recommended:
+#
+#   git config --global core.autocrlf false
+#
+# or, when working primarily with Windows projects:
+#
+#   git config --global core.autocrlf true
+#
+# However, repository-specific .gitattributes rules take precedence for
+# files explicitly assigned `eol=lf`.
+#
+# Do NOT put core.autocrlf configuration inside this file.
+# It is a local Git configuration setting, not an attribute.
+#
+# ==============================================================================
+
+
+# ==============================================================================
+# END OF FILE
+# ==============================================================================

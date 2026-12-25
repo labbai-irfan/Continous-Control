@@ -1,0 +1,15 @@
+# C2 Flutter / Dart template
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+.DS_Store

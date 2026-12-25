@@ -1,0 +1,20 @@
+#!/bin/sh
+# managed-by: c2
+# ==============================================================================
+# C2 - templates/hooks/pre-commit  (example hook)
+#
+# Installed by: c2 hooks install pre-commit
+# Must only assume git + POSIX sh (no Node/Python/Java/Flutter).
+# Users may bypass with --no-verify (their choice).
+#
+# TODO: implement these checks:
+#   1. Staged files: git diff --cached --name-only --diff-filter=ACM
+#   2. Block obvious sensitive files (.env, .env.*, id_rsa, *.pem, *.key,
+#      credentials.json, ...) except .env.example/.sample/.template.
+#   3. Block staged content with "BEGIN ... PRIVATE KEY" or AKIA[0-9A-Z]{16}.
+#   4. Block conflict markers (lines starting with <<<<<<< or >>>>>>>).
+#   5. Warn/block files larger than git config c2.maxFileSizeMB (default 10).
+#   6. If git config c2.preCommitCommand is set, run it with sh -c;
+#      non-zero -> exit 1.
+#   7. Exit 0 when all checks pass; print a clear reason on failure.
+# ==============================================================================

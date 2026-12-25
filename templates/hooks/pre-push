@@ -1,0 +1,19 @@
+#!/bin/sh
+# managed-by: c2
+# ==============================================================================
+# C2 - templates/hooks/pre-push  (example hook)
+#
+# Installed by: c2 hooks install pre-push
+# Must only assume git + POSIX sh (no Node/Python/Java/Flutter).
+# Users may bypass with --no-verify (their choice).
+#
+# TODO: implement these checks:
+#   Args: $1 remote name, $2 remote URL.
+#   stdin lines: <local ref> <local sha> <remote ref> <remote sha>
+#   1. Refuse if a merge/rebase is in progress (check the git dir).
+#   2. Warn when pushing to main/master.
+#   3. Local sha of all zeros = branch deletion -> warn only.
+#   4. If git config c2.prePushCommand is set (e.g. tests/build),
+#      run it with sh -c; non-zero -> exit 1.
+#   5. Exit 0 otherwise.
+# ==============================================================================

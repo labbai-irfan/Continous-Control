@@ -1,0 +1,15 @@
+# C2 Java / JVM template
+target/
+*.class
+*.jar
+*.war
+*.ear
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.env
+.env.*
+!.env.example
+.DS_Store

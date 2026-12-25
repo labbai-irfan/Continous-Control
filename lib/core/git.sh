@@ -1,0 +1,482 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# C2 — Core layer
+# File: lib/core/git.sh
+#
+# PURPOSE
+#   Git execution wrappers: c2_git (mutations), c2_git_read, c2_git_capture,
+#   c2_git_try, version checks, c2_git_switch, c2_git_non_interactive.
+#
+# SPLIT FROM
+#   lib/core/command.sh (generic runner: c2_run, c2_run_read, c2_capture, ...).
+#   These wrappers build on that runner and are loaded right after it by
+#   lib/core/common.sh.
+#
+# WHEN EDITING CORE
+#   - Mutations: c2_git. Reads: c2_git_read / c2_git_capture.
+#   - Never add command-specific logic here.
+# ==============================================================================
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    printf '%s\n' "ERROR: lib/core/git.sh is a library and must be sourced." >&2
+    exit 2
+fi
+
+if [[ "${_C2_CORE_GIT_LOADED:-false}" == "true" ]]; then
+    return 0
+fi
+_C2_CORE_GIT_LOADED="true"
+
+
+# ==============================================================================
+# c2_git
+# ==============================================================================
+#
+# What:
+#   Executes a MUTATING Git command.
+#
+# Why:
+#   Provides one centralized entry point for Git mutations.
+#
+# Args:
+#   $@ - Git arguments.
+#
+# Returns:
+#   0 - Success.
+#   Does not normally return on failure because c2_die is used.
+#
+# Runs:
+#   git <arguments>
+#
+# Danger:
+#   May modify repository history, files, branches, remotes, tags, etc.
+#
+# Example:
+#
+#   c2_git add .
+#   c2_git commit -m "message"
+#   c2_git push origin main
+#
+# ==============================================================================
+
+c2_git() {
+    c2_require_command git \
+        "macOS: brew install git" \
+        "Debian/Ubuntu/WSL: sudo apt install git" \
+        "Windows: winget install --id Git.Git"
+
+    if c2_is_dry_run; then
+        c2_run git "$@"
+        return $?
+    fi
+
+    # `|| status=$?` keeps errexit from stopping the shell on this line, so the
+    # friendly E_GIT message below is reachable.
+    local status=0
+    c2_run git "$@" || status=$?
+
+    if [[ "$status" -eq 0 ]]; then
+        return 0
+    fi
+
+    if c2_command_require_function c2_die; then
+        c2_die E_GIT \
+            "Git command failed.
+Command: $(c2_command_display git "$@")
+Exit code: $status
+Directory: $(pwd)"
+    fi
+
+    return "$status"
+}
+
+
+# ==============================================================================
+# c2_git_try
+# ==============================================================================
+#
+# What:
+#   Executes a MUTATING Git command but returns failure to the caller.
+#
+# Why:
+#   Some Git failures are expected control-flow events.
+#
+#   Examples:
+#     - merge conflict
+#     - rebase conflict
+#     - cherry-pick conflict
+#     - rejected push
+#
+# Args:
+#   $@ - Git arguments.
+#
+# Returns:
+#   Actual Git exit code.
+#
+# Runs:
+#   git <arguments>
+#
+# Danger:
+#   Can modify repository state.
+#
+# ==============================================================================
+
+c2_git_try() {
+    c2_require_command git \
+        "macOS: brew install git" \
+        "Debian/Ubuntu/WSL: sudo apt install git" \
+        "Windows: winget install --id Git.Git"
+
+    c2_run git "$@"
+}
+
+
+# ==============================================================================
+# c2_git_read
+# ==============================================================================
+#
+# What:
+#   Executes a read-only Git command.
+#
+# Why:
+#   Read operations should work even during dry-run mode.
+#
+# Args:
+#   $@ - Git arguments.
+#
+# Returns:
+#   Actual Git exit code.
+#
+# Runs:
+#   git <arguments>
+#
+# Danger:
+#   Intended only for read-only Git operations.
+#
+# Examples:
+#
+#   c2_git_read status
+#   c2_git_read log --oneline
+#   c2_git_read branch --show-current
+#
+# ==============================================================================
+
+c2_git_read() {
+    c2_require_command git \
+        "macOS: brew install git" \
+        "Debian/Ubuntu/WSL: sudo apt install git" \
+        "Windows: winget install --id Git.Git"
+
+    c2_run_read git "$@"
+}
+
+
+# ==============================================================================
+# c2_git_capture
+# ==============================================================================
+#
+# What:
+#   Executes a read-only Git command and returns its stdout through
+#   C2_CMD_STDOUT.
+#
+# Why:
+#   Provides a clear Git-specific interface for data retrieval.
+#
+# Args:
+#   $@ - Git arguments.
+#
+# Returns:
+#   Git exit code.
+#
+# Runs:
+#   git <arguments>
+#
+# Danger:
+#   Intended for read-only commands.
+#
+# Example:
+#
+#   c2_git_capture branch --show-current
+#   branch="$C2_CMD_STDOUT"
+#
+# ==============================================================================
+
+c2_git_capture() {
+    c2_require_command git \
+        "macOS: brew install git" \
+        "Debian/Ubuntu/WSL: sudo apt install git" \
+        "Windows: winget install --id Git.Git"
+
+    c2_capture git "$@"
+}
+
+
+# ==============================================================================
+# c2_git_version
+# ==============================================================================
+#
+# What:
+#   Returns the installed Git version as numeric major.minor.patch.
+#
+# Why:
+#   Git feature availability depends on Git version.
+#
+# Args:
+#   None.
+#
+# Returns:
+#   Prints version.
+#
+# Runs:
+#   git --version.
+#
+# Danger:
+#   None.
+# ==============================================================================
+
+c2_git_version() {
+    c2_require_command git \
+        "macOS: brew install git" \
+        "Debian/Ubuntu/WSL: sudo apt install git" \
+        "Windows: winget install --id Git.Git"
+
+    local version
+
+    version="$(git --version)"
+
+    version="${version#git version }"
+
+    # Remove possible suffixes such as:
+    #   2.43.0.windows.1
+    #   2.39.2
+    #
+    # We only need the first three numeric components.
+    version="$(printf '%s' "$version" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+).*$/\1/')"
+
+    printf '%s\n' "$version"
+}
+
+
+# ==============================================================================
+# c2_git_version_ge
+# ==============================================================================
+#
+# What:
+#   Checks whether installed Git is greater than or equal to a requested
+#   major/minor version.
+#
+# Why:
+#   Allows feature compatibility checks.
+#
+# Args:
+#   $1 - Required major version.
+#   $2 - Required minor version.
+#
+# Returns:
+#   0 - Installed version >= requested version.
+#   1 - Installed version < requested version.
+#   2 - Invalid arguments.
+#
+# Runs:
+#   git --version through c2_git_version.
+#
+# Danger:
+#   None.
+#
+# Example:
+#
+#   if c2_git_version_ge 2 23; then
+#       ...
+#   fi
+#
+# ==============================================================================
+
+c2_git_version_ge() {
+    local required_major="${1:-}"
+    local required_minor="${2:-}"
+
+    if [[ ! "$required_major" =~ ^[0-9]+$ ]] ||
+       [[ ! "$required_minor" =~ ^[0-9]+$ ]]; then
+        return 2
+    fi
+
+    local installed_version
+    installed_version="$(c2_git_version)" || return $?
+
+    local installed_major
+    local installed_minor
+
+    installed_major="${installed_version%%.*}"
+
+    local remainder="${installed_version#*.}"
+    installed_minor="${remainder%%.*}"
+
+    if (( installed_major > required_major )); then
+        return 0
+    fi
+
+    if (( installed_major < required_major )); then
+        return 1
+    fi
+
+    if (( installed_minor >= required_minor )); then
+        return 0
+    fi
+
+    return 1
+}
+
+
+# ==============================================================================
+# c2_git_switch
+# ==============================================================================
+#
+# What:
+#   Provides a Git branch switching abstraction compatible with older Git
+#   versions.
+#
+# Why:
+#   `git switch` was introduced in Git 2.23.
+#   Older versions require `git checkout`.
+#
+# Args:
+#
+#   c2_git_switch <branch>
+#
+#   c2_git_switch -c <branch>
+#
+#   c2_git_switch -c <branch> <start-point>
+#
+#   c2_git_switch -c <branch> <start-point> --no-track
+#
+# Returns:
+#   Git command exit status.
+#
+# Runs:
+#   Git 2.23+:
+#       git switch ...
+#
+#   Older Git:
+#       git checkout ...
+#
+# Danger:
+#   Changes the current branch and/or creates a branch.
+#
+# ==============================================================================
+
+c2_git_switch() {
+    if [[ "$#" -eq 0 ]]; then
+        printf 'ERROR: c2_git_switch requires arguments.\n' >&2
+        return 2
+    fi
+
+    if c2_git_version_ge 2 23; then
+        c2_git switch "$@"
+        return $?
+    fi
+
+    local create_branch=false
+    local branch=""
+    local start_point=""
+    local no_track=false
+
+    while [[ "$#" -gt 0 ]]; do
+        case "$1" in
+            -c)
+                create_branch=true
+                shift
+                ;;
+            --no-track)
+                no_track=true
+                shift
+                ;;
+            --)
+                shift
+                break
+                ;;
+            -*)
+                printf 'ERROR: Unsupported switch option for compatibility mode: %s\n' "$1" >&2
+                return 2
+                ;;
+            *)
+                if [[ -z "$branch" ]]; then
+                    branch="$1"
+                elif [[ -z "$start_point" ]]; then
+                    start_point="$1"
+                else
+                    printf 'ERROR: Too many arguments for c2_git_switch.\n' >&2
+                    return 2
+                fi
+                shift
+                ;;
+        esac
+    done
+
+    if [[ -z "$branch" ]]; then
+        printf 'ERROR: Branch name is required.\n' >&2
+        return 2
+    fi
+
+    local checkout_args=()
+
+    if [[ "$create_branch" == "true" ]]; then
+        checkout_args+=("-b")
+    fi
+
+    checkout_args+=("$branch")
+
+    if [[ -n "$start_point" ]]; then
+        checkout_args+=("$start_point")
+    fi
+
+    # `git checkout -b` does not have a direct equivalent to the modern
+    # `git switch --no-track` behavior in every Git version.
+    #
+    # If --no-track was explicitly requested, use Git configuration to avoid
+    # automatically creating upstream tracking when possible.
+    #
+    # We intentionally do not manipulate global configuration.
+    if [[ "$no_track" == "true" ]]; then
+        checkout_args+=("--no-track")
+    fi
+
+    c2_git checkout "${checkout_args[@]}"
+}
+
+
+# ==============================================================================
+# c2_git_non_interactive
+# ==============================================================================
+#
+# What:
+#   Executes Git with terminal prompting disabled.
+#
+# Why:
+#   Automation must not silently hang waiting for credentials.
+#
+# Args:
+#   $@ - Git arguments.
+#
+# Returns:
+#   Git exit status.
+#
+# Runs:
+#   env GIT_TERMINAL_PROMPT=0 git <arguments>
+#
+# Danger:
+#   Can perform mutating Git operations.
+# ==============================================================================
+
+c2_git_non_interactive() {
+    c2_require_command git \
+        "macOS: brew install git" \
+        "Debian/Ubuntu/WSL: sudo apt install git" \
+        "Windows: winget install --id Git.Git"
+
+    c2_command_run_with_env \
+        GIT_TERMINAL_PROMPT=0 \
+        -- \
+        git "$@"
+}
+
+

@@ -1,0 +1,13 @@
+# C2 React template (Node + common frontend output)
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+dist/
+build/
+coverage/
+.DS_Store
+.idea/
+.vscode/

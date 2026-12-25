@@ -1,0 +1,19 @@
+# C2 documentation
+
+| Page | What it covers |
+|------|----------------|
+| [installation.md](installation.md) | Requirements, install, per-platform notes, uninstall |
+| [commands.md](commands.md) | Every shipped command, global options, exit codes |
+| [commands/init.md](commands/init.md) | `c2 init`: detect the project and write `.c2/config` |
+| [commands/config.md](commands/config.md) | `c2 config` and the `.c2/config` file format |
+| [commands/git-config.md](commands/git-config.md) | `c2 git-config`: Git settings, scopes, confirmation, secrets, exit codes |
+| [commands/doctor.md](commands/doctor.md) | `c2 doctor`: checks, results, exit codes, JSON, read-only guarantee |
+| [commands/status.md](commands/status.md) | `c2 status`: counts, output modes, conflicts, upstream, JSON schema, exit codes, read-only guarantee |
+| [commands/info.md](commands/info.md) | `c2 info`: repository identity, remotes (redaction), counts, JSON schema, exit codes |
+| [workflows.md](workflows.md) | `c2 save` step by step, and the planned workflows |
+| [configuration.md](configuration.md) | Install-wide settings versus project configuration |
+| [troubleshooting.md](troubleshooting.md) | Common messages and what to do |
+| [clone-full-reference.md](clone-full-reference.md) | How `c2 clone` works, step by step |
+| [../lib/LIBRARY.md](../lib/LIBRARY.md) | Library layout and where code belongs |
+| [architecture/audit/AUDIT.md](architecture/audit/AUDIT.md) | What the CLI actually does today, and the practices for the next changes |
+| [architecture/audit/ROADMAP.md](architecture/audit/ROADMAP.md) | Phased plan: commit, tests, fetch, pull, push, sync |

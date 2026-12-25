@@ -1,0 +1,19 @@
+# C2 generic template
+.DS_Store
+Thumbs.db
+desktop.ini
+._*
+.idea/
+.vscode/
+*.swp
+*~
+*.log
+logs/
+*.tmp
+*.bak
+tmp/
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template

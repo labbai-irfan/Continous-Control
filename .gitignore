@@ -1,0 +1,25 @@
+# C2 - files Git should not track in this project
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs and temporary output
+*.log
+*.tmp
+tmp/
+
+# Local overrides and secrets
+*.local.conf
+.env
+.env.*
+!.env.example
+.claude/settings.local.json

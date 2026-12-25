@@ -1,0 +1,19 @@
+#!/bin/sh
+# managed-by: c2
+# ==============================================================================
+# C2 - templates/hooks/commit-msg  (example hook)
+#
+# Installed by: c2 hooks install commit-msg
+# Must only assume git + POSIX sh (no Node/Python/Java/Flutter).
+# Users may bypass with --no-verify (their choice).
+#
+# TODO: implement these checks:
+#   $1 = path of the commit message file.
+#   1. Ignore comment lines (^#) and blank lines; nothing left -> exit 1
+#      "Commit message is empty".
+#   2. If git config --bool c2.conventionalCommits is true,
+#      validate the first line against
+#      ^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(scope\))?!?: .+
+#      Allow "Merge ", "Revert ", "fixup! ", "squash! " prefixes.
+#   3. Exit 0 on success.
+# ==============================================================================
