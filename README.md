@@ -60,8 +60,10 @@ Saved too early? `c2 undo` takes the last step back and keeps your files.
 | `c2 switch` | Goes to another branch |
 | `c2 undo` | Takes back the last step |
 | `c2 log` | Shows recent commits, and which are not sent yet |
+| `c2 today` | Shows what you did today and what is not sent yet |
 | `c2 merge conflicts` | Solves conflicts step by step |
 | `c2 doctor` | Checks that everything is set up |
+| `c2 update` | Gets the newest version of C2 itself |
 
 No project yet? `c2 clone <url>` copies one and `c2 git-init` starts a new one.
 

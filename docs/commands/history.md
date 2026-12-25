@@ -1,8 +1,8 @@
 # C2 history
 
 The `history` group answers "what happened in this repository":
-**log**, **reflog**, **search** and **bisect**. Each has a top-level shortcut
-(`c2 log`, `c2 reflog`, `c2 search`, `c2 bisect`); bare `c2 history` runs `log`.
+**log**, **today**, **reflog**, **search** and **bisect**. Each has a top-level shortcut
+(`c2 log`, `c2 today`, `c2 reflog`, `c2 search`, `c2 bisect`); bare `c2 history` runs `log`.
 All except bisect are read-only, make no network call, and print straight to
 stdout (no pager).
 
@@ -19,6 +19,18 @@ has the date as `2026-01-31` and no marks. `-n` (or `--number`) limits the count
 and `--since` filter; paths go **after `--`** (`c2 log -- src/app.js`). A bare
 positional is rejected with guidance (use `--` for paths). Exit: 0, 2 (bad `-n`
 or a bare positional), 8 (not a repo). No commits yet → exit 0 with a note.
+
+## c2 today
+
+```bash
+c2 today
+```
+
+Your day in this project: the commits you saved since midnight, on every local branch,
+then what is not saved or sent yet and what to do next. A mark (`↑`) means "not sent
+yet". Only commits with your own Git email are listed. Read-only, no network.
+
+Exit: 0, 2 (bad usage), 8 (not a repo).
 
 ## c2 reflog
 

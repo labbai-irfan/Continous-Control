@@ -53,6 +53,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 tag [list\|create\|delete\|push]` | Mark releases with tags (annotated by default; delete confirmed; push asks before the network) | [tag.md](commands/tag.md); bare `c2 tag` lists |
 | `c2 stash [create\|list\|apply\|pop\|cleanup]` | Set uncommitted work aside and bring it back (cleanup confirmed; `save`/`push` alias `create`) | [stash.md](commands/stash.md); bare `c2 stash` lists |
 | `c2 log [-n N] [--graph] [--author A] [--since DATE] [-- path]` | Readable commit history with filters | [history.md](commands/history.md#c2-log), read-only, also `c2 history log` |
+| `c2 today` | What you saved today, what is not saved or sent yet, and what to do next | [history.md](commands/history.md#c2-today), read-only, also `c2 history today` |
 | `c2 reflog [-n N] [ref]` | Where HEAD/a branch has been (recover lost commits) | [history.md](commands/history.md#c2-reflog), read-only, also `c2 history reflog` |
 | `c2 bisect start\|good\|bad\|skip\|run\|log\|reset` | Find the commit that brought a bug | [history.md](commands/history.md#c2-bisect), also `c2 history bisect`; reset confirmed |
 | `c2 search message\|code\|content\|file\|author <text>` | Search messages, code, files or authors | [history.md](commands/history.md#c2-search), read-only, also `c2 history search` |
@@ -68,6 +69,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 commits history [-n N] [--graph] [REF]` | Short one-line commit history | read-only; the dated view is `c2 log` |
 | `c2 worktree [list\|create\|remove\|prune]` | Manage extra working folders (several branches at once) | [worktree.md](commands/worktree.md); remove/prune confirmed; bare `c2 worktree` lists |
 | `c2 maintenance [gc\|fsck\|prune\|repository-size]` | Keep the object database healthy and small | [maintenance.md](commands/maintenance.md); alias `c2 maint`; deep gc/prune confirmed |
+| `c2 update [--check]` | Get the newest version of C2 itself | [maintenance.md](commands/maintenance.md#c2-update); asks first, also `c2 maintenance update` |
 | `c2 hooks [status\|install\|manage]` | Install & manage Git hooks from C2 templates | [hooks.md](commands/hooks.md); alias `c2 hook`; remove confirmed; bare `c2 hooks` = status |
 | `c2 security [secrets\|sensitive-files\|security-check]` | Local, heuristic checks for secrets/credentials | [security.md](commands/security.md); read-only, nothing uploaded; bare `c2 security` = security-check |
 | `c2 submodule [status\|init\|sync\|update]` | Manage Git submodules | [submodules.md](commands/submodules.md); alias `c2 submodules`; update asks before network; bare `c2 submodule` = status |

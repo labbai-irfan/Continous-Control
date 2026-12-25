@@ -84,6 +84,15 @@ c2 config      # look at what was saved
 
 See [commands](commands.md) and [configuration](configuration.md).
 
+## Update
+
+```bash
+c2 update
+```
+
+It shows what is new and asks before it installs. See
+[`c2 update`](commands/maintenance.md#c2-update).
+
 ## Uninstall
 
 Remove the symlink (`rm ~/.local/bin/c2`; on Git Bash, the `PATH` line in `~/.bashrc`) and the install folder (`rm -rf ~/c2`).

@@ -51,13 +51,13 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 | `c2 feature [name] [--base B] [--no-switch]` | start a feature branch from the base (normalized name; reuses branch create) | `lib/workflows/feature.sh` | [x] | [x] |
 | `c2 release [version] [--draft]` (+ `c2 workflow release`) | tag a release on a clean tree, optional publish (reuses tag create/push) | `lib/workflows/release.sh` | [x] | [x] |
 | `c2 workflow cleanup [--base B]` | prune remotes, delete merged branches, maintain (reuses fetch --prune / branch cleanup) | `lib/workflows/cleanup.sh` | [x] | [x] |
-| `c2 log` / `c2 reflog` / `c2 search` (= `c2 history log\|reflog\|search`) | read-only history: filtered log, reflog, five-way search | `lib/history/*.sh` | [x] | [x] |
+| `c2 log` / `c2 today` / `c2 reflog` / `c2 search` (= `c2 history log\|today\|reflog\|search`) | read-only history: filtered log, your day, reflog, five-way search | `lib/history/*.sh` | [x] | [x] |
 | `c2 merge <branch>` / `c2 merge conflicts\|continue\|abort` | merge branches; step-by-step conflict help; abort confirmed | `lib/merge/*.sh` | [x] | [x] |
 | `c2 undo` / `c2 recover` / `c2 reset` / `c2 revert` / `c2 cherry-pick` (recovery group) | take back the last step; rescue lost commits; move the branch (--hard typed-yes); undo via new commits; copy commits; conflict continue/abort/skip | `lib/recovery/*.sh` | [x] | [x] |
 | `c2 rebase <upstream>` / `c2 rebase continue\|skip\|abort` | replay commits onto another branch (rewrites history; upstream-tracked needs typed-yes); stop-and-guide on conflicts | `lib/rebase/{rebase,continue,skip,abort}.sh` | [x] | [x] |
 | `c2 show [REF] [--stat]` / `c2 commits history` | read-only: show a commit; short one-line history (dated view = `c2 log`) | `lib/commits/{show,history}.sh` | [x] | [x] |
 | `c2 worktree list\|create\|remove\|prune` (+ `c2 worktree` lists) | extra working folders (several branches at once; remove/prune confirmed) | `lib/worktree/*.sh` | [x] | [x] |
-| `c2 maintenance gc\|fsck\|prune\|repository-size` (alias `c2 maint`) | object-db housekeeping (deep gc/prune confirmed; fsck/size read-only) | `lib/maintenance/*.sh` | [x] | [x] |
+| `c2 maintenance gc\|fsck\|prune\|repository-size` (alias `c2 maint`), `c2 update` | object-db housekeeping (deep gc/prune confirmed; fsck/size read-only); update C2 itself | `lib/maintenance/*.sh` | [x] | [x] |
 | `c2 hooks status\|install\|manage` (alias `c2 hook`) | install/manage Git hooks from templates (marker-tracked; remove confirmed) | `lib/hooks/*.sh` | [x] | [x] |
 | `c2 security secrets\|sensitive-files\|security-check` | heuristic secret/credential scans, read-only (security-check composes the others + 2 extra checks) | `lib/security/*.sh` | [x] | [x] |
 | `c2 submodule status\|init\|sync\|update` (alias `c2 submodules`) | manage submodules (status read-only; update asks before network) | `lib/submodules/*.sh` | [x] | [x] |
@@ -67,7 +67,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 
 ¹ clone is documented via `lib/clone/README.md` + the overview table.
 
-Allow-list total: **97 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
+Allow-list total: **99 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
 
 ## 3. Interaction system (Auto / Interactive / Direct)
 

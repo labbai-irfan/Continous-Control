@@ -1,7 +1,7 @@
 # C2 maintenance
 
 The `maintenance` group keeps the repository's object database healthy and small.
-Shipped: **gc**, **fsck**, **prune**, **repository-size**. Alias: `c2 maint`;
+Shipped: **gc**, **fsck**, **prune**, **repository-size**, and **update** for C2 itself. Alias: `c2 maint`;
 bare `c2 maintenance` runs `repository-size`. All local — no network, never
 touches the working tree.
 
@@ -50,7 +50,28 @@ removes the safety net `c2 recover` relies on — so it requires typing **"yes"*
 Stash entries are kept.
 Exit: 0, 7 (declined), 8 (not a repo). `--dry-run` / `--yes` as elsewhere.
 
+## c2 update
+
+```bash
+c2 update [--check]
+```
+
+Gets the newest version of **C2 itself**. It never touches your project; to get new
+commits for a project, use `c2 sync`. It lists what is new and asks before it installs.
+Without a terminal it needs `--yes`. `--check` only says whether there is a new version.
+
+It works when C2 was installed with `git clone`, and only moves forward to the version
+on its remote. It changes nothing when C2's own files were changed or have extra commits.
+If the new version does not start on your computer, C2 goes back to the old one.
+
+Exit: 0 (updated, or already up to date), 1 (the new version does not start), 2 (no
+terminal and no `--yes`), 5 (no connection, or Git failed), 7 (declined), 8 (not a
+clone, no remote, or changed files).
+
 ## Tests
+
+`tests/maintenance/test_update.sh`: `c2 update`.
+
 
 `tests/maintenance/test_maintenance.sh`: fsck healthy / `--full` / bad-arg→2;
 repository-size shows size + largest files / `-n` / `-n 0`→2 / bare-group

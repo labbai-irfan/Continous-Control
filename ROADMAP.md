@@ -2,7 +2,7 @@
 
 ## Implementation status (2026-12-25)
 
-**Built:** 97 of 97 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
+**Built:** 99 of 99 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
 
 **Other open work:**
 

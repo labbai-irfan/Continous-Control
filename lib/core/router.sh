@@ -114,7 +114,7 @@ c2_router_init() {
     C2_GROUP_ACTIONS[merge]="merge conflicts continue abort"
     C2_GROUP_ACTIONS[rebase]="rebase interactive continue skip abort"
     C2_GROUP_ACTIONS[stash]="create list apply pop cleanup"
-    C2_GROUP_ACTIONS[history]="log reflog bisect search"
+    C2_GROUP_ACTIONS[history]="log today reflog bisect search"
     C2_GROUP_ACTIONS[recovery]="undo recover reset revert cherry-pick"
     C2_GROUP_ACTIONS[tags]="create list delete push"
     C2_GROUP_ACTIONS[worktree]="list create remove prune"
@@ -122,7 +122,7 @@ c2_router_init() {
     C2_GROUP_ACTIONS[lfs]="install track status sync"
     C2_GROUP_ACTIONS[hooks]="install status manage"
     C2_GROUP_ACTIONS[security]="secrets sensitive-files security-check"
-    C2_GROUP_ACTIONS[maintenance]="gc fsck prune repository-size"
+    C2_GROUP_ACTIONS[maintenance]="gc fsck prune repository-size update"
     C2_GROUP_ACTIONS[github]="auth repository pull-request issues actions releases"
     C2_GROUP_ACTIONS[workflows]="save sync feature release cleanup doctor run"
 
@@ -183,6 +183,7 @@ c2_router_init() {
     C2_ACTION_DESC[stash/pop]="Restore a stash and remove it"
     C2_ACTION_DESC[stash/cleanup]="Drop one stash or clear all (confirmed)"
     C2_ACTION_DESC[history/log]="Readable commit history with filters (read-only)"
+    C2_ACTION_DESC[history/today]="What you did today and what is not sent yet"
     C2_ACTION_DESC[history/reflog]="Where HEAD/a branch has been (read-only)"
     C2_ACTION_DESC[history/bisect]="Find the commit that brought a bug (binary search)"
     C2_ACTION_DESC[history/search]="Search messages, code, files or authors (read-only)"
@@ -207,6 +208,7 @@ c2_router_init() {
     C2_ACTION_DESC[maintenance/gc]="Compact the object database (deep mode confirmed)"
     C2_ACTION_DESC[maintenance/fsck]="Check the object database (read-only)"
     C2_ACTION_DESC[maintenance/prune]="Delete unreachable objects (confirmed)"
+    C2_ACTION_DESC[maintenance/update]="Get the newest version of C2 itself"
     C2_ACTION_DESC[maintenance/repository-size]="Show repo size and largest files (read-only)"
     C2_ACTION_DESC[hooks/status]="Show which hooks are installed (read-only)"
     C2_ACTION_DESC[hooks/install]="Install example hooks from templates"
@@ -287,6 +289,7 @@ c2_router_init() {
         "amend:commits amend"
         "show:commits show"
         "log:history log"
+        "today:history today"
         "reflog:history reflog"
         "bisect:history bisect"
         "search:history search"
@@ -294,6 +297,7 @@ c2_router_init() {
         "pull:sync pull"
         "push:sync push"
         "undo:recovery undo"
+        "update:maintenance update"
         "reset:recovery reset"
         "revert:recovery revert"
         "cherry-pick:recovery cherry-pick"
@@ -324,12 +328,12 @@ c2_router_init() {
         remotes/list remotes/add remotes/remove remotes/update remotes/health \
         tags/list tags/create tags/delete tags/push \
         stash/create stash/list stash/apply stash/pop stash/cleanup \
-        history/log history/reflog history/bisect history/search \
+        history/log history/today history/reflog history/bisect history/search \
         merge/merge merge/conflicts merge/continue merge/abort \
         recovery/undo recovery/recover recovery/reset recovery/revert recovery/cherry-pick \
         rebase/rebase rebase/interactive rebase/continue rebase/skip rebase/abort \
         worktree/list worktree/create worktree/remove worktree/prune \
-        maintenance/gc maintenance/fsck maintenance/prune maintenance/repository-size \
+        maintenance/gc maintenance/fsck maintenance/prune maintenance/repository-size maintenance/update \
         hooks/status hooks/install hooks/manage \
         security/secrets security/sensitive-files security/security-check \
         submodules/init submodules/update submodules/sync submodules/status \
@@ -589,6 +593,7 @@ Everyday commands:
   c2 switch        Go to another branch
   c2 undo          Take back the last step
   c2 log           Recent commits
+  c2 today         What you did today
   c2 doctor        Check that everything is set up
 
 Global options:
@@ -828,7 +833,7 @@ c2_router_unknown() {
     case "$word" in
         checkout) guess=switch ;;
         publish | upload) guess=push ;;
-        update | download) guess=pull ;;
+        download) guess=pull ;;
         *)
             guess="$(c2_router_suggest "$word" "${C2_SHORTCUT_ORDER[@]}" "${C2_GROUP_ORDER[@]}" \
                 "${!C2_GROUP_ALIAS[@]}" menu help version completion)"

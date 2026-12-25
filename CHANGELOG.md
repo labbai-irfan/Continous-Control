@@ -33,6 +33,9 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 - `c2 save` looks for passwords and keys in what you added, and asks before saving
   them. Without a terminal or with `--yes` it stops with exit 4;
   `--allow-secrets` goes on.
+- `c2 today` shows what you saved today and what is not sent yet.
+- `c2 update` gets the newest version of C2 itself. It shows what is new, asks first,
+  and goes back if the new version does not start.
 - Menus can be used with the arrow keys. Typing a number still works.
 - `c2 completion bash` and `c2 completion zsh` set up the Tab key.
 - Mistyped commands get a suggestion ("Did you mean: c2 status").
