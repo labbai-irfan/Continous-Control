@@ -104,6 +104,40 @@ echo "$AWS" >"$REPO/k"
 run --dry-run save -m x
 ok "dry run does not stop" is "$RC" 0
 
+# =====================  c2 commit has the same check  =========================
+fresh
+echo "$AWS" >"$REPO/k"; G add k
+run --yes commit -m x
+ok "commit: exit 4, nothing committed" is "$RC $(head_is)" "4 same"
+ok "commit: names its own way on" has "$OUT" "c2 commit --allow-secrets"
+ok "commit: text never shown" lacks "$OUT" "$AWS"
+run commit --allow-secrets -m x
+ok "commit --allow-secrets" is "$RC $(head_is)" "0 new"
+fresh
+echo "$AWS" >"$REPO/k"
+run commit --all -m x
+ok "commit --all" is "$RC $(head_is)" "4 same"
+run save --allow-secrets -m x
+ok "save --allow-secrets is not asked again by commit" is "$RC $(head_is)" "0 new"
+
+# In a merge, what the other branch brings is not new; what is typed now is.
+fresh
+G switch -q -c other
+echo "$AWS" >"$REPO/theirs"; echo b >"$REPO/f"; G add -A; G commit -q -m other
+G switch -q main
+echo a >"$REPO/f"; G add -A; G commit -q -m ours
+G merge -q other >/dev/null 2>&1 || true
+echo solved >"$REPO/f"; G add -A
+run commit -m merged
+ok "merge: a secret of the other branch does not stop it" is "$RC $(G log -1 --format=%P | wc -w | tr -d ' ')" "0 2"
+G reset -q --hard HEAD^1
+G merge -q other >/dev/null 2>&1 || true
+echo "$AWS" >"$REPO/f"; G add -A
+run commit -m merged
+ok "merge: a secret typed now does" has "$RC $OUT" "f:1"
+ok "merge: and only that one is listed" lacks "$OUT" "theirs:1"
+G merge --abort; G branch -q -D other
+
 if [[ "$HAVE_TTY" == true ]]; then
     fresh
     echo "$AWS" >"$REPO/k"; G add k

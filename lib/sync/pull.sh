@@ -87,7 +87,7 @@ c2_sync_pull() {
     if [[ -z "$remote" ]]; then
         if ! c2_upstream_parts; then
             c2_die "$E_REPO_STATE" "No upstream is set for '$current'." \
-                "" "Set one and push:   git push -u origin $current" \
+                "" "Set one and push:   c2 push -u origin $current" \
                 "Or pull explicitly:  c2 pull <remote> <branch>"
         fi
         remote="$C2_UPSTREAM_REMOTE"
@@ -101,7 +101,7 @@ c2_sync_pull() {
         if ! git remote get-url "$remote" >/dev/null 2>&1; then
             if [[ -z "$(git remote)" ]]; then
                 c2_die "$E_REPO_STATE" "No remotes are configured." \
-                    "" "Add one with: git remote add $remote <url>"
+                    "" "Add one with:  c2 remote add $remote <url>"
             fi
             c2_die "$E_VALIDATION" "Unknown remote: $remote" \
                 "" "Configured remotes: $(git remote | tr '\n' ' ')"
@@ -156,8 +156,8 @@ c2_sync_pull() {
         c2_die "$E_REPO_STATE" "Pull stopped with conflicts during the $op." \
             "" "Solve them step by step:  c2 merge conflicts" \
             "Or by hand, then stage them:  c2 stage <files>" \
-            "Finish:  git $op --continue" \
-            "Cancel:  git $op --abort  (restores the state before the pull)"
+            "Finish:  c2 $op continue" \
+            "Cancel:  c2 $op abort  (restores the state before the pull)"
     fi
     if [[ "$strategy" == "ff-only" ]]; then
         # A fetch empties FETCH_HEAD first, so it resolves only if the fetch worked.

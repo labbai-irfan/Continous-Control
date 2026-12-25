@@ -18,10 +18,13 @@ _C2_SECURITY_STAGED_LOADED=1
 c2_load_module security secrets
 c2_load_module security sensitive-files
 
+# What the staged changes are compared with ("" = the last commit).
+_C2_STAGED_BASE=""
+
 # --no-renames: a renamed file is listed as a new one.
 _c2_staged_diff() {
     git -c core.quotePath=false -c diff.noprefix=false -c diff.mnemonicPrefix=false \
-        diff --cached --no-renames --no-color --no-ext-diff "$@"
+        diff --cached --no-renames --no-color --no-ext-diff ${_C2_STAGED_BASE:+"$_C2_STAGED_BASE"} "$@"
 }
 
 # One "file:line<0x01>text" per added line. Git quotes control characters in names,
@@ -70,6 +73,11 @@ _c2_staged_sensitive_names() {
     done < <(_c2_staged_diff --diff-filter=A --name-only -z)
 }
 
+# The lines that are in both lists.
+_c2_staged_in_both() {
+    LC_ALL=C comm -12 <(LC_ALL=C sort <<<"$1") <(LC_ALL=C sort <<<"$2") | sed '/^$/d'
+}
+
 # At most 10 lines, indented.
 _c2_staged_print_list() {
     local -a shown=()
@@ -89,8 +97,16 @@ _c2_staged_print_list() {
 # ------------------------------------------------------------------------------
 c2_security_staged_check() {
     local names="" lines=""
+    _C2_STAGED_BASE=""
     names="$(_c2_staged_sensitive_names)"
     lines="$(_c2_staged_secret_lines)"
+    # In a merge, what the other branch brings is already committed there. Only what
+    # is new compared with both sides was added now.
+    if [[ -n "$names$lines" ]] && _C2_STAGED_BASE="$(git rev-parse -q --verify MERGE_HEAD)"; then
+        names="$(_c2_staged_in_both "$names" "$(_c2_staged_sensitive_names)")"
+        lines="$(_c2_staged_in_both "$lines" "$(_c2_staged_secret_lines)")"
+    fi
+    _C2_STAGED_BASE=""
     if [[ -z "$names" && -z "$lines" ]]; then return 0; fi
 
     if [[ -n "$names" ]]; then

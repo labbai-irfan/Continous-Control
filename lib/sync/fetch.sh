@@ -78,7 +78,7 @@ c2_sync_fetch() {
     if [[ "$all" == true ]]; then
         if [[ -z "$(git remote)" ]]; then
             c2_die "$E_REPO_STATE" "No remotes are configured." \
-                "" "Add one with: git remote add origin <url>"
+                "" "Add one with:  c2 remote add origin <url>"
         fi
         fargs+=(--all)
         label="all remotes"
@@ -89,7 +89,7 @@ c2_sync_fetch() {
         if ! url="$(git remote get-url "$remote" 2>/dev/null)"; then
             if [[ -z "$(git remote)" ]]; then
                 c2_die "$E_REPO_STATE" "No remotes are configured." \
-                    "" "Add one with: git remote add $remote <url>"
+                    "" "Add one with:  c2 remote add $remote <url>"
             fi
             c2_die "$E_VALIDATION" "Unknown remote: $remote" \
                 "" "Configured remotes: $(git remote | tr '\n' ' ')"

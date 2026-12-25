@@ -576,3 +576,93 @@ c2_git_progress_args() {
 }
 
 
+# ==============================================================================
+# c2_identity_missing
+# ==============================================================================
+#
+# What:
+#   Finds out whether the user has told Git their name and email.
+#
+# Returns:
+#   0 when something is missing, with the keys in C2_IDENTITY_MISSING;
+#   1 when both are set (in any Git config file, or in the environment).
+# ==============================================================================
+
+C2_IDENTITY_MISSING=()
+c2_identity_missing() {
+    C2_IDENTITY_MISSING=()
+    if [[ -z "$(git config --get user.name 2>/dev/null || true)" ]] &&
+        [[ -z "${GIT_AUTHOR_NAME:-}" || -z "${GIT_COMMITTER_NAME:-}" ]]; then
+        C2_IDENTITY_MISSING+=(user.name)
+    fi
+    if [[ -z "$(git config --get user.email 2>/dev/null || true)" && -z "${EMAIL:-}" ]] &&
+        [[ -z "${GIT_AUTHOR_EMAIL:-}" || -z "${GIT_COMMITTER_EMAIL:-}" ]]; then
+        C2_IDENTITY_MISSING+=(user.email)
+    fi
+    ((${#C2_IDENTITY_MISSING[@]} > 0))
+}
+
+
+# ==============================================================================
+# c2_require_identity
+# ==============================================================================
+#
+# What:
+#   Makes sure a commit can say who made it. On a terminal it asks for what is
+#   missing and stores it; otherwise it stops only when Git cannot commit.
+#
+# Args:
+#   $1 - what to run again afterwards, for the message.
+#
+# Returns:
+#   0 when Git can commit. Exits E_CANCELLED when no answer is given, E_USAGE when
+#   it cannot ask.
+#
+# Danger:
+#   Writes user.name and user.email, to the global Git config only after a yes.
+# ==============================================================================
+
+c2_require_identity() {
+    local again="$1" key="" name="" email="" scope="--global" value=""
+    if c2_is_dry_run || ! c2_identity_missing; then return 0; fi
+
+    if ! c2_interaction_may_prompt || c2_is_true "${ASSUME_YES:-false}"; then
+        # Git may know a usable name and email from the system.
+        if git var GIT_AUTHOR_IDENT >/dev/null 2>&1; then return 0; fi
+        c2_die "$E_USAGE" "Git does not know your name and email yet." \
+            "" "Tell it once:" \
+            "  c2 --yes git-config set --global user.name \"Your Name\"" \
+            "  c2 --yes git-config set --global user.email you@example.com" \
+            "Then run again:  $again"
+    fi
+
+    c2_info "Git does not know who you are yet. Every commit has a name and an email in it,"
+    c2_info "and everyone who gets the project can see them."
+    for key in "${C2_IDENTITY_MISSING[@]}"; do
+        while true; do
+            value=""
+            if [[ "$key" == user.name ]]; then
+                c2_prompt value "Your name" "" || true
+            else
+                c2_prompt value "Your email" "" || true
+            fi
+            if [[ -z "$value" ]]; then c2_cancelled "No answer given; nothing was changed."; fi
+            if [[ "$value" == *[[:cntrl:]\<\>]* ]]; then
+                c2_warn "Please leave out < and > and special keys."
+            elif [[ "$key" == user.email && ! "$value" =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]]; then
+                c2_warn "That does not look like an email address."
+            else
+                break
+            fi
+        done
+        if [[ "$key" == user.name ]]; then name="$value"; else email="$value"; fi
+    done
+    if ! c2_confirm "Use this for all your projects on this computer?" "Y"; then scope="--local"; fi
+
+    # Not through c2_run: the log should not hold the email.
+    if { [[ -n "$name" ]] && ! git config "$scope" user.name "$name"; } ||
+        { [[ -n "$email" ]] && ! git config "$scope" user.email "$email"; }; then
+        c2_die "$E_GIT" "Git could not store your name and email; its message above says why."
+    fi
+    c2_success "Stored. Change it later with:  c2 git-config set $scope user.name \"...\" (or user.email)"
+}

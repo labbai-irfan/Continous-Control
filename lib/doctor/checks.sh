@@ -323,28 +323,19 @@ _c2_doctor_check_project_health() {
 # Only "set or not" is reported: the name and email are never printed.
 _c2_doctor_check_identity() {
     local explain="Git records your name and email in every commit."
-    local -a missing=()
     local remedy="" key=""
     if ! c2_has_command git; then
         c2_doctor_record "$C2_DOCTOR_SEC_ENV" identity skip "Git identity" "Git is not installed" "$explain"
         return 0
     fi
-    if [[ -z "$(git config --get user.name 2>/dev/null || true)" ]] \
-        && [[ -z "${GIT_AUTHOR_NAME:-}" || -z "${GIT_COMMITTER_NAME:-}" ]]; then
-        missing+=(user.name)
-    fi
-    if [[ -z "$(git config --get user.email 2>/dev/null || true)" && -z "${EMAIL:-}" ]] \
-        && [[ -z "${GIT_AUTHOR_EMAIL:-}" || -z "${GIT_COMMITTER_EMAIL:-}" ]]; then
-        missing+=(user.email)
-    fi
-    if ((${#missing[@]} == 0)); then
+    if ! c2_identity_missing; then
         c2_doctor_record "$C2_DOCTOR_SEC_ENV" identity ok "Git identity" "user.name and user.email are set" "$explain"
         return 0
     fi
-    for key in "${missing[@]}"; do
+    for key in "${C2_IDENTITY_MISSING[@]}"; do
         remedy+="${remedy:+ ; }c2 git-config set --global ${key} \"<your ${key#user.}>\""
     done
-    c2_doctor_record "$C2_DOCTOR_SEC_ENV" identity warn "Git identity" "not set: ${missing[*]}" \
+    c2_doctor_record "$C2_DOCTOR_SEC_ENV" identity warn "Git identity" "not set: ${C2_IDENTITY_MISSING[*]}" \
         "$explain" "Run: $remedy"
 }
 
@@ -408,7 +399,7 @@ _c2_doctor_check_operation() {
             cherry-pick | revert) fix="c2 $op --continue (or: c2 $op --abort)" ;;
             am) fix="git am --continue (or: git am --abort)" ;;
             bisect) fix="c2 bisect reset" ;;
-            *) fix="git status" ;;
+            *) fix="c2 status" ;;
         esac
         names+="${names:+, }$op"
         remedy+="${remedy:+ ; }$fix"

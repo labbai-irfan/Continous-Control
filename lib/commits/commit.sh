@@ -6,14 +6,15 @@
 # The ONE commit implementation. `c2 save` calls c2_commits_commit and `c2 amend`
 # uses the helpers below; no other file runs `git commit`.
 #
-#   c2 commit [-m MSG] [--all]
+#   c2 commit [-m MSG] [--all] [--allow-secrets]
 #
 # Flow: parse → repository and operation checks → optionally stage everything
 # (--all) → require staged changes → message (flag, prompt, or usage error) →
 # `git commit` through the shared Git layer → verify HEAD moved → report.
 #
 # Exit codes: 0 committed (or dry-run); 2 usage (no/empty message without a
-# terminal, bad option); 5 Git or a hook refused the commit; 7 cancelled;
+# terminal, bad option); 4 looks like a secret and
+# cannot ask; 5 Git or a hook refused the commit; 7 cancelled;
 # 8 not a repository, operation in progress, or nothing staged.
 # ==============================================================================
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
@@ -21,17 +22,24 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     exit 2
 fi
 
+c2_load_module security staged
+
 c2_commits_commit_help() {
     cat <<'HELP'
 Usage:
-  c2 commit [-m MSG] [--all]
+  c2 commit [-m MSG] [--all] [--allow-secrets]
 
 Create a commit from the changes you have staged.
 
 Options:
   -m, --message MSG  Commit message
   -a, --all          Stage all changes first (like c2 stage --all)
+  --allow-secrets    Commit even if something looks like a password or key
   -h, --help         Show this help
+
+Before committing, C2 looks for passwords and keys in what you added. On a terminal
+it asks; otherwise it stops (exit 4), also with --yes. The check cannot find every
+secret.
 
 Without -m on a terminal, C2 asks for the message; an empty answer cancels.
 Without a terminal, -m is required (exit 2). Nothing staged: C2 stops and says
@@ -103,7 +111,7 @@ c2_commits_require_no_conflicts() {
 }
 
 c2_commits_commit() {
-    local msg="" have_msg=false all=false
+    local msg="" have_msg=false all=false allow_secrets=false
 
     while (($# > 0)); do
         case "$1" in
@@ -119,6 +127,10 @@ c2_commits_commit() {
                 have_msg=true
                 shift 2
                 ;;
+            --allow-secrets)
+                allow_secrets=true
+                shift
+                ;;
             -a | --all)
                 all=true
                 shift
@@ -132,6 +144,7 @@ c2_commits_commit() {
     c2_require_repo
     c2_require_no_operation merge
     c2_commits_require_no_conflicts
+    c2_require_identity "c2 commit"
 
     if [[ "$all" == true ]]; then
         c2_git add -A -- :/
@@ -148,6 +161,11 @@ c2_commits_commit() {
                 "" "Stage changes first:  c2 stage" \
                 "Or commit everything:   c2 commit --all -m \"message\""
         fi
+    fi
+
+    # c2 save has already looked.
+    if [[ "$allow_secrets" == false && "${C2_PART_OF_SAVE:-false}" != true ]] && ! c2_is_dry_run; then
+        c2_security_staged_check "c2 commit --allow-secrets"
     fi
 
     if [[ "$have_msg" == false ]]; then

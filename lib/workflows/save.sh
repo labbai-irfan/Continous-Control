@@ -78,6 +78,8 @@ c2_workflows_save() {
         c2_die "$E_USAGE" "Commit message required." "Use: c2 save -m \"message\""
     fi
 
+    c2_require_identity "c2 save"
+
     # Guide the staging only when prompts are allowed and the user did not ask to
     # assume yes; otherwise stage everything. Both steps stay quiet: save prints
     # one result at the end. A dry run keeps the previews of the steps.

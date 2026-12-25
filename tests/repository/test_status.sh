@@ -739,7 +739,7 @@ test_e2e_conflicts() {
     expect "conflict: 3 conflicts, none counted as staged/unstaged" eq "$(kv "$OUT" Conflicts)|$(kv "$OUT" Staged)|$(kv "$OUT" Unstaged)" "3 paths|0 paths|0 paths"
     expect "conflict: operation is merge" eq "$(kv "$OUT" Operation)" "merge in progress"
     expect "conflict: files labelled conflict" eq "$(contains "$OUT" '[conflict]' && echo y)" y
-    expect "conflict: explains how to resolve" eq "$(contains "$OUT" 'CONFLICTS' && contains "$OUT" 'c2 stage <path>' && contains "$OUT" 'git merge --continue' && contains "$OUT" 'git merge --abort' && echo y)" y
+    expect "conflict: explains how to resolve" eq "$(contains "$OUT" 'CONFLICTS' && contains "$OUT" 'c2 stage <path>' && contains "$OUT" 'c2 merge continue' && contains "$OUT" 'c2 merge abort' && echo y)" y
     expect "conflict: does not suggest saving" lacks "$OUT" "c2 save"
     st "$d" -s
     expect "conflict short: UU/DU/AA like git" eq "$OUT" "$(git -C "$d" status --short)"

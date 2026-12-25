@@ -35,7 +35,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 unstage [paths] [--all] [--select]` | Remove files from the next save list | [unstage.md](commands/unstage.md), edits stay on disk |
 | `c2 restore [paths] [options]` | Discard uncommitted changes | [restore.md](commands/restore.md), **destructive**, always previews and confirms |
 | `c2 diff [--staged] [--stat] [REF] [-- paths]` | View changes | [diff.md](commands/diff.md), read-only |
-| `c2 commit [-m MSG] [-a]` | Commit what is staged (`-a` stages tracked and new files first). Needs a message (prompt, or `-m` without a terminal); nothing staged exits 8; `--dry-run` commits nothing | [commit.md](commands/commit.md), the one commit implementation, used by `c2 save` |
+| `c2 commit [-m MSG] [-a] [--allow-secrets]` | Commit what is staged (`-a` stages tracked and new files first). Needs a message (prompt, or `-m` without a terminal); nothing staged exits 8; `--dry-run` commits nothing | [commit.md](commands/commit.md), the one commit implementation, used by `c2 save` |
 | `c2 amend [-m MSG \| --no-edit]` | Change the last commit: new message and/or add staged changes | [amend.md](commands/amend.md), **rewrites history**, confirmed; typed "yes" if already pushed |
 | `c2 save [-m MSG] [--allow-secrets]` | Stage and commit in one step (through `c2 commit`), then show what was saved. Asks first if you added what looks like a password or key | [save.md](commands/save.md), also `c2 workflow save` |
 | `c2 doctor [--full] [--verbose] [--json]` | Check that C2 and the project are healthy | [doctor.md](commands/doctor.md), read-only, also `c2 workflow doctor` |

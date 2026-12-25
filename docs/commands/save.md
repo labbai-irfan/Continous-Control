@@ -36,9 +36,11 @@ Global `--yes` and `--dry-run` apply.
   key or token. It shows the file and line, never the text. On a terminal it asks
   (Enter means no); otherwise it stops with exit 4, also with `--yes`. Your
   changes stay staged. It uses the patterns of
-  [`c2 security secrets`](security.md) and cannot find every secret. `c2 commit`
-  does not have this check; the `pre-commit` hook has a similar one, which
-  `--allow-secrets` does not skip.
+  [`c2 security secrets`](security.md) and cannot find every secret. `c2 commit` has
+  the same check, and the `pre-commit` hook a similar one, which `--allow-secrets`
+  does not skip. In a merge, only what neither branch had is checked.
+- **Name and email:** asked for once if Git does not know them, as in
+  [`c2 commit`](commit.md).
 - A declined confirmation or empty message leaves the repository unchanged
   (exit 7).
 

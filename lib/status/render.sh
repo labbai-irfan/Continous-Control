@@ -102,18 +102,18 @@ _c2_status_print_conflict_guidance() {
     printf '  1. Edit each conflicted file and remove the conflict markers.\n'
     printf '  2. Mark it resolved:  c2 stage <path>\n'
     if _c2_status_op_active merge; then
-        cont="git merge --continue" abort="git merge --abort"
+        cont="c2 merge continue" abort="c2 merge abort"
     elif _c2_status_op_active rebase; then
-        cont="git rebase --continue" abort="git rebase --abort"
+        cont="c2 rebase continue" abort="c2 rebase abort"
     elif _c2_status_op_active cherry-pick; then
-        cont="git cherry-pick --continue" abort="git cherry-pick --abort"
+        cont="c2 cherry-pick --continue" abort="c2 cherry-pick --abort"
     elif _c2_status_op_active revert; then
-        cont="git revert --continue" abort="git revert --abort"
+        cont="c2 revert --continue" abort="c2 revert --abort"
     elif _c2_status_op_active am; then
         cont="git am --continue" abort="git am --abort"
     fi
     if [[ -n "$cont" ]]; then
-        printf '  3. Finish with Git:  %s   (or cancel: %s)\n' "$cont" "$abort"
+        printf '  3. Finish:  %s   (or cancel: %s)\n' "$cont" "$abort"
     fi
 }
 

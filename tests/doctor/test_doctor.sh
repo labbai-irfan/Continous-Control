@@ -364,7 +364,7 @@ test_warning_only_report() {
     expect "optional project check warns" contains "$out" "remote=warn"
     expect "warning-only report is HEALTHY WITH WARNINGS" contains "$out" "Result: HEALTHY WITH WARNINGS"
     expect "warnings do not fail the command" contains "$out" "exit=0"
-    expect "warnings show their suggestion" contains "$out" "git remote add origin"
+    expect "warnings show their suggestion" contains "$out" "c2 remote add origin"
 }
 
 test_health_failure_report() {

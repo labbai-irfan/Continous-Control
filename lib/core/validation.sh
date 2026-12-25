@@ -443,8 +443,8 @@ c2_require_no_operation() {
             "  c2 rebase abort       go back to before the rebase") ;;
         cherry-pick) hints=("  c2 cherry-pick --continue"
             "  c2 cherry-pick --abort") ;;
-        revert) hints=("  git revert --continue"
-            "  git revert --abort") ;;
+        revert) hints=("  c2 revert --continue"
+            "  c2 revert --abort") ;;
         bisect) hints=("  c2 bisect reset       end the bisect session") ;;
         am) hints=("  git am --continue"
             "  git am --abort") ;;

@@ -11,7 +11,8 @@ c2 branch list [--all | --remote]
 ```
 
 Read-only. Lists branches, most recently updated first; marks the current branch
-with `*` and shows each branch's upstream and ahead/behind state.
+with `*` and shows each branch's remote branch and how many commits there are to send
+or get, as of the last sync or fetch.
 
 | Flag | Effect |
 |------|--------|

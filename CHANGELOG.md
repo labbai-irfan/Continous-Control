@@ -30,8 +30,9 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 - `c2 merge conflicts` goes through the conflicted files one by one: keep mine,
   keep theirs, or edit. It also works for a rebase, cherry-pick, revert or stash.
   `--list` only lists them.
-- `c2 save` looks for passwords and keys in what you added, and asks before saving
-  them. Without a terminal or with `--yes` it stops with exit 4;
+- `c2 save` and `c2 commit` ask for your name and email when Git does not know them.
+- `c2 save` and `c2 commit` look for passwords and keys in what you added, and ask before
+  saving them. Without a terminal or with `--yes` it stops with exit 4;
   `--allow-secrets` goes on.
 - `c2 today` shows what you saved today and what is not sent yet.
 - `c2 update` gets the newest version of C2 itself. It shows what is new, asks first,
@@ -49,6 +50,8 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 - The menu puts the most useful action first and says how much there is to send or get.
   During a merge or similar, it offers to solve, finish or cancel it.
 - `c2 log` on a terminal shows "2 hours ago" and marks commits that are not sent yet.
+- `c2 branch list` says "1 commit to send" and "not published yet".
+- Messages name the C2 command wherever there is one, instead of the Git command.
 - Wait messages are in plain words and appear only when a command takes a moment.
 - The menu opens with everyday tasks and one line about the repository. The full
   list is under "All commands", with a short description of each command.

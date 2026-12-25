@@ -99,7 +99,7 @@ _c2_health_project() {
         _c2_health_emit ok "Remote" "$C2_DISPLAY_OUT"
     else
         _c2_health_emit warn "Remote" "no origin" \
-            "Add one with: git remote add origin <url>"
+            "Add one with: c2 remote add origin <url>"
     fi
     branch="$(c2_current_branch "$root")"
     if [[ -n "$branch" ]]; then
@@ -107,7 +107,7 @@ _c2_health_project() {
         _c2_health_emit ok "Branch" "$C2_DISPLAY_OUT"
     else
         _c2_health_emit warn "Branch" "unknown" \
-            "HEAD is detached or has no commits. Check out a branch with: git switch <branch>"
+            "HEAD is detached or has no commits. Check out a branch with: c2 switch <branch>"
     fi
 
     if [[ -f "$root/package.json" || -f "$root/requirements.txt" ]]; then

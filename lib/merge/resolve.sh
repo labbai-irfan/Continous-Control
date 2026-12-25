@@ -256,7 +256,7 @@ _c2_resolve_edit() {
     local path="$1" editor=""
     editor="$(git var GIT_EDITOR 2>/dev/null)" || editor=""
     if [[ -z "$editor" ]]; then
-        c2_warn "No editor is set. Choose one with:  git config --global core.editor nano"
+        c2_warn "No editor is set. Choose one with:  c2 git-config set --global core.editor nano"
         return 1
     fi
     c2_info "Look for <<<<<<< and >>>>>>>. Keep the lines you want and delete the marks."

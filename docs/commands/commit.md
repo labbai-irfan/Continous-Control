@@ -3,7 +3,7 @@
 ## Command
 
 ```bash
-c2 commit [-m|--message MSG] [-a|--all]
+c2 commit [-m|--message MSG] [-a|--all] [--allow-secrets]
 ```
 
 **`c2 commit`** creates a commit from what you have **staged**. It is the single
@@ -19,6 +19,7 @@ push.
 |------|--------|
 | `-m`, `--message MSG` | Commit message |
 | `-a`, `--all` | Stage all tracked and new changes first (like `c2 stage --all`), then commit |
+| `--allow-secrets` | Commit even if something looks like a password or key |
 | `-h`, `--help` | Usage |
 
 ## Behavior
@@ -27,6 +28,11 @@ push.
   (exit 7). Without a terminal, `-m` is required (exit 2).
 - **Nothing staged:** C2 stops and explains how to stage (exit 8); it never
   auto-stages unless `--all` is given.
+- **Passwords and keys:** C2 looks at what you added, as [`c2 save`](save.md) does. On a
+  terminal it asks; otherwise it stops with exit 4, also with `--yes`.
+- **Name and email:** if Git does not know them, C2 asks on a terminal and stores them,
+  for all projects or only this one. Without a terminal it exits 2 and says how to set
+  them, unless Git can find them by itself.
 - **Conventional commits:** with `CONVENTIONAL_COMMITS=true` the message must look
   like `type(scope): text` (e.g. `fix(auth): handle expired tokens`), otherwise
   it is rejected (exit 2).
@@ -41,6 +47,7 @@ push.
 |------|------|
 | 0 | Commit created (or dry-run preview) |
 | 2 | Bad arguments; no message without a terminal; or the message fails the conventional-commits format when it is enabled |
+| 4 | Something looks like a password or key, and it could not ask |
 | 5 | A Git command or hook failed |
 | 7 | Empty message / cancelled — no commit |
 | 8 | Not a work tree, nothing staged, or an operation in progress |

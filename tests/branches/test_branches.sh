@@ -53,6 +53,30 @@ ok "list marks the current branch" has "$OUT" "* main"
 run branch
 ok "bare 'c2 branch' defaults to list (exit 0)" is "$RC" 0
 
+# What there is to send or get, in words.
+LR="$SB/list"; c2_test_make_repo "$LR"; git init -q --bare "$SB/list.git"
+L() { git -C "$LR" "$@"; }
+list() { OUT="$(cd "$LR" && "$ROOT/c2.sh" branch list "$@" 2>&1 </dev/null)"; }
+list
+ok "no remote: nothing about publishing" is "${OUT##*$'\n'}" "* main"
+L remote add origin "$SB/list.git"; L push -q -u origin main 2>/dev/null
+list
+ok "in sync: no note" is "${OUT##*$'\n'}" "* main -> origin/main"
+L branch -q new; L push -q origin main:refs/heads/old 2>/dev/null; L fetch -q; L branch -q old origin/old
+L push -q origin :old 2>/dev/null; L fetch -q --prune
+L branch -q behind origin/main; L commit -q --allow-empty -m 1; L push -q origin main 2>/dev/null
+L commit -q --allow-empty -m 2; L commit -q --allow-empty -m 3
+list
+ok "to send" has "$OUT" "* main -> origin/main  (2 commits to send)"
+ok "to get" has "$OUT" "behind -> origin/main  (1 commit to get)"
+ok "not published" has "$OUT" "new  (not published yet)"
+ok "gone" has "$OUT" "old -> origin/old  (no longer on the remote)"
+L switch -q behind; L commit -q --allow-empty -m 4
+list
+ok "both" has "$OUT" "* behind -> origin/main  (1 commit to send, 1 commit to get)"
+list --remote
+ok "remote branches have no note" is "$([[ "$OUT" == *"origin/main"* && "$OUT" != *"("* ]] && echo yes)" yes
+
 # --- create (and switch to it) -----------------------------------------------
 run --yes branch create feature/x
 ok "create exits 0" is "$RC" 0

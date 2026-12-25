@@ -130,7 +130,7 @@ c2_sync_push() {
     if ! git remote get-url "$remote" >/dev/null 2>&1; then
         if [[ -z "$(git remote)" ]]; then
             c2_die "$E_REPO_STATE" "No remotes are configured." \
-                "" "Add one with: git remote add $remote <url>"
+                "" "Add one with:  c2 remote add $remote <url>"
         fi
         c2_die "$E_VALIDATION" "Unknown remote: $remote" \
             "" "Configured remotes: $(git remote | tr '\n' ' ')"
