@@ -67,10 +67,10 @@ c2_security_sensitive_files() {
 
     local -a hits=()
     local f=""
-    while IFS= read -r f; do
-        [[ -n "$f" ]] || continue
+    # -z: without it Git quotes unusual names ("cl\303\251.pem"), which hides them.
+    while IFS= read -r -d '' f; do
         _c2_security_is_sensitive_name "$f" && hits+=("$f")
-    done < <(git ls-files -- ':/' 2>/dev/null)
+    done < <(git ls-files -z -- ':/' 2>/dev/null)
 
     if ((${#hits[@]} == 0)); then
         c2_success "No sensitive filenames found in tracked files."
@@ -79,7 +79,8 @@ c2_security_sensitive_files() {
 
     local h=""
     for h in "${hits[@]}"; do
-        c2_kv "Found" "$h"
+        c2_display_escape "$h"
+        c2_kv "Found" "$C2_DISPLAY_OUT"
     done
     c2_die "$E_VALIDATION" "${#hits[@]} sensitive filename(s) found in tracked files." \
         "" "Review each one. If it holds real secrets, rotate them and stop tracking it:" \

@@ -23,6 +23,7 @@ _C2_SECRET_PATTERNS_CS=(
     'xox[baprs]-[A-Za-z0-9-]{10,}'
     'AIza[0-9A-Za-z_-]{35}'
     'sk-[A-Za-z0-9]{20,}'
+    'sk-(proj|svcacct|admin|ant|or)-[A-Za-z0-9_-]{20,}'
     '[-]{5}BEGIN[A-Z ]*PRIVATE KEY[-]{5}'
 )
 # Generic "name = 'long quoted value'" assignments (case-insensitive).
@@ -62,6 +63,10 @@ Warnings:
 HELP
 }
 
+_c2_secrets_grep() {
+    git -c core.quotePath=false grep -n -a --no-color "$@" 2>/dev/null || true
+}
+
 c2_security_secrets() {
     local history=false
     while [[ $# -gt 0 ]]; do
@@ -76,57 +81,59 @@ c2_security_secrets() {
 
     c2_require_repo
     if ! c2_has_commits; then
-        c2_info "No commits yet."
-        return 0
-    fi
-
-    if [[ "$history" == true ]]; then
-        c2_section "Secret scan (working tree + history)"
-        local out="" p=""
-        out="$(
-            { for p in "${_C2_SECRET_PATTERNS_CS[@]}"; do
-                  git --no-pager log --all --oneline -G"$p" 2>/dev/null || true
-              done
-              for p in "${_C2_SECRET_PATTERNS_CI[@]}"; do
-                  git --no-pager log --all --oneline --regexp-ignore-case -G"$p" 2>/dev/null || true
-              done
-              git --no-pager log --all --oneline --regexp-ignore-case -G"$_C2_SECRET_PATTERN_ENV" \
-                  -- "${_C2_SECRET_ENV_PATHS[@]}" 2>/dev/null || true
-            } | sort -u
-        )"
-        if [[ -z "$out" ]]; then
-            c2_success "No likely secrets found in the working tree or history."
+        history=false
+        if [[ -z "$(git ls-files -- ':/' | head -n 1)" ]]; then
+            c2_info "No commits yet, and nothing is staged."
             return 0
         fi
+    fi
+
+    c2_section "Secret scan ($([[ "$history" == true ]] && echo 'working tree + history' || echo 'working tree'))"
+    local found="" commits="" where="" p=""
+    # -a: a repository can mark a file as binary in .gitattributes, which would hide
+    # it. --cached: what is staged can differ from the file on disk.
+    found="$(
+        for where in "" --cached; do
+            for p in "${_C2_SECRET_PATTERNS_CS[@]}"; do
+                _c2_secrets_grep ${where:+"$where"} -E "$p" -- ':/'
+            done
+            for p in "${_C2_SECRET_PATTERNS_CI[@]}"; do
+                _c2_secrets_grep ${where:+"$where"} -i -E "$p" -- ':/'
+            done
+            _c2_secrets_grep ${where:+"$where"} -i -E "$_C2_SECRET_PATTERN_ENV" -- "${_C2_SECRET_ENV_PATHS[@]}"
+        done | LC_ALL=C awk -F: '{print $1":"$2}' | sort -u
+    )"
+    if [[ "$history" == true ]]; then
+        commits="$(
+            {
+                for p in "${_C2_SECRET_PATTERNS_CS[@]}"; do
+                    git --no-pager log --all --text --oneline -G"$p" 2>/dev/null || true
+                done
+                for p in "${_C2_SECRET_PATTERNS_CI[@]}"; do
+                    git --no-pager log --all --text --oneline --regexp-ignore-case -G"$p" 2>/dev/null || true
+                done
+                git --no-pager log --all --text --oneline --regexp-ignore-case -G"$_C2_SECRET_PATTERN_ENV" \
+                    -- "${_C2_SECRET_ENV_PATHS[@]}" 2>/dev/null || true
+            } | sort -u
+        )"
+    fi
+
+    if [[ -z "$found" && -z "$commits" ]]; then
+        c2_success "No likely secrets found in $([[ "$history" == true ]] && echo 'the working tree or history' || echo 'tracked files')."
+        return 0
+    fi
+    if [[ -n "$found" ]]; then
+        c2_warn "Possible secrets at (file:line; content never shown):"
+        printf '%s\n' "$found"
+    fi
+    if [[ -n "$commits" ]]; then
         c2_warn "Commits that may have introduced a secret (message shown, content never is):"
-        printf '%s\n' "$out"
+        printf '%s\n' "$commits"
         c2_die "$E_VALIDATION" "Possible secrets found in history." \
             "" "Deleting the file in a new commit does NOT remove it from history." \
             "Rotate/revoke the credential first; rewrite history only if you must" \
             "(git filter-repo or BFG), and coordinate with anyone who has a clone."
     fi
-
-    c2_section "Secret scan (working tree)"
-    local out="" p=""
-    out="$(
-        { for p in "${_C2_SECRET_PATTERNS_CS[@]}"; do
-              git grep -n -I -E "$p" -- ':/' 2>/dev/null || true
-          done
-          for p in "${_C2_SECRET_PATTERNS_CI[@]}"; do
-              git grep -n -I -i -E "$p" -- ':/' 2>/dev/null || true
-          done
-          git grep -n -I -i -E "$_C2_SECRET_PATTERN_ENV" \
-              -- "${_C2_SECRET_ENV_PATHS[@]}" 2>/dev/null || true
-        } | awk -F: '{print $1":"$2}' | sort -u
-    )"
-
-    if [[ -z "$out" ]]; then
-        c2_success "No likely secrets found in tracked files."
-        return 0
-    fi
-
-    c2_warn "Possible secrets at (file:line; content never shown):"
-    printf '%s\n' "$out"
     c2_die "$E_VALIDATION" "Possible secrets found in tracked files." \
         "" "Review each line above by hand — this is a heuristic, not proof." \
         "Also search history:  c2 security secrets --history"

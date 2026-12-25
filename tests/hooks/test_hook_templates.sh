@@ -76,6 +76,10 @@ done
 
 # =====================  pre-commit: added lines  ==============================
 AWS="AKIA""ABCDEFGHIJKLMNOP"
+printf 'attr.txt -diff\n' >.gitattributes
+printf '%s\n' "$AWS" >attr.txt
+try_commit
+ok ".gitattributes cannot hide a secret" is "$RC" 1
 GH="ghp_""abcdefghijklmnopqrstuvwxyz0123456789"
 printf 'one\ntwo\nkey = %s\n' "$AWS" >"a dir/conf.txt"
 try_commit

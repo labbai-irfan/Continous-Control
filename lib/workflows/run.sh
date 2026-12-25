@@ -105,7 +105,7 @@ Allowed operations:
 
 Behavior:
   All steps are checked before any run. If a workflow changes the repository it
-  asks once before running (or pass --yes before the command; no terminal and no
+  shows the steps and asks once before running (or pass --yes before the command; no terminal and no
   --yes exits 2). Execution stops at the first failing step and tells you how to
   resume. --dry-run prints the steps and runs nothing.
   No quoting: a commit message must be a single word, e.g.  commit -m wip
@@ -166,10 +166,27 @@ c2_workflows_run() {
         return 0
     fi
 
+    if [[ "$name" == */* || "$name" == .* ]]; then
+        c2_die "$E_USAGE" "A workflow name has no folder in it: $name" "" "List workflows: c2 run"
+    fi
     local file=""
     if ! file="$(_c2_run_find "$name")"; then
         c2_die "$E_USAGE" "No workflow named '$name'." \
             "" "List workflows: c2 run"
+    fi
+
+    # A project workflow may come from whoever wrote the repository.
+    local from_project=false global_file=""
+    global_file="$(_c2_run_user_dir)/$name"
+    if [[ "$file" != "$global_file" ]]; then
+        from_project=true
+        local dir="${file%/*}"
+        if [[ -L "$file" || -L "$dir" || -L "${dir%/*}" ]]; then
+            c2_die "$E_VALIDATION" "This workflow is a symbolic link, so C2 will not read it: $file"
+        fi
+        if [[ -f "$global_file" ]]; then
+            c2_warn "This repository has its own workflow '$name'. It is used instead of yours in $global_file."
+        fi
     fi
 
     # Parse and validate every step before running any of them.
@@ -184,6 +201,8 @@ c2_workflows_run() {
         first="${words[0]}"
         kind="$(_c2_run_classify "$first")"
         if [[ -z "$kind" ]]; then
+            c2_display_escape "$first"
+            first="$C2_DISPLAY_OUT"
             c2_die "$E_VALIDATION" \
                 "Workflow '$name' uses an operation not allowed in a workflow: $first" \
                 "  at $file:$lineno" \
@@ -200,11 +219,17 @@ c2_workflows_run() {
     fi
 
     c2_section "Workflow: $name"
+    c2_kv "File" "$file"
 
     local i=0
+    local -a shown=()
+    for ((i = 0; i < ${#steps[@]}; i++)); do
+        c2_display_escape "${steps[$i]}"
+        shown+=("$C2_DISPLAY_OUT")
+    done
     if c2_is_dry_run; then
         for ((i = 0; i < ${#steps[@]}; i++)); do
-            c2_info "[dry-run] step $((i + 1))/${#steps[@]}: c2 ${steps[$i]}"
+            c2_info "[dry-run] step $((i + 1))/${#steps[@]}: c2 ${shown[$i]}"
         done
         [[ "$has_mutating" == true ]] && c2_info "[dry-run] This workflow changes the repository; it would ask once (or need --yes)."
         c2_info "[dry-run] Nothing was run."
@@ -215,8 +240,15 @@ c2_workflows_run() {
     # to each step (so none of them prompts again).
     local authorized=false
     if [[ "$has_mutating" == true ]]; then
+        for ((i = 0; i < ${#steps[@]}; i++)); do
+            printf '  %s. c2 %s\n' "$((i + 1))" "${shown[$i]}"
+        done
         if c2_interaction_may_prompt; then
-            c2_confirm_or_cancel "This workflow changes your repository. Run all ${#steps[@]} step(s) now?" "Y"
+            if [[ "$from_project" == true ]]; then
+                c2_warn "These steps come from the repository, not from you."
+            fi
+            c2_confirm_or_cancel "This workflow changes your repository. Run all ${#steps[@]} step(s) now?" \
+                "$([[ "$from_project" == true ]] && echo N || echo Y)"
             authorized=true
         elif c2_is_true "${ASSUME_YES:-false}"; then
             authorized=true
@@ -228,9 +260,9 @@ c2_workflows_run() {
 
     local rc=0
     for ((i = 0; i < ${#steps[@]}; i++)); do
-        c2_step "$((i + 1))" "${#steps[@]}" "c2 ${steps[$i]}"
+        c2_step "$((i + 1))" "${#steps[@]}" "c2 ${shown[$i]}"
         read -ra words <<<"${steps[$i]}"
-        local -a cmd=(bash "$C2_ROOT/c2.sh")
+        local -a cmd=("$BASH" "$C2_ROOT/c2.sh")
         ((${#C2_GLOBAL_FLAG_ARGS[@]})) && cmd+=("${C2_GLOBAL_FLAG_ARGS[@]}")
         [[ "$authorized" == true ]] && cmd+=(--yes)
         cmd+=("${words[@]}")
@@ -238,7 +270,7 @@ c2_workflows_run() {
         "${cmd[@]}" || rc=$?
         if ((rc != 0)); then
             c2_die "$rc" \
-                "Workflow '$name' stopped at step $((i + 1)): c2 ${steps[$i]} (exit $rc)" \
+                "Workflow '$name' stopped at step $((i + 1)): c2 ${shown[$i]} (exit $rc)" \
                 "" "Fix the problem, then run it again: c2 run $name"
         fi
     done

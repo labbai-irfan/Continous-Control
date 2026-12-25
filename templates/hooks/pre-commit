@@ -40,8 +40,10 @@ sensitive="$(
         base="${path##*/}"
         base="${base%\"}" # Git quotes names with special characters
         case "$base" in
-            *.pub | *.example | *.sample | *.template) ;;
-            .env | .env.* | id_rsa | id_dsa | id_ecdsa | id_ed25519 | \
+            # The opening "(" is for Bash 3.2, the /bin/sh of macOS: without it,
+            # it takes the ")" as the end of the $( ) around this.
+            (*.pub | *.example | *.sample | *.template) ;;
+            (.env | .env.* | id_rsa | id_dsa | id_ecdsa | id_ed25519 | \
             *.pem | *.key | *.p12 | *.pfx | *.keystore | *.jks | *.ppk | \
             *credential*.json | *service-account*.json | *serviceaccount*.json | \
             *secrets*.yml | *secrets*.yaml | *secrets*.json | \
@@ -56,7 +58,8 @@ sensitive="$(
 # --- added lines: secrets and conflict markers --------------------------------
 # scan secret|conflict   prints file:line for each matching added line
 scan() {
-    staged_diff --unified=0 | LC_ALL=C awk -v mode="$1" '
+    # --text: .gitattributes can mark a file as binary, which would hide its lines.
+    staged_diff --text --no-textconv --unified=0 | LC_ALL=C awk -v mode="$1" '
         function rep(s, n,   r) { r = ""; while (n-- > 0) r = r s; return r }
         BEGIN {
             # Repeated by hand: some awk versions do not support {n}.

@@ -81,11 +81,18 @@ c2_recovery_reset() {
     before_short="$(git rev-parse --short HEAD 2>/dev/null || true)"
     tgt_short="$(git rev-parse --short "$target" 2>/dev/null || true)"
 
+    # The way back must not touch uncommitted work, whatever was done meanwhile.
+    local undo="git reset --keep $before_short"
+    case "$mode" in
+        soft) undo="git reset --soft $before_short" ;;
+        mixed) undo="git reset $before_short" ;;
+    esac
+
     c2_section "Reset"
     c2_kv "Branch" "$current"
     c2_kv "Move to" "$tgt_short ($target)"
     c2_kv "Mode" "$mode"
-    c2_kv "Undo the move" "git reset --hard $before_short"
+    c2_kv "Undo the move" "$undo"
 
     if c2_is_dry_run; then
         c2_info "[dry-run] Would run: git reset --$mode $target"
@@ -102,5 +109,5 @@ c2_recovery_reset() {
     fi
 
     c2_git reset "--$mode" "$target"
-    c2_success "Reset '$current' to $tgt_short ($mode).  Undo the branch move with:  git reset --hard $before_short"
+    c2_success "Reset '$current' to $tgt_short ($mode).  Undo the branch move with:  $undo"
 }

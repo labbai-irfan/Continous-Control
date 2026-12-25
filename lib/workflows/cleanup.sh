@@ -85,12 +85,15 @@ c2_workflows_cleanup() {
         c2_warn "Branch cleanup returned $rc; continuing."
     fi
 
-    # Step 3: prune stale worktree administrative entries (safe, local).
+    # Step 3: prune stale worktree records (reuse; it lists them and asks). A folder
+    # that was only moved, or is on an unplugged disk, loses its record too.
     if c2_is_dry_run; then
         c2_info "[dry-run] Would run: git worktree prune"
     else
-        c2_git_try worktree prune >/dev/null 2>&1 || true
-        c2_info "Pruned stale worktree entries."
+        c2_load_module worktree prune
+        rc=0
+        (c2_worktree_prune) || rc=$?
+        ((rc == 0)) || c2_warn "Stale worktree records were kept."
     fi
 
     # Step 4: Git maintenance, when this Git has it.

@@ -200,7 +200,7 @@ c2_settings_apply_env() {
 #   Danger:  None.
 # ------------------------------------------------------------------------------
 c2_settings_validate() {
-    local key
+    local key fallback=""
 
     for key in "${C2_BOOLEAN_KEYS[@]}"; do
         if c2_is_true "${!key}"; then
@@ -208,8 +208,14 @@ c2_settings_validate() {
         elif [[ "${!key,,}" =~ ^(false|no|n|0|off)$ ]]; then
             printf -v "$key" '%s' "false"
         else
-            c2_warn "Invalid value '${!key}' for $key (expected true/false); using false."
-            printf -v "$key" '%s' "false"
+            # The default, except that a mistyped DRY_RUN must not run things for real.
+            if [[ "$key" == DRY_RUN ]]; then
+                fallback=true
+            else
+                fallback="$(c2_settings_defaults; printf '%s' "${!key}")"
+            fi
+            c2_warn "Invalid value '${!key}' for $key (expected true/false); using $fallback."
+            printf -v "$key" '%s' "$fallback"
         fi
     done
 
@@ -224,7 +230,14 @@ c2_settings_validate() {
     case "${COLOR_ENABLED,,}" in
         auto) COLOR_ENABLED="auto" ;;
         *)
-            if c2_is_true "$COLOR_ENABLED"; then COLOR_ENABLED="true"; else COLOR_ENABLED="false"; fi
+            if c2_is_true "$COLOR_ENABLED"; then
+                COLOR_ENABLED="true"
+            elif [[ "${COLOR_ENABLED,,}" =~ ^(false|no|n|0|off)$ ]]; then
+                COLOR_ENABLED="false"
+            else
+                c2_warn "Invalid COLOR_ENABLED '$COLOR_ENABLED' (auto|true|false); using auto."
+                COLOR_ENABLED="auto"
+            fi
             ;;
     esac
 

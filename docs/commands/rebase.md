@@ -22,7 +22,8 @@ first.
 
 Because this rewrites history, it confirms: if the branch **tracks an upstream**
 (so the commits may be published) it requires typing **`yes`** and points to
-`c2 push --force`; otherwise it asks normally. If the branch is already based on
+`c2 push --force`; otherwise it asks normally. Without a terminal, pass `--yes`
+before the command, or it cancels. If the branch is already based on
 `<upstream>`, it does nothing. On conflicts it stops (exit 8) with the next
 steps — it never force-resolves.
 

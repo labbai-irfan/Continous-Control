@@ -60,7 +60,12 @@ run --dry-run rebase main
 ok "rebase dry-run exits 0" is "$RC" 0
 ok "rebase dry-run did not rebase" bash -c '[[ ! -e "'"$REPO"'/m1.txt" ]]'
 
+feature_before="$(G rev-parse HEAD)"
 run rebase main
+ok "rebase without --yes or a terminal: cancelled (7)" is "$RC" 7
+ok "rebase cancelled left the branch unchanged" is "$(G rev-parse HEAD)" "$feature_before"
+
+run --yes rebase main
 ok "clean rebase exits 0" is "$RC" 0
 ok "rebase brought the upstream commit" bash -c '[[ -e "'"$REPO"'/m1.txt" ]]'
 ok "rebase kept the branch's own commit" bash -c '[[ -e "'"$REPO"'/f1.txt" ]]'
@@ -71,6 +76,11 @@ run rebase main
 ok "nothing to rebase exits 0" is "$RC" 0
 ok "nothing to rebase says so" has "$OUT$ERR" "Nothing to rebase"
 
+# =====================  merely behind  =======================================
+G switch -q -c behind main~1
+run --yes rebase main
+ok "a branch that is only behind moves forward" is "$RC/$(G rev-parse HEAD)" "0/$(G rev-parse main)"
+
 # =====================  conflict -> abort / continue  ========================
 G switch -q -c cfeat main
 printf 'theirs\n' > "$REPO/conflict.txt"; G add conflict.txt; G commit -q -m "cfeat edits conflict"
@@ -78,7 +88,7 @@ G switch -q main
 printf 'ours\n' > "$REPO/conflict.txt"; G add conflict.txt; G commit -q -m "main edits conflict"
 G switch -q cfeat
 
-run rebase main
+run --yes rebase main
 ok "conflicting rebase exits 8" is "$RC" 8
 ok "conflict points to continue" has "$OUT$ERR" "c2 rebase continue"
 ok "a rebase is in progress" in_rebase
@@ -99,7 +109,7 @@ run rebase abort
 ok "abort with no rebase exits 8" is "$RC" 8
 
 # continue after resolving
-run rebase main
+run --yes rebase main
 ok "re-trigger conflict exits 8" is "$RC" 8
 printf 'resolved\n' > "$REPO/conflict.txt"; G add conflict.txt
 run rebase continue
@@ -112,7 +122,7 @@ printf 'S\n' > "$REPO/s.txt"; G add s.txt; G commit -q -m "main adds s"
 G switch -q -c cskip main~1
 printf 'C\n' > "$REPO/s.txt"; G add s.txt; G commit -q -m "cskip adds s"
 G switch -q cskip
-run rebase main
+run --yes rebase main
 ok "skip-scenario conflict exits 8" is "$RC" 8
 run --yes rebase skip
 ok "rebase skip with --yes exits 0" is "$RC" 0

@@ -122,5 +122,13 @@ ok "cleanup dry-run shows the plan" has "$OUT$ERR" "worktree prune"
 run --yes workflow cleanup --base nope
 ok "cleanup unknown base exits 4" is "$RC" 4
 
+# worktree records are only removed after asking
+git -C "$REPO" worktree add -q --detach "$REPO-wt"
+mv "$REPO-wt" "$REPO-moved"
+run workflow cleanup
+ok "cleanup without --yes keeps worktree records" has "$(git -C "$REPO" worktree list)" "-wt"
+run --yes workflow cleanup
+ok "cleanup --yes removes them" bash -c '[[ "$1" != *-wt* ]]' _ "$(git -C "$REPO" worktree list)"
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

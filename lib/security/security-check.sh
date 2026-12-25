@@ -95,16 +95,22 @@ c2_security_security_check() {
         c2_section "Sensitive files ever committed (history)"
         local -a flagged=()
         local path=""
-        while IFS= read -r path; do
-            [[ -n "$path" ]] || continue
+        local -A seen=()
+        while IFS= read -r -d '' path; do
+            path="${path#$'\n'}"
+            if [[ -z "$path" || -n "${seen["$path"]+x}" ]]; then continue; fi
+            seen["$path"]=1
             _c2_security_is_sensitive_name "$path" && flagged+=("$path")
-        done < <(git log --all --diff-filter=A --name-only --pretty=format: 2>/dev/null | sort -u)
+        done < <(git log --all --diff-filter=A --name-only -z --pretty=format: 2>/dev/null)
 
         if ((${#flagged[@]} == 0)); then
             c2_success "No sensitive filenames found in history."
         else
             local f=""
-            for f in "${flagged[@]}"; do c2_kv "In history" "$f"; done
+            for f in "${flagged[@]}"; do
+                c2_display_escape "$f"
+                c2_kv "In history" "$C2_DISPLAY_OUT"
+            done
             c2_warn "${#flagged[@]} sensitive filename(s) appear somewhere in history, even if since removed."
             c2_warn "Removing the file now does not remove it from history (see: c2 security secrets --history)."
             problems=$((problems + 1))

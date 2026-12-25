@@ -88,6 +88,17 @@ _c2_commits_git() {
     fi
 }
 
+# Staging a conflicted file marks it as resolved, markers and all, so nothing may
+# stage everything while there are conflicts.
+c2_commits_require_no_conflicts() {
+    local files=""
+    files="$(git -c core.quotePath=false diff --name-only --diff-filter=U 2>/dev/null | sed 's/^/  /')"
+    if [[ -z "$files" ]]; then return 0; fi
+    c2_die "$E_REPO_STATE" "These files still have conflicts:" "$files" \
+        "" "Edit each one, then stage it yourself:  c2 stage <file>" \
+        "Then run this again."
+}
+
 c2_commits_commit() {
     local msg="" have_msg=false all=false
 
@@ -117,6 +128,7 @@ c2_commits_commit() {
 
     c2_require_repo
     c2_require_no_operation merge
+    c2_commits_require_no_conflicts
 
     if [[ "$all" == true ]]; then
         c2_git add -A -- :/

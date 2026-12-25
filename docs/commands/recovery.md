@@ -33,7 +33,7 @@ Moves the current branch to `TARGET` (default `HEAD`):
 | `--mixed` (default) | move the branch, keep the changes **unstaged** |
 | `--hard` | move the branch and **discard** commits and uncommitted changes |
 
-The command to undo the branch move (`git reset --hard <old-sha>`, via the
+The command to undo the branch move (`git reset --soft`, `git reset` or `git reset --keep`, matching the mode, so uncommitted work is safe, via the
 reflog) is printed first. `--soft`/`--mixed` confirm normally; **`--hard`
 requires typing `yes`** (committed work it drops is recoverable from the reflog;
 uncommitted work it drops is not). Exit: 0, 2 (more than one target), 4 (no such

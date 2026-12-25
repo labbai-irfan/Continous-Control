@@ -150,5 +150,58 @@ run security secrets --history
 ok "--history names the commit with the .env password" has "$OUT$ERR" "real value"
 ok "--history ignores the harmless commit" bash -c '[[ "$1" != *"harmless lines"* ]]' _ "$OUT$ERR"
 
+# =====================  things that used to hide a secret  ====================
+# Built from pieces, so that this file does not look like a leak itself.
+KEY="AKIA""ABCDEFGHIJKLMNOP"
+fresh() { REPO="$SB/$1"; c2_test_make_repo "$REPO"; }
+
+fresh staged-only
+echo "k = $KEY" >"$REPO/k.txt"
+G add k.txt
+run security secrets --history
+ok "--history also looks at staged files" is "$RC" 4
+ok "--history names the staged file" has "$OUT$ERR" "k.txt:1"
+echo clean >"$REPO/k.txt"
+run security secrets
+ok "staged content counts even if the file was changed since" is "$RC" 4
+
+fresh attributes
+echo "hidden.txt -diff binary" >"$REPO/.gitattributes"
+echo "k = $KEY" >"$REPO/hidden.txt"
+G add .
+G commit -q -m hidden
+run security secrets
+ok ".gitattributes cannot hide a file" is "$RC" 4
+G rm -q hidden.txt
+G commit -q -m removed
+run security secrets --history
+ok ".gitattributes cannot hide history" is "$RC" 4
+
+for key in "sk-""proj-abcDEF_123-abcDEF_123-xyz" "sk-""ant-api03-abcDEF_123-abcDEF_123"; do
+    fresh "key-${key:3:4}"
+    echo "$key" >"$REPO/n.txt"
+    G add n.txt
+    run security secrets
+    ok "finds the format ${key:0:8}" is "$RC" 4
+done
+fresh words
+echo "class=task-management-dashboard-view-item" >"$REPO/n.txt"
+G add n.txt
+run security secrets
+ok "an ordinary word is not a key" is "$RC" 0
+
+fresh names
+mkdir "$REPO/dir-é"
+echo x >"$REPO/clé.pem"
+echo x >"$REPO/dir-é/.env"
+G add .
+run security sensitive-files
+ok "non-ASCII names are checked" has "$OUT$ERR" "2 sensitive filename(s)"
+G commit -q -m names
+G rm -q -r .
+G commit -q -m removed
+run security security-check
+ok "non-ASCII names are checked in history" has "$OUT$ERR" "2 sensitive filename(s) appear"
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

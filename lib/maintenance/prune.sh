@@ -28,7 +28,7 @@ Examples:
 
 Warnings:
   DESTRUCTIVE: asks first. --reflog removes the history that c2 recover
-  relies on: you must type "yes".
+  relies on: you must type "yes". Stashes are kept.
 HELP
 }
 
@@ -48,12 +48,17 @@ c2_maintenance_prune() {
     c2_section "Prune objects"
 
     if [[ "$reflog" == true ]]; then
-        c2_confirm_force "Expiring the reflog removes the safety net c2 recover relies on; unreachable commits become unrecoverable." \
-            "$(c2_format_cmd git reflog expire --expire=now --all '&&' git prune)" "yes"
-        if c2_is_dry_run; then c2_info "[dry-run] Would run: git reflog expire --expire=now --all && git prune"; return 0; fi
-        c2_git reflog expire --expire=now --all
+        # The stash list is the reflog of refs/stash. "--expire=now --all" would
+        # empty it, so the time comes from the configuration, with an exception.
+        local -a gargs=(-c gc.reflogExpire=now -c gc.reflogExpireUnreachable=now
+            -c gc.refs/stash.reflogExpire=never -c gc.refs/stash.reflogExpireUnreachable=never
+            reflog expire --all)
+        c2_confirm_force "Expiring the reflog removes the safety net c2 recover relies on; unreachable commits become unrecoverable. Stashes are kept." \
+            "$(c2_format_cmd git "${gargs[@]}" '&&' git prune)" "yes"
+        if c2_is_dry_run; then c2_info "[dry-run] Would run: $(c2_format_cmd git "${gargs[@]}") && git prune"; return 0; fi
+        c2_git "${gargs[@]}"
         c2_git prune
-        c2_success "Expired the reflog and pruned unreachable objects."
+        c2_success "Expired the reflog and pruned unreachable objects. Stashes were kept."
         return 0
     fi
 

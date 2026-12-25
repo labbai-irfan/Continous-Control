@@ -80,7 +80,7 @@ c2_rebase_rebase() {
     c2_section "Rebase"
     c2_kv "Branch" "$current"
     c2_kv "Onto" "${onto:-$upstream}"
-    if [[ -z "$incoming" && -z "$onto" ]]; then
+    if [[ -z "$onto" ]] && git merge-base --is-ancestor "$upstream" HEAD; then
         c2_info "'$current' is already based on '$upstream'. Nothing to rebase."
         return 0
     fi
@@ -107,7 +107,7 @@ c2_rebase_rebase() {
         c2_confirm_force \
             "Rebasing rewrites the commits on '$current'. It tracks an upstream, so after this you will need:  c2 push --force" \
             "$(c2_format_cmd git "${gargs[@]}")" "yes"
-    elif c2_interaction_may_prompt; then
+    else
         c2_confirm_or_cancel "Rebase $current onto ${onto:-$upstream} now?" "Y"
     fi
 

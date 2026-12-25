@@ -42,7 +42,8 @@ c2_workflows_save() {
                 return 0
                 ;;
             -m)
-                msg="${2:-}"
+                (($# >= 2)) || c2_die "$E_USAGE" "Missing value for -m" "Run: c2 save --help"
+                msg="$2"
                 shift 2
                 ;;
             -y | --yes)
@@ -64,6 +65,8 @@ c2_workflows_save() {
         c2_info "No changes to save."
         return 0
     fi
+    c2_require_no_operation merge
+    c2_commits_require_no_conflicts
 
     # Fail before touching the index: if we cannot ask (direct mode, --yes, or no
     # terminal) a message must have been supplied.

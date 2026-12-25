@@ -74,6 +74,10 @@ c2_project_setup_gitignore_audit() {
     if [[ -z "$missing" ]]; then
         return 0
     fi
+    if [[ -L "$gi" ]]; then
+        c2_warn ".gitignore is a symbolic link, which Git does not follow. Replace it with a real file, then add: .env"
+        return 0
+    fi
 
     c2_confirm "Add recommended ignore rules to .gitignore?" || return 0
 
@@ -106,6 +110,11 @@ c2_project_setup_env() {
     c2_success "Environment template found ($tpl)"
     if [[ -f "$root/.env" ]]; then
         c2_project_setup_gitignore_audit "$root"
+        return 0
+    fi
+    # A repository can bring links that lead to files outside it.
+    if [[ -L "$root/$tpl" || -L "$root/.env" ]]; then
+        c2_warn "$tpl or .env is a symbolic link, so .env was not created. Check where it points."
         return 0
     fi
     c2_confirm "Create local .env from $tpl?" || return 0
