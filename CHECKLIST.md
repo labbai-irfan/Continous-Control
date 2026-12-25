@@ -41,7 +41,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 | `c2 commit [-m\|-a]` | commit staged | `lib/commits/commit.sh` | [x] | [x] |
 | `c2 amend [-m\|--no-edit]` | change the last commit (confirmed; typed yes if pushed) | `lib/commits/amend.sh` | [x] | [x] |
 | `c2 save [-m]` | init→stage→commit | `lib/workflows/save.sh` | [x] | [x] |
-| `c2 doctor [--verbose\|--json]` | health check (read-only) | `lib/workflows/doctor.sh` | [x] | [x] |
+| `c2 doctor [--full\|--verbose\|--json]` | health check (read-only) | `lib/workflows/doctor.sh` | [x] | [x] |
 | `c2 run [NAME]` | run a user workflow | `lib/workflows/run.sh` | [x] | [x] |
 | `c2 fetch [remote] [--all\|--prune\|--tags]` | download remote refs (asks before network) | `lib/sync/fetch.sh` | [x] | [x] |
 | `c2 pull [remote] [branch] [--rebase\|--merge\|--ff-only]` | integrate remote commits (ff by default) | `lib/sync/pull.sh` | [x] | [x] |
@@ -126,7 +126,7 @@ Allow-list total: **96 actions**. Global flags: `-h -V -v -q -n -y --interactive
 - [x] `github` group done, and `c2 release --draft` (tested with a fake `gh`, not yet against GitHub)
 - [x] `submodules` group done (status/init/sync/update; update asks before network)
 - [x] `lfs` group done (install/track/status/sync)
-- [ ] Remaining doctor checks: identity, upstream, operation-state, remote, LFS, hooks, fsck, size
+- [x] Remaining doctor checks: identity, upstream, operation-state, remote, LFS, hooks, fsck, size
 
 ---
 

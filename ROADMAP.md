@@ -4,10 +4,6 @@
 
 **Built:** 96 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
 
-**Not built (help text only):**
-
-- `c2 doctor` checks: Git identity, upstream, operation in progress, remote, LFS, hooks, fsck, size
-
 **Other open work:**
 
 - CI on macOS and Windows has never run yet; once a system passes, make it required in [`tests.yml`](.github/workflows/tests.yml)
@@ -118,7 +114,7 @@ Tips:
 - [x] `repository/status.sh` + the shared parser `lib/changes/files.sh`: `c2 status [--long|-s|--json]`, read-only, no network, see [`docs/commands/status.md`](docs/commands/status.md) (shipped; `tests/repository/test_status.sh`)
 - [x] `repository/info.sh` + `lib/info/` (`collect.sh`, `render.sh`): `c2 info [--verbose] [--json]`, read-only, no network (shipped; `tests/info/test_info.sh`)
 - [x] `lib/git-config/` (`show`, `get`, `set`, `unset`, `list`, `common`): `c2 git-config`, Git settings through `git config`, local write scope by default, global/system writes confirmed, secrets never printed (shipped; `tests/git-config/`). `c2 repository config` was removed; `c2 config` stays the `.c2/config` command
-- [x] `lib/doctor/` (`results.sh`, `checks.sh`): the check functions and result store, used by `c2 doctor` (shipped; the Git-identity, upstream, operation-state, remote, LFS, hooks, fsck and size checks from `BLUEPRINT.md` are not built yet)
+- [x] `lib/doctor/` (`results.sh`, `checks.sh`): the check functions and result store, used by `c2 doctor`; the slow and network checks run with `--full`
 - [x] `commits/history.sh`, `commits/show.sh`
 - [x] `staging/diff.sh`
 - [x] `branches/list.sh`, `branches/compare.sh`
