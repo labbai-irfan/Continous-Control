@@ -124,7 +124,7 @@ words=" $(complete_words s)"
 ok "commands" has "$words" " status "
 ok "group names and short forms" has "$words" " branch branches "
 ok "actions of a group" has " $(complete_words branch "")" " cleanup "
-ok "options come from the help" is "$(complete_words save -)" "--allow-secrets -h --help -m --message "
+ok "options come from the help" is "$(complete_words save -)" "--allow-secrets --help --message -h -m "
 ok "global options before the command" has "$(complete_words --d)" "--dry-run"
 ok "a command after global options" is "$(complete_words --yes switch "")" "main topic "
 ok "names that the shell would run are left out" lacks "$(complete_words switch "")" "touch"
@@ -139,7 +139,12 @@ done)"
 ok "every completed command exists" is "$missing" ""
 
 mkdir -p "$SB/bin"
-ln -s "$ROOT/bin/c2" "$SB/bin/c2"
+if [[ "$C2_TEST_WINDOWS" == true ]]; then
+    printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$ROOT/bin/c2" >"$SB/bin/c2"
+    chmod +x "$SB/bin/c2"
+else
+    ln -s "$ROOT/bin/c2" "$SB/bin/c2"
+fi
 reply="$(cd "$REPO" && PATH="$SB/bin:$PATH" bash --norc --noprofile -c '
     source <(c2 completion bash)
     COMP_WORDS=(c2 switch to); COMP_CWORD=2; _c2_complete; echo "${COMPREPLY[*]}"

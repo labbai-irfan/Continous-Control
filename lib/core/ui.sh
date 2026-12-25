@@ -393,25 +393,43 @@ c2_rule() {
 #   Danger:  None.
 # ------------------------------------------------------------------------------
 c2_json_escape() {
-    local s="${1-}" out="" ch="" i=0 hex=""
+    local s="${1-}"
     s="${s//\\/\\\\}"
     s="${s//\"/\\\"}"
     s="${s//$'\n'/\\n}"
     s="${s//$'\r'/\\r}"
     s="${s//$'\t'/\\t}"
-    if [[ "$s" == *[[:cntrl:]]* ]]; then
-        for ((i = 0; i < ${#s}; i++)); do
-            ch="${s:i:1}"
-            if [[ "$ch" == [[:cntrl:]] ]]; then
-                printf -v hex '\\u%04x' "'$ch"
-                out+="$hex"
-            else
-                out+="$ch"
-            fi
-        done
-        s="$out"
-    fi
-    printf '%s' "$s"
+    _c2_escape_controls "$s" '\\u%04x'
+    printf '%s' "$_C2_ESCAPED"
+}
+
+# _c2_escape_controls <text> <printf format>
+#   Sets _C2_ESCAPED to the text with every control character written in the
+#   format. It works on bytes, because [[:cntrl:]] depends on the language
+#   setting and the system: Windows does not count U+0080 to U+009F (two bytes in
+#   UTF-8, the first is \302), and a terminal can obey those too.
+_C2_ESCAPED=""
+_c2_escape_controls() {
+    local LC_ALL=C
+    local s="$1" format="$2" out="" ch="" next="" hex="" i=0 code=0
+    _C2_ESCAPED="$s"
+    if [[ "$s" != *[[:cntrl:]]* && "$s" != *$'\302'[$'\200'-$'\237']* ]]; then return 0; fi
+    for ((i = 0; i < ${#s}; i++)); do
+        ch="${s:i:1}"
+        next="${s:i+1:1}"
+        if [[ "$ch" == $'\302' && "$next" == [$'\200'-$'\237'] ]]; then
+            ch="$next"
+            i=$((i + 1))
+        elif [[ "$ch" != [[:cntrl:]] ]]; then
+            out+="$ch"
+            continue
+        fi
+        printf -v code '%d' "'$ch"
+        # shellcheck disable=SC2059 # the format is one of two fixed ones
+        printf -v hex "$format" "$((code & 255))"
+        out+="$hex"
+    done
+    _C2_ESCAPED="$out"
 }
 
 # ------------------------------------------------------------------------------
@@ -429,26 +447,12 @@ c2_json_escape() {
 # ------------------------------------------------------------------------------
 C2_DISPLAY_OUT=""
 c2_display_escape() {
-    local s="${1-}" out="" ch="" hex="" i=0
-    C2_DISPLAY_OUT="$s"
-    if [[ "$s" != *[[:cntrl:]]* ]]; then return 0; fi
-    for ((i = 0; i < ${#s}; i++)); do
-        ch="${s:i:1}"
-        case "$ch" in
-            $'\n') out+='\n' ;;
-            $'\t') out+='\t' ;;
-            $'\r') out+='\r' ;;
-            *)
-                if [[ "$ch" == [[:cntrl:]] ]]; then
-                    printf -v hex '\\x%02x' "'$ch"
-                    out+="$hex"
-                else
-                    out+="$ch"
-                fi
-                ;;
-        esac
-    done
-    C2_DISPLAY_OUT="$out"
+    local s="${1-}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\t'/\\t}"
+    s="${s//$'\r'/\\r}"
+    _c2_escape_controls "$s" '\\x%02x'
+    C2_DISPLAY_OUT="$_C2_ESCAPED"
 }
 
 # ------------------------------------------------------------------------------
@@ -470,7 +474,10 @@ c2_sanitize_stream() {
     local esc=$'\033' cr=$'\r' held=$'\001' eol=$'\002'
     local fg='(3[0-7]|9[0-7]|38;5;[0-9]{1,3}|38;2;[0-9]{1,3};[0-9]{1,3};[0-9]{1,3})'
     local p="([012347]|2[2347]|39|41|$fg)"
-    local -a script=(
+    # Filled in a second step: Bash on Windows drops a CR from "local -a x=(...)",
+    # and the second rule would then add a CR to every line.
+    local -a script=()
+    script+=(
         -e "s/[$held$eol]/?/g"
         -e "s/$cr\$/$eol/"
     )

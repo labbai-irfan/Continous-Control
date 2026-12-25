@@ -136,7 +136,10 @@ fi
 PATH="$ORIGINAL_PATH"
 R="$(new_repo real)"
 git init -q --bare "$C2_TEST_SANDBOX/real.git"
-git -C "$R" remote add origin "file://$C2_TEST_SANDBOX/real.git"
+REAL_URL="file://$C2_TEST_SANDBOX/real.git"
+# git-lfs is a Windows program: it does not know Git Bash's /tmp.
+if [[ "$C2_TEST_WINDOWS" == true ]]; then REAL_URL="file:///$(cygpath -m "$C2_TEST_SANDBOX/real.git")"; fi
+git -C "$R" remote add origin "$REAL_URL"
 stored() { find "$C2_TEST_SANDBOX/real.git/lfs/objects" -type f 2>/dev/null | wc -l | tr -d ' '; }
 IN="$(new_dir plain-real)" lfs --yes install
 ok "real: global install" is "$RC/$(global_value filter.lfs.clean)" "0/git-lfs clean -- %f"
@@ -164,7 +167,7 @@ git -C "$R" add two.psd
 git -C "$R" commit -q -m two
 c2_run "$R" --yes push -u origin main
 ok "real: c2 push uploads through C2's hook" is "$RC/$(stored)" "0/3"
-GIT_LFS_SKIP_SMUDGE=1 git clone -q "file://$C2_TEST_SANDBOX/real.git" "$C2_TEST_SANDBOX/clone"
+GIT_LFS_SKIP_SMUDGE=1 git clone -q "$REAL_URL" "$C2_TEST_SANDBOX/clone"
 ok "real: the clone starts with pointers" has "$(cat "$C2_TEST_SANDBOX/clone/big.psd")" "git-lfs"
 IN="$C2_TEST_SANDBOX/clone" lfs --yes sync
 ok "real: sync downloads the content" is "$RC/$(cat "$C2_TEST_SANDBOX/clone/big.psd")" "0/large content"

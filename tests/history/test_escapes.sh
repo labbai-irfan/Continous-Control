@@ -137,6 +137,27 @@ OUT="$(cd "$REPO" && set -o pipefail && "$ROOT/c2.sh" log -n 300 2>&1 </dev/null
 ok "log | head works" is "$RC" 0
 ok "log | head prints no error" [ "$(printf '%s\n' "$OUT" | grep -c ERROR)" -eq 0 ]
 
+# The filter's write fails with an ordinary error where SIGPIPE is ignored.
+pipe_status() {
+    bash --norc --noprofile -c 'source "$1/lib/core/common.sh"; c2_bootstrap; _c2_git_pipe_status "$2" "$3"' _ "$ROOT" "$@"
+}
+RC=0; (set -o pipefail; pipe_status 0 1 | cat) || RC=$?
+ok "a filter whose reader stopped is no error" is "$RC" 0
+RC=0; pipe_status 141 4 >"$SB/out" || RC=$?
+ok "a filter that cannot write a file is an error" is "$RC" 4
+RC=0; (set -o pipefail; pipe_status 128 0 | cat) || RC=$?
+ok "git's own error comes first" is "$RC" 128
+
+ok "the filter adds nothing to a plain line" is \
+    "$(bash --norc --noprofile -c 'source "$1/lib/core/common.sh"; printf "a\nb\n" | c2_sanitize_stream' _ "$ROOT" | od -An -c | tr -d ' ')" 'a\nb\n'
+
+# Text that C2 prints itself: the same in every language setting.
+for l in C C.UTF-8; do
+    OUT="$(LC_ALL=$l bash --norc --noprofile -c 'source "$1/lib/core/common.sh"; c2_bootstrap
+        c2_display_escape "$2"; printf "%s|" "$C2_DISPLAY_OUT"; c2_json_escape "$2"' _ "$ROOT" $'é\302\233\e\n\177à' 2>/dev/null)"
+    ok "control characters are escaped ($l)" is "$OUT" 'é\x9b\x1b\n\x7fà|é\u009b\u001b\n\u007fà'
+done
+
 # Colours, on a terminal only (needs util-linux script).
 if [[ "$(script --version 2>/dev/null)" == *util-linux* ]]; then
     git -C "$REPO" switch -q main

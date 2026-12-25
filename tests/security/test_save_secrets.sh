@@ -82,11 +82,13 @@ echo x >"$REPO/.env"
 run save -m x
 ok "new .env file" has "$RC $OUT" "  .env"
 fresh
+ODD="k:é.dat"
+if [[ "$C2_TEST_WINDOWS" == true ]]; then ODD="k;é.dat"; fi # no : in a name
 echo '*.dat binary' >"$REPO/.gitattributes"
 mkdir -p "$REPO/sub dir"
-echo "$AWS" >"$REPO/sub dir/k:é.dat"
+echo "$AWS" >"$REPO/sub dir/$ODD"
 RC=0; OUT="$(cd "$REPO/sub dir" && "$ROOT/c2.sh" save -m x 2>&1 </dev/null)" || RC=$?
-ok "odd name, marked as binary, from a subfolder" has "$RC $OUT" "sub dir/k:é.dat:1"
+ok "odd name, marked as binary, from a subfolder" has "$RC $OUT" "sub dir/$ODD:1"
 fresh
 printf '\033]0;x\007 %s\n' "$AWS" >"$REPO/"$'e\033v.txt'
 run save -m x

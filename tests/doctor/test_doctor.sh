@@ -778,6 +778,9 @@ SH
     out="$(<"$C2_TEST_SANDBOX/ssh.log")"
     expect "ssh cannot prompt" contains "$out" "-oBatchMode=yes"
     expect "git cannot prompt" contains "$out" "prompt=0"
+    # Windows does not stop this stand-in with Git. The real ssh ends when Git
+    # does, and has its own time limit.
+    if [[ "$C2_TEST_WINDOWS" == true ]]; then return 0; fi
     sleep 1
     local pid="${out%% *}" alive=no
     if kill -0 "$pid" 2>/dev/null; then alive=yes; fi
@@ -826,6 +829,7 @@ test_hooks_check() {
     printf '#!/bin/sh\n' >"$dir/.git/hooks/commit-msg.disabled"
     out="$(repo_checks "$dir")" || true
     expect "C2 hooks and disabled hooks are listed" contains "$out" "hooks=ok|pre-commit (c2); disabled: commit-msg|"
+    if [[ "$C2_TEST_WINDOWS" == true ]]; then return 0; fi # no permission bits
     chmod -x "$dir/.git/hooks/pre-commit"
     out="$(repo_checks "$dir")" || true
     expect "a hook that is not executable warns" contains "$out" "hooks=warn|not executable, so Git ignores: pre-commit|Run: chmod +x "
@@ -838,6 +842,10 @@ test_integrity_size_and_large_files() {
     expect "fsck only with --full" contains "$out" "integrity=skip|needs c2 doctor --full|"
     expect "large file scan only with --full" contains "$out" "large_files=skip|needs c2 doctor --full|"
     expect "size is always checked" contains "$out" "size=ok|"
+    # Over 1 KiB on every system: some count bytes, others whole disk blocks.
+    head -c 5000 /dev/urandom >"$dir/some.bin"
+    git -C "$dir" add some.bin
+    git -C "$dir" commit -q -m some
     out="$(repo_checks "$dir" false 'C2_DOCTOR_MAX_REPO_KIB=0
 ')" || true
     expect "a repository over the limit warns" contains "$out" "size=warn|"

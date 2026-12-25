@@ -178,7 +178,10 @@ test_windows_path_name() {
             c2_clone_remote_repo_name \"\$u\"; printf ' '
         done
     ")"
-    assert_eq 'repo repo repo a\b a\b ' "$got" "repository name from Windows local paths only" || true
+    # On Windows a backslash separates folders in every local path.
+    local want='repo repo repo a\b a\b '
+    case "${OSTYPE:-}" in msys* | cygwin*) want='repo repo repo a\b b ' ;; esac
+    assert_eq "$want" "$got" "repository name from Windows local paths only" || true
 }
 
 test_hostile_branch_names() {
@@ -197,7 +200,7 @@ test_hostile_branch_names() {
     assert_eq "" "$(find "$TMP" -name pwned)" "no command ran from a branch name" || true
 
     # A branch name with a C1 control character must not reach the terminal raw.
-    name=$'b\u009bx'
+    name=$'b\302\233x' # the bytes of U+009B, in every language setting
     make_remote "$TMP/esc.git"
     cp "$TMP/esc.git/refs/heads/main" "$TMP/esc.git/refs/heads/$name"
     echo "ref: refs/heads/$name" >"$TMP/esc.git/HEAD"

@@ -91,8 +91,8 @@ run remote -v
 ok "remote -v" has "$OUT" "o.git"
 run remote rename origin up
 ok "remote rename" is "$RC $(git remote)" "0 up"
-run --yes remote set-url up "$SB/x.git"
-ok "remote set-url" is "$RC $(git remote get-url up)" "0 $SB/x.git"
+run --yes remote set-url up https://example.invalid/x.git
+ok "remote set-url" is "$RC $(git remote get-url up)" "0 https://example.invalid/x.git"
 run --yes remote rm up
 ok "remote rm" is "$RC $(git remote)" "0 "
 

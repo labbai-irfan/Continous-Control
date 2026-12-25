@@ -87,6 +87,11 @@ again.
 
 ### Fixed
 
+- On Windows, output lines no longer end with an extra carriage return.
+- Control characters in branch names and commit messages are shown as text in every
+  language setting, and on Windows too.
+- `c2 log | head`, or leaving the pager early, is never an error. Writing the output to a
+  full disk now is one.
 - `c2 push origin HEAD` pushes the current branch, not a branch called "HEAD".
 - `c2 git-init --gitignore` no longer marks the new `.gitignore` as executable.
 - `c2 rebase continue` no longer reports a conflict at an edit step, opens the

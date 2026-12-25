@@ -7,6 +7,11 @@ _C2_TEST_HELPERS_LOADED=1
 
 C2_TEST_SANDBOX=""
 
+# Git Bash on Windows: no permission bits, no * ? : in file names, and "ln -s"
+# makes a copy.
+C2_TEST_WINDOWS=false
+case "${OSTYPE:-}" in msys* | cygwin*) C2_TEST_WINDOWS=true ;; esac
+
 c2_test_setup() {
     C2_TEST_SANDBOX="$(mktemp -d)"
     export HOME="$C2_TEST_SANDBOX/home"

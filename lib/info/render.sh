@@ -72,12 +72,15 @@ c2_info_print_text() {
             if [[ "$_C2_INFO_DETACHED" == true ]]; then
                 c2_kv "Branch" "(detached HEAD)"
             else
-                c2_kv "Branch" "${_C2_INFO_BRANCH//[[:cntrl:]]/ }"
+                c2_display_escape "$_C2_INFO_BRANCH"
+                c2_kv "Branch" "$C2_DISPLAY_OUT"
             fi
             c2_kv "HEAD" "${_C2_INFO_HEAD_SHORT:-(unavailable)}"
             if [[ -n "$_C2_INFO_COMMIT_SUBJECT" || -n "$_C2_INFO_COMMIT_AUTHOR" || -n "$_C2_INFO_COMMIT_DATE" ]]; then
-                c2_kv "Latest commit" "${_C2_INFO_COMMIT_SUBJECT//[[:cntrl:]]/ }"
-                c2_kv "Author" "${_C2_INFO_COMMIT_AUTHOR//[[:cntrl:]]/ }"
+                c2_display_escape "$_C2_INFO_COMMIT_SUBJECT"
+                c2_kv "Latest commit" "$C2_DISPLAY_OUT"
+                c2_display_escape "$_C2_INFO_COMMIT_AUTHOR"
+                c2_kv "Author" "$C2_DISPLAY_OUT"
                 c2_kv "Commit date" "${_C2_INFO_COMMIT_DATE%%T*}"
             else
                 c2_kv "Latest commit" "(unavailable)"
@@ -89,7 +92,8 @@ c2_info_print_text() {
             fi
             ;;
         unborn)
-            c2_kv "Branch" "${_C2_INFO_BRANCH//[[:cntrl:]]/ }"
+            c2_display_escape "$_C2_INFO_BRANCH"
+            c2_kv "Branch" "$C2_DISPLAY_OUT"
             c2_kv "HEAD" "(no commit yet)"
             c2_kv "Latest commit" "(none)"
             if [[ "$verbose" == true ]]; then
@@ -109,7 +113,8 @@ c2_info_print_text() {
         printf '  %sNone configured%s\n' "$C_MUTED" "$C_RESET"
     else
         for ((i = 0; i < count; i++)); do
-            label="${_C2_INFO_REMOTE_NAME[i]//[[:cntrl:]]/ }"
+            c2_display_escape "${_C2_INFO_REMOTE_NAME[i]}"
+            label="$C2_DISPLAY_OUT"
             value="${_C2_INFO_REMOTE_FETCH[i]:-(no URL configured)}"
             if [[ -n "${_C2_INFO_REMOTE_PUSH[i]}" ]]; then
                 c2_kv "$label (fetch)" "$value"

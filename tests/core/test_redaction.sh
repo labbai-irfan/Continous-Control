@@ -74,7 +74,7 @@ logged="$(cat "$LOG")"
 ok "the command is logged" has "$logged" "CMD"
 ok "log: password hidden" lacks "$logged" "FAKEPW4"
 ok "log: query token hidden" lacks "$logged" "FAKEQUERY"
-ok "a new log file is 0600" has "$(ls -l "$LOG")" "-rw-------"
+[[ "$C2_TEST_WINDOWS" == true ]] || ok "a new log file is 0600" has "$(ls -l "$LOG")" "-rw-------"
 
 : >"$SB/old.log"
 chmod 644 "$SB/old.log"

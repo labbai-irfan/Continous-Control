@@ -47,6 +47,8 @@ fi
 
 # A repository on main where every file clashes with the branch "feature".
 # both.txt also has a clean change at the other end on each side.
+ODD="ü *.txt"
+if [[ "$C2_TEST_WINDOWS" == true ]]; then ODD="ü [a].txt"; fi # no * in a name
 commit() { G add -A; G commit -q -m "$1"; }
 ten() { printf '%s\n' "$1" 2 3 4 5 "$2" 7 8 9 "$3"; }
 setup() {
@@ -55,14 +57,14 @@ setup() {
     ten top middle end >"$REPO/both.txt"
     printf 'a\0b' >"$REPO/pic.bin"
     echo base >"$REPO/gone.txt"
-    mkdir "$REPO/a dir"; echo base >"$REPO/a dir/ü *.txt"
+    mkdir "$REPO/a dir"; echo base >"$REPO/a dir/$ODD"
     commit base
     G switch -q -c feature
     ten top THEIRS end-theirs >"$REPO/both.txt"
     [[ "$1" == one ]] || {
         printf 'a\0theirs' >"$REPO/pic.bin"
         echo theirs >"$REPO/gone.txt"
-        echo theirs >"$REPO/a dir/ü *.txt"
+        echo theirs >"$REPO/a dir/$ODD"
         echo theirs >"$REPO/new.txt"
     }
     commit theirs
@@ -71,7 +73,7 @@ setup() {
     [[ "$1" == one ]] || {
         printf 'a\0mine' >"$REPO/pic.bin"
         G rm -q gone.txt
-        echo mine >"$REPO/a dir/ü *.txt"
+        echo mine >"$REPO/a dir/$ODD"
         echo mine >"$REPO/new.txt"
     }
     commit mine
@@ -91,7 +93,7 @@ ok "list: all five files" is "$(unmerged)" 5
 ok "list: blocks" has "$OUT" "1 conflict block(s)"
 ok "list: deleted on one side" has "$OUT" "changed on one side, deleted on the other"
 ok "list: binary" has "$OUT" "the two versions cannot be mixed"
-ok "list: odd name as it is" has "$OUT" "a dir/ü *.txt"
+ok "list: odd name as it is" has "$OUT" "a dir/$ODD"
 ok "list: next step" has "$OUT" "c2 merge continue"
 RC=0; OUT="$(cd "$REPO/a dir" && "$ROOT/c2.sh" merge conflicts 2>&1 </dev/null)" || RC=$?
 ok "from a subfolder: blocks are counted" is "$(grep -c '1 conflict block' <<<"$OUT")" 3
@@ -114,7 +116,7 @@ if [[ "$HAVE_TTY" == true ]]; then
     ok "mine: my place, and their clean change" is "$(<"$REPO/both.txt")" "$MINE"
     ok "mine: binary" is "$(tr '\0' 0 <"$REPO/pic.bin")" a0mine
     ok "mine: I deleted it, so it is gone" is "$(ls "$REPO")" $'a dir\nboth.txt\nnew.txt\npic.bin'
-    ok "mine: odd name" is "$(<"$REPO/a dir/ü *.txt")" mine
+    ok "mine: odd name" is "$(<"$REPO/a dir/$ODD")" mine
     ok "nothing left over" is "$(G status --porcelain)" ""
 
     # ------------  theirs  -----------------------------------------------------

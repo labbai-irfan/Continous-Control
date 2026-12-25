@@ -210,9 +210,18 @@ c2_git_read_safe() {
     else
         st=("${PIPESTATUS[@]}")
     fi
-    if ((st[0] == 141 || st[1] == 141)); then return 0; fi
-    if ((st[0] != 0)); then return "${st[0]}"; fi
-    return "${st[1]}"
+    _c2_git_pipe_status "${st[@]}"
+}
+
+# The result of "git | filter", from both statuses. A reader that stops early is
+# no error. The filter then ends with SIGPIPE (141), or with a write error where
+# that signal is ignored, as on some CI machines. Git's own 141 only says that
+# the filter stopped first.
+_c2_git_pipe_status() {
+    if (($1 != 0 && $1 != 141)); then return "$1"; fi
+    if (($2 == 0 || $2 == 141)); then return 0; fi
+    if [[ -p /dev/stdout ]]; then return 0; fi
+    return "$2"
 }
 
 # The pager Git would use for this command ("" for none).
@@ -233,7 +242,8 @@ _c2_git_show_safe() {
     if [[ -z "$2" ]]; then
         c2_sanitize_stream "$1"
     else
-        c2_sanitize_stream "$1" | LESS="${LESS-FRX}" LV="${LV--c}" sh -c "$2"
+        # Only the pager's status counts: leaving it early makes the filter fail.
+        c2_sanitize_stream "$1" | LESS="${LESS-FRX}" LV="${LV--c}" sh -c "$2" || return "${PIPESTATUS[1]}"
     fi
 }
 

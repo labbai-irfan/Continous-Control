@@ -119,8 +119,13 @@ test_setup_gitignore_failure() {
 }
 
 test_setup_pip3() {
+    if [[ "$C2_TEST_WINDOWS" == true ]]; then
+        echo "SKIP: pip3 without pip (needs links to programs)"
+        return 0
+    fi
     local d="$C2_TEST_SANDBOX/pip" bin="$C2_TEST_SANDBOX/pipbin" t="" rc=0
     mkdir -p "$d" "$bin"
+    d="$(cd "$d" && pwd -P)" # the macOS temp folder is reached through a link
     echo "x" >"$d/requirements.txt"
     # A PATH that has pip3 but no pip.
     for t in bash git sed awk grep mktemp rm cat date uname tput dirname basename readlink stty sleep mkdir tr head sort cut id ps env; do

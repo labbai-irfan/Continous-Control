@@ -61,14 +61,15 @@ _c2_completion_refs() {
     git for-each-ref --format='%(refname:strip=2)' "$1" 2>/dev/null | _c2_completion_safe
 }
 
-# Options in an action's help text: the lines that start with a dash.
+# Options in an action's help text: the lines that start with a dash. LC_ALL=C
+# keeps the order the same in every language.
 _c2_completion_options() {
     local fn=""
     fn="$(c2_module_function "$1" "$2")_help"
     c2_load_module "$1" "$2"
     declare -F "$fn" >/dev/null 2>&1 || return 0
     "$fn" | sed -nE 's/^ +(-.*)$/\1/p' | sed -E 's/ {2,}.*//' |
-        grep -oE '(^|[ ,])--?[A-Za-z][A-Za-z-]*' | tr -d ' ,' | sort -u || true
+        grep -oE '(^|[ ,])--?[A-Za-z][A-Za-z-]*' | tr -d ' ,' | LC_ALL=C sort -u || true
 }
 
 _c2_completion_values() {
@@ -108,14 +109,14 @@ c2_completion_words() {
         if [[ "$cur" == -* ]]; then
             printf '%s\n' --help --version --verbose --quiet --dry-run --yes --interactive --direct --no-color
         else
-            printf '%s\n' "${!C2_SHORTCUT[@]}" "${!C2_GROUP_TITLE[@]}" "${!C2_GROUP_ALIAS[@]}" menu help version completion | sort -u
+            printf '%s\n' "${!C2_SHORTCUT[@]}" "${!C2_GROUP_TITLE[@]}" "${!C2_GROUP_ALIAS[@]}" menu help version completion | LC_ALL=C sort -u
         fi
         return 0
     fi
 
     first="${words[0]}"
     case "$first" in
-        help) ((${#words[@]} > 1)) || printf '%s\n' "${!C2_GROUP_TITLE[@]}" | sort; return 0 ;;
+        help) ((${#words[@]} > 1)) || printf '%s\n' "${!C2_GROUP_TITLE[@]}" | LC_ALL=C sort; return 0 ;;
         completion) ((${#words[@]} > 1)) || printf '%s\n' bash zsh; return 0 ;;
     esac
     if [[ -n "${C2_SHORTCUT[$first]:-}" ]]; then
