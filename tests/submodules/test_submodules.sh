@@ -110,7 +110,8 @@ ok "sync exits 0" is "$RC" 0
 (cd "$WORK" && printf 'more\n' > g.txt && git add g.txt && git -c user.name=T -c user.email=t@x commit -q -m "second sub commit" && git push -q "$SUB" HEAD:main)
 
 run submodule update --remote
-ok "update --remote without --yes: cancelled (7)" is "$RC" 7
+ok "update --remote without --yes (no TTY): refused (exit 2)" is "$RC" 2
+ok "update --remote refusal downloaded nothing" bash -c '[[ ! -e "'"$REPO"'/vendor/sub/g.txt" ]]'
 
 run --yes submodule update --remote
 ok "update --remote with --yes exits 0" is "$RC" 0

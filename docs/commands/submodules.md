@@ -57,6 +57,6 @@ a repo, or no `.gitmodules`).
 `tests/submodules/test_submodules.sh`: a fresh clone shows "not initialized"
 and an empty folder; init (plain / specific path / unknown path→5); update
 no-`--yes`-no-TTY→2, dry-run downloads nothing, `--yes` checks out the content
-and status then shows "in sync"; sync; `update --remote` decline→7, `--yes`
+and status then shows "in sync"; sync; `update --remote` no-TTY→2, `--yes`
 pulls the newer commit and mentions committing the pointer; a repo with no
 `.gitmodules` — status says so (exit 0), init/sync/update all exit 8.

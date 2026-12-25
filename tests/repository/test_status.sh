@@ -854,20 +854,32 @@ test_e2e_bare_repo() {
     expect "bare repo: nothing created inside" eq "$(test -e "$d/.c2" && echo y || echo n)" n
 }
 
+# untracked_has DIR NAME: Git lists exactly NAME. Compared in Bash because grep
+# would split a name containing a newline into two patterns.
+untracked_has() {
+    local f=""
+    while IFS= read -r -d '' f; do
+        if [[ "$f" == "$2" ]]; then return 0; fi
+    done < <(git -C "$1" ls-files -o -z)
+    return 1
+}
+
 test_e2e_unusual_names() {
-    local d name label created=() want
+    local d name label created=() want total
     d="$(new_repo odd)"
     for name in "space name.txt" "ünï.txt" "-dash.txt" 'back\slash.txt' 'quo"te.txt' $'tab\there.txt' $'new\nline.txt'; do
         # The name must reach Git unchanged: Git Bash on Windows silently maps
         # characters such as " and tab to look-alikes, which would make the
         # exact-path assertion below test the filesystem, not C2.
         if printf 'x\n' >"$d/$name" 2>/dev/null && [[ -e "$d/$name" ]] &&
-            git -C "$d" ls-files -o -z | grep -zqFx -e "$name"; then
+            untracked_has "$d" "$name"; then
             created+=("$name")
         else
             skip "this filesystem cannot create the name: ${name//[$'\t\n']/?}"
         fi
     done
+    # Count what Git lists: a name the filesystem altered is still a file here.
+    total="$(git -C "$d" ls-files -o -z | tr -cd '\0' | wc -c | tr -d ' ')"
     st "$d" --json
     expect "odd names: JSON valid and stderr empty" eq "$(json_valid "$OUT" && echo y)/$ERR" "y/"
     for name in "${created[@]}"; do
@@ -880,10 +892,10 @@ test_e2e_unusual_names() {
         expect "odd names: JSON path exact for '$label'" contains "$OUT" "\"path\": \"$want\""
     done
     st "$d" -s
-    expect "odd names: short output is one line per file (control characters escaped)" eq "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" "${#created[@]}"
+    expect "odd names: short output is one line per file (control characters escaped)" eq "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" "$total"
     st "$d"
     expect "odd names: default output has no raw tab or newline inside a name" eq "$(contains "$OUT" $'tab\there' && echo y || echo n)" n
-    expect "odd names: untracked count matches" eq "$(kv "$OUT" Untracked)" "${#created[@]} paths"
+    expect "odd names: untracked count matches" eq "$(kv "$OUT" Untracked)" "$total paths"
 }
 
 test_e2e_file_cap() {
