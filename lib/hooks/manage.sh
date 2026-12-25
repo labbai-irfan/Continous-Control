@@ -100,7 +100,8 @@ c2_hooks_manage() {
             c2_confirm_destructive "Remove the '$name' hook (a backup is kept)." \
                 "$(c2_format_cmd rm "$target")"
             if c2_is_dry_run; then c2_info "[dry-run] Would remove $target"; return 0; fi
-            local bak="$target.removed.$(date +%s)"
+            local bak=""
+            bak="$target.removed.$(date +%s)"
             mv "$target" "$bak"
             c2_success "Removed '$name'.  Backup kept at $(basename "$bak")."
             ;;

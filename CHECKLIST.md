@@ -6,8 +6,8 @@ Legend: `[x]` done & tested · `[~]` done with a known limitation · `[ ]` not b
 
 Last full run (2026-12-25, Linux, Bash 5.3, Git 2.56): **every suite passes**. One
 file, `tests/github/test_github.sh`, and the placeholder `tests/sync/test_sync.sh`
-are empty and skipped. Not run since the latest changes: macOS, Windows, ShellCheck,
-and the interactive menus. Refresh with `bash tests/run-tests.sh`.
+are empty and skipped. ShellCheck is clean at warning level. Not run yet:
+macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh`.
 
 ---
 
@@ -21,7 +21,7 @@ and the interactive menus. Refresh with `bash tests/run-tests.sh`.
 - [x] Settings store `lib/core/settings.sh` — whitelisted keys, parsed-not-sourced, precedence (defaults → `config/defaults.conf` → user file → `$C2_CONFIG` → `C2_<KEY>` env → CLI flags), boolean/enum validation
 - [x] Shared repo probes `c2_repo_identity`, `c2_is_git_repo`, `c2_repo_root`, `c2_git_dir`, `c2_has_commits`
 - [x] Changed-file engine `lib/changes/files.sh` (one `git status` parse; `c2_changes_count_staged`)
-- [x] CI `.github/workflows/tests.yml` (runs the suite on push/PR, Linux)
+- [x] CI `.github/workflows/tests.yml` (on push/PR: ShellCheck, and the suite on Linux; macOS and Windows run too but do not block yet)
 
 ## 2. Shipped commands (43) — all routed, allow-listed, handler present
 

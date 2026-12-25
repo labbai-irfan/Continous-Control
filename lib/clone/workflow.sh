@@ -20,6 +20,7 @@ c2_load_module config store
 
 _c2_clone_expand_path() {
     local p="${1:-}"
+    # shellcheck disable=SC2088 # comparing with a literal ~ the user typed
     if [[ "$p" == "~/"* ]]; then
         p="${HOME:-}${p:1}"
     elif [[ "$p" == "~" ]]; then

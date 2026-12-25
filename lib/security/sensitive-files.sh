@@ -20,13 +20,12 @@ _c2_security_is_sensitive_name() {
     local base="${1##*/}"
     case "$base" in
         *.pub | *.example | *.sample | *.template) return 1 ;;
-        .env.example | .env.sample | .env.template) return 1 ;;
     esac
     case "$base" in
         .env | .env.*) return 0 ;;
         id_rsa | id_dsa | id_ecdsa | id_ed25519) return 0 ;;
         *.pem | *.key | *.p12 | *.pfx | *.keystore | *.jks | *.ppk) return 0 ;;
-        *credential*.json | *credentials*.json) return 0 ;;
+        *credential*.json) return 0 ;;
         *service-account*.json | *serviceaccount*.json) return 0 ;;
         *secrets*.yml | *secrets*.yaml | *secrets*.json) return 0 ;;
         .npmrc | .pypirc | .netrc) return 0 ;;

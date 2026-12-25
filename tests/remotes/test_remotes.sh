@@ -41,7 +41,7 @@ run() {
 is() { [[ "$1" == "$2" ]]; }
 has() { [[ "$1" == *"$2"* ]]; }
 url_of() { git -C "$REPO" remote get-url "$1" 2>/dev/null || true; }
-has_remote() { git -C "$REPO" remote | grep -qx "$1"; }
+has_remote() { grep -qx "$1" < <(git -C "$REPO" remote); }
 
 # --- empty list ---------------------------------------------------------------
 run remote list

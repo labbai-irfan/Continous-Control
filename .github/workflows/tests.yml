@@ -4,10 +4,53 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  bash-tests:
+  shellcheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: ShellCheck
+        # Pinned, so a new ShellCheck release cannot fail an unrelated change.
+        run: |
+          { git ls-files -z '*.sh' bin/c2 templates/hooks; } |
+            xargs -0 pipx run --spec shellcheck-py==0.12.0.1 shellcheck --severity=warning
+
+  tests:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    # macOS and Windows are new here: their failures are shown but do not fail
+    # the run. Once a system passes, set its "required" to true.
+    continue-on-error: ${{ !matrix.required }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest # /bin/sh is dash, so the hooks are tested with it
+            required: true
+          - os: macos-latest
+            required: false
+          - os: windows-latest
+            required: false
+    defaults:
+      run:
+        shell: bash # Git Bash on Windows
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bash 5
+        if: runner.os == 'macOS' # the system Bash is 3.2; C2 needs 4.2
+        run: brew install bash
+      - name: Show versions
+        run: |
+          bash --version | head -n 1
+          git --version
       - name: Run test suite
         run: bash tests/run-tests.sh

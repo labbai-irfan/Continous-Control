@@ -14,7 +14,7 @@
 
 **Other open work:**
 
-- CI: add ShellCheck, macOS and Windows
+- CI on macOS and Windows has never run yet; once a system passes, make it required in [`tests.yml`](.github/workflows/tests.yml)
 - `LICENSE` still has its `<year> <copyright holders>` placeholder; there is no `CHANGELOG.md`
 
 **Design reference, not synced to code:** [`BLUEPRINT.md`](BLUEPRINT.md), [`docs/clone-full-reference.md`](docs/clone-full-reference.md). Check `lib/` before copying from them.
@@ -284,7 +284,7 @@ Build them in this order:
 Run this checklist at the end:
 
 - [x] `for f in $(find . -name '*.sh') bin/c2; do bash -n "$f"; done` shows no errors.
-- [ ] `shellcheck` is clean on all scripts, if you installed it.
+- [x] `shellcheck --severity=warning` is clean on all scripts (CI enforces it).
 - [x] `bash tests/run-tests.sh` passes every test.
 - [ ] `--help`, `--version` and the interactive menu (enter a group, run an action, go back, exit) all work.
 - [x] It works when called from another directory, through `bin/`, and through a symlink.
@@ -321,4 +321,4 @@ Run this checklist at the end:
 | 8 | GitHub | Not started (only the `gh` wrapper in `lib/core/github.sh`) |
 | 9 | Workflows | Done except GitHub releases |
 | 10 | Documentation | Done except `LICENSE` and a changelog |
-| 11 | Final validation | Open: ShellCheck, macOS, Windows, interactive menus |
+| 11 | Final validation | Open: macOS, Windows, interactive menus |

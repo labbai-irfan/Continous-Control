@@ -43,7 +43,7 @@ assert_ok "staging modules load" $?
 
 # Run c2 inside the repo with no terminal; output is stdout + stderr.
 run_c2() { (cd "$repo" && "$ROOT/c2.sh" "$@" </dev/null 2>&1); }
-is_staged() { git -C "$repo" diff --cached --name-only | grep -qx "$1"; }
+is_staged() { grep -qx "$1" < <(git -C "$repo" diff --cached --name-only); }
 
 printf 'a\n' >"$repo/a.txt"
 printf 'b\n' >"$repo/b.txt"

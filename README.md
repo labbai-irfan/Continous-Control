@@ -52,7 +52,10 @@ Router group folders (`repository`, `staging`, `workflows`, ...) hold commands o
 
 ```bash
 bash tests/run-tests.sh
+shellcheck --severity=warning c2.sh   # or any other script; CI checks them all
 ```
+
+CI runs ShellCheck and the suite on Linux for every push and pull request. macOS and Windows also run, but do not block yet.
 
 ## Docs
 

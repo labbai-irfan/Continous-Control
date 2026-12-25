@@ -50,6 +50,7 @@ _c2_detector_has_glob() {
     local pattern="${1:-}" root=""
     root="$(_c2_detector_root)"
     shopt -s nullglob
+    # shellcheck disable=SC2206 # the pattern must expand here
     local -a matches=("$root"/$pattern)
     shopt -u nullglob
     ((${#matches[@]} > 0))
@@ -65,7 +66,8 @@ _c2_detector_has_any_file() {
 
 _c2_detector_read_file() {
     local rel="${1:-}"
-    local path="$(_c2_detector_path "$rel")"
+    local path=""
+    path="$(_c2_detector_path "$rel")"
     [[ -f "$path" ]] || return 1
     cat -- "$path"
 }
@@ -109,7 +111,8 @@ _c2_detector_json_dep() {
 
 _c2_detector_grep_file() {
     local file="${1:-}" pattern="${2:-}"
-    local path="$(_c2_detector_path "$file")"
+    local path=""
+    path="$(_c2_detector_path "$file")"
     [[ -f "$path" ]] || return 1
     grep -qE "$pattern" "$path" 2>/dev/null
 }

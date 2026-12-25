@@ -68,7 +68,7 @@ test_react_ts_vite_pnpm() {
     rt="$(_c2_detect_in "$dir" runtime)"
     assert_contains "$fw" "React" "react framework"
     assert_contains "$rt" "Node.js" "node runtime"
-    assert_ok "pnpm lock" $([[ "$pm" == pnpm ]] && echo 0 || echo 1)
+    assert_ok "pnpm lock" "$([[ "$pm" == pnpm ]] && echo 0 || echo 1)"
     rm -rf "$dir"
 }
 
@@ -166,7 +166,7 @@ test_fullstack_example() {
     db="$(_c2_detect_in "$dir" database)"
     assert_contains "$rt" "Node.js" "example runtime"
     assert_contains "$fw" "React" "example react"
-    assert_ok "example pnpm" $([[ "$pm" == pnpm ]] && echo 0 || echo 1)
+    assert_ok "example pnpm" "$([[ "$pm" == pnpm ]] && echo 0 || echo 1)"
     assert_contains "$cicd" "GitHub Actions" "example cicd"
     assert_contains "$db" "PostgreSQL" "example db"
     rm -rf "$dir"

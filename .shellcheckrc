@@ -1,0 +1,7 @@
+# ShellCheck settings, used by CI and editors.
+# These three checks need to see the whole program, but ShellCheck reads one file
+# at a time, so they misfire on code shared between files:
+#   SC2034  variable appears unused            (it is used by another file)
+#   SC2120  function never receives arguments  (its callers are in other files)
+#   SC2178  array assigned a string            (same name, separate functions)
+disable=SC2034,SC2120,SC2178
