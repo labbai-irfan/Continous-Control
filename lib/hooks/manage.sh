@@ -78,7 +78,9 @@ c2_hooks_manage() {
             if [[ -f "$active" ]]; then c2_info "'$name' is already enabled."; return 0; fi
             [[ -f "$disabled" ]] || c2_die "$E_VALIDATION" "No disabled hook named '$name'." "" "See:  c2 hooks status"
             if c2_is_dry_run; then c2_info "[dry-run] Would enable $name"; return 0; fi
-            mv "$disabled" "$active"; chmod +x "$active" 2>/dev/null || true
+            mv "$disabled" "$active" || c2_die "$E_GENERAL" "Could not enable '$name'."
+            chmod +x "$active" || c2_die "$E_GENERAL" "Could not make '$name' executable, so Git will not run it." \
+                "File: $active"
             c2_success "Enabled '$name'."
             ;;
         disable)
@@ -87,7 +89,7 @@ c2_hooks_manage() {
                 c2_die "$E_VALIDATION" "Hook not installed: $name" "" "See:  c2 hooks status"
             fi
             if c2_is_dry_run; then c2_info "[dry-run] Would disable $name"; return 0; fi
-            mv "$active" "$disabled"
+            mv "$active" "$disabled" || c2_die "$E_GENERAL" "Could not disable '$name'; it is still enabled."
             c2_success "Disabled '$name' (kept as $name.disabled)."
             ;;
         remove)
@@ -102,7 +104,7 @@ c2_hooks_manage() {
             if c2_is_dry_run; then c2_info "[dry-run] Would remove $target"; return 0; fi
             local bak=""
             bak="$target.removed.$(date +%s)"
-            mv "$target" "$bak"
+            mv "$target" "$bak" || c2_die "$E_GENERAL" "Could not remove '$name'; it is still in place."
             c2_success "Removed '$name'.  Backup kept at $(basename "$bak")."
             ;;
     esac

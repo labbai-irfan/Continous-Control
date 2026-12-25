@@ -52,6 +52,10 @@ c2_init_init() {
     fi
     while [[ $# -gt 0 ]]; do
         case "$1" in
+            -h | --help)
+                c2_init_init_help
+                return 0
+                ;;
             --path)
                 start="${2:-}"
                 c2_require_option_value --path "$start" "c2 init --help"

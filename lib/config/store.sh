@@ -129,6 +129,7 @@ _c2_config_store_list_value_ok() {
 _c2_config_store_validate_path() {
     local file="${1:-}" quiet="${2:-false}"
     local line="" key="" canon="" val="" ver="" conf="" init_val=""
+    local C2_DISPLAY_OUT=""
     declare -A _seen=()
     [[ -n "$file" && -e "$file" ]] || return 1
     if [[ ! -f "$file" ]]; then
@@ -186,7 +187,7 @@ _c2_config_store_validate_path() {
             return 1
             ;;
         *)
-            [[ "$quiet" == true ]] || c2_error "Unsupported configuration version: ${ver}"
+            [[ "$quiet" == true ]] || { c2_display_escape "$ver"; c2_error "Unsupported configuration version: ${C2_DISPLAY_OUT}"; }
             return 2
             ;;
     esac
@@ -196,7 +197,7 @@ _c2_config_store_validate_path() {
             return 1
         fi
     elif [[ -n "$conf" ]]; then
-        [[ "$quiet" == true ]] || c2_error "Invalid confidence value: $conf"
+        [[ "$quiet" == true ]] || { c2_display_escape "$conf"; c2_error "Invalid confidence value: $C2_DISPLAY_OUT"; }
         return 1
     fi
     if [[ "$init_val" != "true" && "$init_val" != "1" ]]; then
@@ -330,36 +331,47 @@ c2_config_store_write_profile() {
         return 1
     fi
     tmp="$(mktemp "$c2dir/config.XXXXXX")" || return 1
+    # Start from a copy of the old file so the new one keeps its mode (BSD chmod
+    # has no --reference). The contents are overwritten below.
+    if [[ -f "$dest" ]]; then
+        if ! cp -P -p -- "$dest" "$tmp" || [[ -L "$tmp" ]] || ! chmod u+w "$tmp"; then
+            rm -f -- "$tmp"
+            return 1
+        fi
+    else
+        chmod 0644 "$tmp" 2>/dev/null || true
+    fi
     ts="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)"
+    local failed=false
     {
-        printf '%s\n' "# C2 project configuration (KEY=VALUE — parse only; do not source)"
-        printf 'version=%s\n' "$C2_CONFIG_FILE_VERSION"
-        printf 'initialized=true\n'
-        printf 'timestamp=%s\n' "$ts"
-        printf 'type_id=%s\n' "$(_c2_config_store_escape_value "$(c2_project_profile_get type_id)")"
-        printf 'confidence=%s\n' "$(c2_project_profile_get confidence)"
+        printf '%s\n' "# C2 project configuration (KEY=VALUE — parse only; do not source)" || failed=true
+        printf 'version=%s\n' "$C2_CONFIG_FILE_VERSION" || failed=true
+        printf 'initialized=true\n' || failed=true
+        printf 'timestamp=%s\n' "$ts" || failed=true
+        printf 'type_id=%s\n' "$(_c2_config_store_escape_value "$(c2_project_profile_get type_id)")" || failed=true
+        printf 'confidence=%s\n' "$(c2_project_profile_get confidence)" || failed=true
         while IFS= read -r fk; do
             [[ "$fk" == version || "$fk" == initialized || "$fk" == timestamp \
                 || "$fk" == type_id || "$fk" == confidence ]] && continue
             pk="$(_c2_config_store_file_to_profile_key "$fk")"
             val="$(c2_project_profile_get "$pk")"
             if [[ -n "$val" ]]; then
-                printf '%s=%s\n' "$fk" "$(_c2_config_store_escape_value "$val")"
+                printf '%s=%s\n' "$fk" "$(_c2_config_store_escape_value "$val")" || failed=true
             fi
         done < <(_c2_config_store_file_keys)
-    } >"$tmp" || {
+    } >"$tmp" || failed=true
+    if [[ "$failed" == true ]]; then
+        c2_error "Could not write the new configuration"
         rm -f -- "$tmp"
         return 1
-    }
+    fi
     if ! _c2_config_store_validate_path "$tmp" true; then
         c2_error "Configuration failed validation before save"
         rm -f -- "$tmp"
         return 1
     fi
-    if [[ -f "$dest" ]]; then
-        chmod --reference="$dest" "$tmp" 2>/dev/null || chmod 0644 "$tmp" 2>/dev/null || true
-    else
-        chmod 0644 "$tmp" 2>/dev/null || true
+    if [[ -f "$dest" && ! -w "$dest" ]]; then
+        chmod u-w "$tmp" 2>/dev/null || true
     fi
     local backup=""
     if [[ -f "$dest" ]]; then
@@ -378,8 +390,8 @@ c2_config_store_write_profile() {
         c2_error "Failed to replace .c2/config"
         return 1
     fi
-    if ! c2_config_store_verify_written "$root"; then
-        rc=$?
+    c2_config_store_verify_written "$root" || rc=$?
+    if ((rc != 0)); then
         if [[ -n "$backup" && -f "$backup" ]]; then
             mv -- "$backup" "$dest" 2>/dev/null || cp -p -- "$backup" "$dest" 2>/dev/null || true
         elif [[ -z "$backup" ]]; then
@@ -430,7 +442,12 @@ c2_config_store_print() {
         return "$E_VALIDATION"
     fi
     c2_section "Configuration"
-    cat -- "$file"
+    # The file is often committed, so treat it as untrusted on the terminal.
+    local line=""
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        c2_display_escape "${line%$'\r'}"
+        printf '%s\n' "$C2_DISPLAY_OUT"
+    done <"$file" || return "$E_GENERAL"
     return 0
 }
 

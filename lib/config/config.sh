@@ -127,6 +127,13 @@ c2_config_config() {
     case "$action" in
         show)
             c2_config_store_hydrate_profile "$root"
+            # Display only: keep escape sequences in the file off the terminal.
+            local field=""
+            for field in runtime language framework package_manager database docker cicd \
+                infrastructure build_tool cloud structure platform environment_file confidence; do
+                c2_display_escape "$(c2_project_profile_get "$field")"
+                c2_project_profile_set "$field" "$C2_DISPLAY_OUT"
+            done
             c2_project_profile_panel "$root"
             c2_config_store_print "$root"
             return 0
@@ -136,8 +143,8 @@ c2_config_config() {
             if ! c2_config_has "$key" "$root"; then
                 c2_die "$E_VALIDATION" "Configuration key is not set: $key"
             fi
-            c2_config_get "$key" "$root"
-            printf '\n'
+            c2_display_escape "$(c2_config_get "$key" "$root")"
+            printf '%s\n' "$C2_DISPLAY_OUT"
             return 0
             ;;
         set)
@@ -146,6 +153,11 @@ c2_config_config() {
             local profile_key=""
             profile_key="$(c2_config_store_editable_profile_key "$key")" || \
                 c2_die "$E_USAGE" "Unknown configuration key: $key" "Run: c2 config --help"
+            if c2_is_dry_run; then
+                c2_display_escape "$value"
+                c2_info "[dry-run] Would set $key = $C2_DISPLAY_OUT in .c2/config"
+                return 0
+            fi
             c2_config_store_hydrate_profile "$root"
             c2_project_profile_set "$profile_key" "$value"
             if ! c2_config_store_write_profile "$root"; then

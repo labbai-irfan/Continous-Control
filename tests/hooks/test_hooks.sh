@@ -125,5 +125,59 @@ OUT="$(cd "$REPO" && C2_HOOKS_ENABLED=false "$ROOT/c2.sh" hooks install pre-comm
 ok "install refused when HOOKS_ENABLED=false (exit 2)" is "$RC" 2
 ok "refusal mentions the setting" has "$OUT" "HOOKS_ENABLED"
 
+# =====================  a failed write is not success  =======================
+# Stand-ins for cp/mkdir/chmod/mv, exported into c2.sh, so this also works as
+# root and on filesystems that ignore permissions.
+REPO="$SB/failing"
+c2_test_make_repo "$REPO"
+HD="$REPO/.git/hooks"
+
+cp() { return 1; }; export -f cp
+run --yes hooks install pre-push
+unset -f cp
+ok "install with a failing cp exits 1" is "$RC" 1
+ok "install with a failing cp claims nothing" bash -c '! grep -Eq "installed\.|Done" <<<"$1"' _ "$OUT$ERR"
+
+printf '#!/bin/sh\necho mine\n' > "$HD/pre-push"
+cp() { [[ "${*: -1}" == *.bak.* ]] && return 1; command cp "$@"; }; export -f cp
+run --yes hooks install pre-push
+unset -f cp
+ok "failed backup exits 1" is "$RC" 1
+ok "failed backup leaves the user's hook alone" grep -q "echo mine" "$HD/pre-push"
+
+rm -f "$HD/pre-push"
+chmod() { return 1; }; export -f chmod
+run --yes hooks install pre-push
+unset -f chmod
+ok "install with a failing chmod exits 1" is "$RC" 1
+ok "install with a failing chmod is not counted" bash -c '! grep -q "Done" <<<"$1"' _ "$OUT$ERR"
+
+rm -rf "$HD"
+run --dry-run hooks install pre-push
+ok "dry-run install does not create the hooks folder" bash -c '[[ ! -e "$1" ]]' _ "$HD"
+mkdir() { [[ "${*: -1}" == *hooks ]] && return 1; command mkdir "$@"; }; export -f mkdir
+run hooks install pre-push
+unset -f mkdir
+ok "install with a failing mkdir exits 1" is "$RC" 1
+
+run hooks install pre-push
+mv() { return 1; }; export -f mv
+run hooks manage disable pre-push
+ok "failed disable exits 1" is "$RC" 1
+ok "failed disable claims nothing" bash -c '! grep -q "Disabled" <<<"$1"' _ "$OUT$ERR"
+run --yes hooks manage remove pre-push
+ok "failed remove exits 1" is "$RC" 1
+ok "failed remove claims nothing" bash -c '! grep -q "Removed" <<<"$1"' _ "$OUT$ERR"
+unset -f mv
+run hooks manage disable pre-push
+mv() { return 1; }; export -f mv
+run hooks manage enable pre-push
+unset -f mv
+ok "failed enable exits 1" is "$RC" 1
+chmod() { return 1; }; export -f chmod
+run hooks manage enable pre-push
+unset -f chmod
+ok "enable without the executable bit exits 1" is "$RC" 1
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

@@ -17,6 +17,7 @@ c2_load_module init workflow
 
 C2_INIT_BOOTSTRAP_DEPTH=0
 C2_INIT_BOOTSTRAP_RAN=false
+_C2_INIT_DRY_RUN_NOTED=false
 
 # Commands that need project metadata. Everything else (init, config,
 # git-config, clone, git-init, status, info, Git-only commands) never
@@ -59,6 +60,16 @@ c2_init_ensure_project() {
         c2_config_state_error "$state"
         c2_info "C2 will not replace it automatically. Fix the file, or re-run: c2 init"
         return "$E_VALIDATION"
+    fi
+
+    # A dry run writes nothing. Say what would happen (once: c2 save asks twice)
+    # and let the command show its own preview.
+    if c2_is_dry_run; then
+        if [[ "$_C2_INIT_DRY_RUN_NOTED" != true ]]; then
+            c2_info "[dry-run] This project is not set up for C2; would set it up first (write .c2/config)."
+            _C2_INIT_DRY_RUN_NOTED=true
+        fi
+        return 0
     fi
 
     ((C2_INIT_BOOTSTRAP_DEPTH++)) || true

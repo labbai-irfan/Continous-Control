@@ -45,6 +45,7 @@ c2_config_require_writable_c2_dir() {
         return "$E_VALIDATION"
     fi
     if [[ ! -d "$c2dir" ]]; then
+        c2_is_dry_run && return 0
         mkdir -p "$c2dir" 2>/dev/null || {
             c2_error "Cannot create .c2 directory (permission denied)."
             return "$E_VALIDATION"

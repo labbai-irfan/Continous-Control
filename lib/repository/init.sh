@@ -119,10 +119,12 @@ c2_repository_init() {
                 ;;
             --branch)
                 branch="${2:-}"
+                c2_require_option_value --branch "$branch" "c2 repository init --help"
                 shift 2
                 ;;
             --gitignore)
                 tpl="${2:-}"
+                c2_require_option_value --gitignore "$tpl" "c2 repository init --help"
                 shift 2
                 ;;
             --)
@@ -183,11 +185,16 @@ c2_repository_init() {
         if c2_is_dry_run; then
             c2_info "[dry-run] copy $tpl_path -> $gi_dest"
         else
-            cp -- "$tpl_path" "$gi_dest"
+            cp -- "$tpl_path" "$gi_dest" || c2_die "$E_GENERAL" "Could not write $gi_dest" \
+                "The repository was created, but without the .gitignore template."
             c2_success "Added .gitignore ($tpl template)"
         fi
     fi
 
+    if c2_is_dry_run; then
+        c2_info "Dry run: no repository was created."
+        return 0
+    fi
     c2_success "Repository initialized at $dir (branch: $branch)"
     return 0
 }

@@ -150,6 +150,37 @@ c2_init_workflow_bootstrap() {
     return 0
 }
 
+# c2 --dry-run init: detect and report, write nothing, ask nothing further.
+_c2_init_workflow_preview() {
+    local root="${1:-}" automation="${2:-false}" redetect="${3:-false}" verbose="${4:-false}" \
+        replace_invalid="${5:-false}" setup_mode="${6:-skip}"
+    local stored=false
+    if [[ "$replace_invalid" != true ]] && c2_config_store_is_initialized "$root"; then
+        stored=true
+    fi
+    if [[ "$stored" == true && "$automation" == true && "$redetect" != true ]]; then
+        c2_info "[dry-run] Would keep the existing .c2/config."
+    else
+        _c2_init_workflow_detect "$root" "$automation" "$verbose" || return $?
+        c2_project_profile_panel "$root"
+        if [[ "$stored" == true && "$automation" != true ]]; then
+            if c2_init_diff_has_changes "$root"; then
+                c2_init_diff_print "$root"
+                c2_info "[dry-run] Would offer to apply these changes to .c2/config."
+            else
+                c2_info "[dry-run] No configuration changes detected."
+            fi
+        else
+            c2_info "[dry-run] Would write .c2/config in $root"
+        fi
+    fi
+    if [[ "$setup_mode" == auto ]]; then
+        c2_info "[dry-run] Would run the env and .gitignore setup."
+    fi
+    c2_info "Dry run: nothing was changed."
+    return 0
+}
+
 # Non-interactive c2 init: load or write, optional basic setup, health, finish.
 _c2_init_workflow_automation() {
     local root="${1:-}" setup_mode="${2:-skip}" redetect="${3:-false}" verbose="${4:-false}" \
@@ -301,6 +332,11 @@ c2_init_workflow_run() {
         2) replace_invalid=true ;;
         3) return "$E_CANCELLED" ;;
     esac
+
+    if c2_is_dry_run; then
+        _c2_init_workflow_preview "$root" "$automation" "$redetect" "$verbose" "$replace_invalid" "$setup_mode"
+        return $?
+    fi
 
     if c2_is_true "$automation"; then
         _c2_init_workflow_automation "$root" "$setup_mode" "$redetect" "$verbose" "$replace_invalid"

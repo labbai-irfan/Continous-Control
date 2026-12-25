@@ -43,7 +43,7 @@ _c2_prefs_file() {
 # Upsert KEY=VALUE into the user settings file, preserving every other line.
 # Honours --dry-run. Written atomically (temp file, then mv).
 _c2_prefs_write_key() {
-    local key="$1" value="$2" file dir tmp line replaced=false
+    local key="$1" value="$2" file dir tmp line replaced=false failed=false
     file="$(_c2_prefs_file)"
     dir="${file%/*}"
 
@@ -53,21 +53,29 @@ _c2_prefs_write_key() {
     fi
 
     mkdir -p "$dir" || c2_die "$E_GENERAL" "Cannot create settings directory: $dir"
-    c2_mktemp tmp # sets $tmp and registers it for cleanup; exits on failure
+    if [[ -e "$file" ]] && [[ ! -f "$file" || ! -r "$file" ]]; then
+        c2_die "$E_GENERAL" "Cannot read settings file: $file" "It was not changed."
+    fi
+    # Next to the real file, so the final mv is a rename, never a partial copy.
+    tmp="$(mktemp "$dir/config.XXXXXX")" ||
+        c2_die "$E_GENERAL" "Failed to write settings file: $file"
+    _C2_TEMP_PATHS+=("$tmp")
 
     if [[ -f "$file" ]]; then
         while IFS= read -r line || [[ -n "$line" ]]; do
             if [[ "$line" =~ ^[[:space:]]*"$key"[[:space:]]*= ]]; then
-                printf '%s=%s\n' "$key" "$value" >>"$tmp"
+                printf '%s=%s\n' "$key" "$value" >>"$tmp" || failed=true
                 replaced=true
             else
-                printf '%s\n' "$line" >>"$tmp"
+                printf '%s\n' "$line" >>"$tmp" || failed=true
             fi
-        done <"$file"
+        done <"$file" || failed=true
     fi
     if [[ "$replaced" != true ]]; then
-        printf '%s=%s\n' "$key" "$value" >>"$tmp"
+        printf '%s=%s\n' "$key" "$value" >>"$tmp" || failed=true
     fi
+    [[ "$failed" != true ]] ||
+        c2_die "$E_GENERAL" "Failed to write settings file: $file" "It was not changed."
 
     mv -- "$tmp" "$file" || c2_die "$E_GENERAL" "Failed to write settings file: $file"
 }

@@ -234,6 +234,90 @@ test_store_symlink_refused() {
     assert_ok "symlink config is not overwritten" "$rc"
 }
 
+# A configured repository with one extra raw line in .c2/config.
+_make_configured() {
+    local dir="$1"
+    c2_test_make_repo "$dir"
+    mkdir -p "$dir/.c2"
+    printf 'version=2\ninitialized=true\ntype_id=generic\nconfidence=1\nframeworks=%s\n' "${2:-React}" \
+        >"$dir/.c2/config"
+}
+
+test_store_rewrite_keeps_mode() {
+    local dir="$C2_TEST_SANDBOX/mode" before="" rc=0
+    _make_configured "$dir"
+    chmod 600 "$dir/.c2/config"
+    before="$(ls -l "$dir/.c2/config" | cut -c1-10)"
+    if [[ "$before" != -rw------- ]]; then
+        return 0 # chmod has no effect here
+    fi
+    (
+        # BSD chmod: no --reference.
+        chmod() { [[ "$1" != --reference* ]] || return 1; command chmod "$@"; }
+        export -f chmod
+        cd "$dir" && "$ROOT/c2.sh" config set framework Vue >/dev/null 2>&1
+    ) || rc=$?
+    assert_ok "config set succeeds" "$rc"
+    [[ "$(ls -l "$dir/.c2/config" | cut -c1-10)" == "$before" ]] && rc=0 || rc=1
+    assert_ok "rewriting .c2/config keeps mode 0600" "$rc"
+}
+
+test_store_output_escapes_controls() {
+    local dir="$C2_TEST_SANDBOX/escape" out="" rc=0 cmd=""
+    _make_configured "$dir" $'evil\x1b]0;owned\x07'
+    for cmd in show "get frameworks"; do
+        rc=0
+        # shellcheck disable=SC2086
+        out="$(cd "$dir" && "$ROOT/c2.sh" --no-color config $cmd 2>&1)" || rc=$?
+        [[ $rc -eq 0 && "$out" == *'evil\x1b'* && "$out" != *$'\x1b'* && "$out" != *$'\x07'* ]] && rc=0 || rc=1
+        assert_ok "config $cmd does not print raw escape sequences" "$rc"
+    done
+    printf 'version=\x1b[2J\ninitialized=true\n' >"$dir/.c2/config"
+    out="$(cd "$dir" && "$ROOT/c2.sh" --no-color config validate 2>&1)" || true
+    [[ "$out" != *$'\x1b'* ]] && rc=0 || rc=1
+    assert_ok "validation errors do not print raw escape sequences" "$rc"
+}
+
+test_store_set_dry_run() {
+    local dir="$C2_TEST_SANDBOX/set-dry" rc=0
+    _make_configured "$dir"
+    cp "$dir/.c2/config" "$dir/before"
+    (cd "$dir" && "$ROOT/c2.sh" --dry-run config set framework Vue >/dev/null 2>&1) || rc=$?
+    assert_ok "config set --dry-run exits 0" "$rc"
+    rc=0
+    cmp -s "$dir/before" "$dir/.c2/config" || rc=1
+    assert_ok "config set --dry-run writes nothing" "$rc"
+}
+
+# $1 = stand-in that makes one step of the save fail.
+_write_with_failure() {
+    local dir="$1" stub="$2"
+    _make_configured "$dir"
+    cp "$dir/.c2/config" "$dir/before"
+    bash --norc --noprofile -c "
+        source '$ROOT/lib/core/common.sh'
+        c2_bootstrap
+        c2_load_module config store
+        c2_config_store_hydrate_profile '$dir'
+        c2_project_profile_set platform Web
+        $stub
+        rc=0
+        c2_config_store_write_profile '$dir' >/dev/null 2>&1 || rc=\$?
+        ((rc != 0))
+    " && cmp -s "$dir/before" "$dir/.c2/config"
+}
+
+test_store_reports_failed_save() {
+    local rc=0
+    _write_with_failure "$C2_TEST_SANDBOX/verify" \
+        'c2_config_store_verify_written() { return 1; }' || rc=1
+    assert_ok "failed verification is reported and the old file restored" "$rc"
+    rc=0
+    _write_with_failure "$C2_TEST_SANDBOX/short" \
+        'printf() { [[ "$1" != "%s=%s\\n" || "${2:-}" != platform ]] || return 1; builtin printf "$@"; }' || rc=1
+    assert_ok "a failed line write does not replace the file" "$rc"
+}
+
 test_store_roundtrip_multivalue
 test_store_rejects_malformed
 test_store_rejects_unsupported_version
@@ -244,6 +328,10 @@ test_store_bad_list
 test_store_preserves_on_invalid_write
 test_store_deterministic_fields
 test_store_symlink_refused
+test_store_rewrite_keeps_mode
+test_store_output_escapes_controls
+test_store_set_dry_run
+test_store_reports_failed_save
 
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

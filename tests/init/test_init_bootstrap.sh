@@ -161,6 +161,59 @@ test_cancel_stops() {
     fi
 }
 
+# A committed, dirty repository with no .c2/config.
+_make_unconfigured() {
+    c2_test_make_repo "$1"
+    echo change >>"$1/README.md"
+}
+
+test_dry_run_writes_nothing() {
+    local dir="" cmd="" out="" rc=0 n=0
+    for cmd in "save -m x" "sync" "doctor" "init" "init --yes --setup"; do
+        n=$((n + 1))
+        dir="$C2_TEST_SANDBOX/dry-$n"
+        _make_unconfigured "$dir"
+        # shellcheck disable=SC2086
+        out="$(cd "$dir" && "$ROOT/c2.sh" --dry-run $cmd 2>&1 </dev/null)" || true
+        [[ ! -e "$dir/.c2" ]] && rc=0 || rc=1
+        assert_ok "--dry-run $cmd writes nothing" "$rc"
+        [[ "$out" == *"[dry-run]"* && "$out" != *"Configuration saved"* ]] && rc=0 || rc=1
+        assert_ok "--dry-run $cmd says what would happen" "$rc"
+    done
+
+    dir="$C2_TEST_SANDBOX/dry-1"
+    rc=0
+    out="$(cd "$dir" && "$ROOT/c2.sh" --dry-run save -m x 2>&1 </dev/null)" || rc=$?
+    [[ $rc -eq 0 && "$out" == *"would run: git commit"* ]] && rc=0 || rc=1
+    assert_ok "--dry-run save still previews the commit" "$rc"
+
+    out="$(cd "$dir" && "$ROOT/c2.sh" --dry-run doctor --json 2>/dev/null </dev/null)" || true
+    [[ "$out" == "{"* && "$out" == *"}" && "$out" != *"[dry-run]"* && ! -e "$dir/.c2" ]] && rc=0 || rc=1
+    assert_ok "--dry-run doctor --json keeps stdout as JSON" "$rc"
+}
+
+test_init_action_help() {
+    local rc=0
+    "$ROOT/c2.sh" init init --help >/dev/null 2>&1 </dev/null || rc=$?
+    assert_ok "c2 init init --help works" "$rc"
+}
+
+test_diff_escapes_stored_values() {
+    local dir="$C2_TEST_SANDBOX/diff-escape" out="" rc=0
+    _make_unconfigured "$dir"
+    mkdir -p "$dir/.c2"
+    printf 'version=2\ninitialized=true\ntype_id=generic\nframeworks=evil\x1b]0;x\x07\n' >"$dir/.c2/config"
+    out="$(bash --norc --noprofile -c "
+        source '$ROOT/lib/core/common.sh'
+        c2_bootstrap
+        c2_load_module init diff
+        c2_project_profile_reset
+        c2_init_diff_print '$dir'
+    " 2>&1)" || true
+    [[ "$out" == *'evil\x1b'* && "$out" != *$'\x1b'* ]] && rc=0 || rc=1
+    assert_ok "c2 init shows stored values without raw escapes" "$rc"
+}
+
 test_save_bootstraps_config
 test_save_uses_existing_config
 test_save_stops_on_invalid_config
@@ -168,6 +221,9 @@ test_config_no_recursion
 test_status_does_not_bootstrap
 test_ensure_twice_skips_second_detect
 test_cancel_stops
+test_dry_run_writes_nothing
+test_init_action_help
+test_diff_escapes_stored_values
 
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

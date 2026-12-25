@@ -53,6 +53,8 @@ c2_init_diff_print() {
         detected="$(_c2_init_diff_norm "$detected")"
         [[ "$stored" == "$detected" ]] && continue
         ((n++)) || true
+        c2_display_escape "$stored"
+        stored="$C2_DISPLAY_OUT"
         printf '\n  %s\n' "$label" >&2
         if [[ -n "$stored" ]]; then
             printf '    %s\n' "$stored" >&2

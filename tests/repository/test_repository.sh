@@ -118,6 +118,39 @@ test_repository_init_with_gitignore
 test_git_init_new_and_existing
 test_git_init_dry_run
 test_doctor_routing
+test_init_missing_option_value() {
+    local opt="" rc=0
+    local -a limit=()
+    command -v timeout >/dev/null 2>&1 && limit=(timeout 20)
+    for opt in --branch --gitignore; do
+        rc=0
+        ${limit[@]+"${limit[@]}"} "$ROOT/c2.sh" repository init "$opt" >/dev/null 2>&1 </dev/null || rc=$?
+        assert_ok "repository init $opt without a value exits 2 (got $rc)" "$((rc != 2))"
+    done
+}
+
+test_init_gitignore_copy_failure() {
+    local dir="$C2_TEST_SANDBOX/init-cp-fails" out="" rc=0
+    out="$(
+        cp() { return 1; }
+        export -f cp
+        "$ROOT/c2.sh" git-init "$dir" --gitignore nodejs 2>&1 </dev/null
+    )" || rc=$?
+    assert_ok "failed .gitignore copy exits 1 (got $rc)" "$((rc != 1))"
+    [[ "$out" != *"Added .gitignore"* && "$out" != *"initialized at"* ]] && rc=0 || rc=1
+    assert_ok "failed .gitignore copy claims no success" "$rc"
+}
+
+test_init_dry_run_claims_nothing() {
+    local out="" rc=0
+    out="$("$ROOT/c2.sh" --dry-run git-init "$C2_TEST_SANDBOX/dry-claim" 2>&1 </dev/null)"
+    [[ "$out" != *"Repository initialized"* ]] || rc=1
+    assert_ok "git-init --dry-run does not report a new repository" "$rc"
+}
+
+test_init_missing_option_value
+test_init_gitignore_copy_failure
+test_init_dry_run_claims_nothing
 
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

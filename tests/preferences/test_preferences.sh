@@ -102,5 +102,23 @@ ok "--direct makes the effective mode direct for this run" has "$OUT" "direct"
 run preferences get interaction.mode
 ok "stored value is unchanged by the override flag" is "$OUT" "auto"
 
+# --- a failed write never replaces the settings file -------------------------
+printf 'LOG_LEVEL=debug\nINTERACTION_MODE=auto\n' >"$CFG"
+# A zero file-size limit makes every write fail, root included.
+RC=0
+OUT="$(trap '' XFSZ; ulimit -f 0; "$ROOT/c2.sh" preferences set interaction.mode direct 2>&1 </dev/null)" || RC=$?
+ok "failed write exits 1" is "$RC" 1
+ok "failed write keeps the other settings" file_has "LOG_LEVEL=debug"
+ok "failed write keeps the old value" file_has "INTERACTION_MODE=auto"
+
+chmod 000 "$CFG"
+if [[ ! -r "$CFG" ]]; then # not as root, and only where chmod has effect
+    run preferences set interaction.mode direct
+    chmod 600 "$CFG"
+    ok "unreadable settings file exits 1" is "$RC" 1
+    ok "unreadable settings file is not replaced" file_has "LOG_LEVEL=debug"
+fi
+chmod 600 "$CFG"
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

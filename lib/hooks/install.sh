@@ -76,13 +76,18 @@ c2_hooks_install() {
         names=("$name")
     fi
 
-    [[ -d "$hooksdir" ]] || mkdir -p "$hooksdir"
+    if [[ ! -d "$hooksdir" ]] && ! c2_is_dry_run; then
+        mkdir -p "$hooksdir" || c2_die "$E_GENERAL" "Cannot create the hooks folder: $hooksdir"
+    fi
 
     c2_section "Install hooks"
     local n="" src="" dst="" bak="" installed=0
     for n in "${names[@]}"; do
         src="$tmpl_dir/$n"
         dst="$hooksdir/$n"
+
+        # cp would put the file inside a folder and look like it had worked.
+        [[ ! -d "$dst" ]] || c2_die "$E_GENERAL" "$n: not installed, $dst is a folder."
 
         if [[ -f "$dst" ]]; then
             if cmp -s "$src" "$dst"; then
@@ -97,7 +102,8 @@ c2_hooks_install() {
                 fi
                 if ! c2_is_dry_run; then
                     bak="$dst.bak.$(date +%s)"
-                    cp "$dst" "$bak"
+                    cp "$dst" "$bak" || c2_die "$E_GENERAL" "$n: could not back up the existing hook." \
+                        "Your hook was not changed: $dst"
                     c2_info "$n: backed up existing hook to $(basename "$bak")"
                 fi
             fi
@@ -107,8 +113,9 @@ c2_hooks_install() {
             c2_info "[dry-run] Would install $n to $dst"
             continue
         fi
-        cp "$src" "$dst"
-        chmod +x "$dst" 2>/dev/null || true
+        cp "$src" "$dst" || c2_die "$E_GENERAL" "$n: not installed, could not write $dst"
+        chmod +x "$dst" || c2_die "$E_GENERAL" "$n: copied, but could not make it executable, so Git will not run it." \
+            "File: $dst"
         c2_info "$n: installed."
         installed=$((installed + 1))
     done
