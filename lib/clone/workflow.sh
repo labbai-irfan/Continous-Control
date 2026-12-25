@@ -29,6 +29,16 @@ _c2_clone_expand_path() {
     printf '%s' "$p"
 }
 
+# Exits 2 unless the option in $1 is followed by a value in $2.
+c2_clone_require_value() {
+    case "${2:-}" in
+        --branch | --path | --depth | --type | --setup | --no-setup | --help | -h | --)
+            c2_require_option_value "$1" "" "c2 clone --help"
+            ;;
+        *) c2_require_option_value "$1" "${2:-}" "c2 clone --help" ;;
+    esac
+}
+
 _c2_clone_default_dest() {
     local url="${1:-}" base="${CLONE_PROJECTS_DIR:-${HOME:-}/Projects}" name=""
     name="$(c2_clone_remote_repo_name "$url")"
@@ -99,10 +109,15 @@ _c2_clone_remote_checklist() {
     c2_status ok "Remote accessible"
     if [[ -n "${C2_CLONE_REMOTE_BRANCH:-}" ]]; then
         c2_status ok "Repository metadata available"
-        c2_kv "Name" "$(c2_clone_remote_repo_name "$url")"
+        c2_display_escape "$(c2_clone_remote_repo_name "$url")"
+        c2_kv "Name" "$C2_DISPLAY_OUT"
         owner="$(c2_clone_remote_repo_owner "$url")"
-        [[ -n "$owner" ]] && c2_kv "Owner" "$owner"
-        c2_kv "Default branch" "${C2_CLONE_REMOTE_BRANCH}"
+        if [[ -n "$owner" ]]; then
+            c2_display_escape "$owner"
+            c2_kv "Owner" "$C2_DISPLAY_OUT"
+        fi
+        c2_display_escape "$C2_CLONE_REMOTE_BRANCH"
+        c2_kv "Default branch" "$C2_DISPLAY_OUT"
     else
         c2_status skip "Repository metadata" "default branch unknown"
     fi
@@ -116,6 +131,8 @@ _c2_clone_resolve_destination() {
 
     while true; do
         dest="$(_c2_clone_expand_path "$dest")"
+        # Git and other tools must not read a directory name as an option.
+        [[ "$dest" == -* ]] && dest="./$dest"
         state="$(c2_clone_validate_directory "$dest")"
         case "$state" in
             ok_new | ok_empty)
@@ -175,16 +192,19 @@ c2_clone_execute_plan() {
 
     local skip_clone=false dest_res="" label="" confirm=0 dest_code=0 setup_rc=0 health_rc=0 config_rc=0
 
+    # Only a branch the user asked for is passed to Git. Without one, Git
+    # follows the remote's HEAD itself, whatever that points at.
+    [[ -z "$branch" ]] || c2_require_ref_arg branch "$branch"
+
     c2_clone_remote_reset_cache
     c2_project_setup_reset_flags
     c2_require_dependencies
 
     if ! _c2_clone_remote_checklist "$url"; then
+        c2_clone_remote_error_text "$C2_CLONE_REMOTE_ERROR_TEXT"
         c2_clone_error "${C2_CLONE_REMOTE_ERROR:-remote_unreachable}"
         return "$E_GIT"
     fi
-    [[ -z "$branch" && -n "${C2_CLONE_REMOTE_BRANCH:-}" ]] && branch="$C2_CLONE_REMOTE_BRANCH"
-
     dest_res="$(_c2_clone_resolve_destination "$url" "$dest")"
     dest_code=$?
     if ((dest_code == 1)); then
@@ -205,7 +225,7 @@ c2_clone_execute_plan() {
     fi
 
     label="$(c2_project_profile_display_label)"
-    c2_clone_summary "$url" "$dest" "$branch" "$label"
+    c2_clone_summary "$url" "$dest" "${branch:-${C2_CLONE_REMOTE_BRANCH:-}}" "$label"
     if c2_is_true "${ASSUME_YES:-false}"; then
         c2_info "Continuing (--yes)."
     elif ! c2_confirm_or_cancel "Clone with these settings?"; then
@@ -218,8 +238,12 @@ c2_clone_execute_plan() {
             return "$E_GIT"
         fi
         c2_success "Repository cloned"
+        if ! c2_is_true "${DRY_RUN:-false}" && ! git -C "$dest" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+            c2_warn "Nothing was checked out: the remote has no commit on its default branch."
+        fi
     else
-        c2_info "Using existing repository at $dest"
+        c2_display_escape "$dest"
+        c2_info "Using existing repository at $C2_DISPLAY_OUT"
     fi
 
     if [[ "$identify_mode" == auto ]]; then
@@ -281,13 +305,13 @@ c2_clone_execute_plan() {
 }
 
 c2_clone_workflow_interactive() {
-    local url="" dest="" branch="" choice=0 id_mode=auto
+    local url="" dest="" branch="" shown="" choice=0 id_mode=auto
 
     c2_section "Clone repository"
     c2_project_profile_reset
 
     while true; do
-        c2_prompt url "Repository URL" ""
+        c2_prompt url "Repository URL" "" || return "$E_CANCELLED"
         if ! url="$(c2_clone_validate_url_soft "$url")"; then
             c2_clone_error "$url" || true
             continue
@@ -308,11 +332,15 @@ c2_clone_workflow_interactive() {
     c2_prompt dest "Clone location" "$dest"
 
     if ! c2_clone_remote_probe "$url"; then
+        c2_clone_remote_error_text "$C2_CLONE_REMOTE_ERROR_TEXT"
         c2_clone_error "${C2_CLONE_REMOTE_ERROR:-remote_unreachable}"
         return "$E_GIT"
     fi
-    branch="${C2_CLONE_REMOTE_BRANCH:-}"
-    c2_prompt branch "Branch" "$branch"
+    c2_display_escape "${C2_CLONE_REMOTE_BRANCH:-}"
+    shown="$C2_DISPLAY_OUT"
+    c2_prompt branch "Branch" "$shown"
+    # Keeping the default means: let Git follow the remote's HEAD.
+    [[ "$branch" == "$shown" ]] && branch=""
 
     c2_clone_execute_plan "$url" "$(_c2_clone_expand_path "$dest")" "$branch" "" "$id_mode" interactive
 }
@@ -324,20 +352,24 @@ c2_clone_workflow_cli() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --branch)
-                branch="${2:-}"
+                c2_clone_require_value "$1" "${2:-}"
+                branch="$2"
                 shift 2
                 ;;
             --path)
-                dest="${2:-}"
+                c2_clone_require_value "$1" "${2:-}"
+                dest="$2"
                 shift 2
                 ;;
             --depth)
-                depth="${2:-}"
+                c2_clone_require_value "$1" "${2:-}"
+                depth="$2"
                 c2_validate_positive_int "--depth" "$depth"
                 shift 2
                 ;;
             --type)
-                type_id="${2:-}"
+                c2_clone_require_value "$1" "${2:-}"
+                type_id="$2"
                 shift 2
                 ;;
             --setup)
@@ -353,6 +385,11 @@ c2_clone_workflow_cli() {
                 ;;
             --)
                 shift
+                if [[ $# -gt 0 && -z "$dest" ]]; then
+                    dest="$1"
+                    shift
+                fi
+                [[ $# -eq 0 ]] || c2_die "$E_USAGE" "Unexpected argument: $1"
                 break
                 ;;
             -*)

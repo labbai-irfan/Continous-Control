@@ -41,54 +41,74 @@ HELP
 }
 
 c2_repository_clone() {
-    local url="" dir=""
-    local -a rest=()
+    local url="" dir="" end_of_options=false arg=""
+    local -a opts=() words=()
 
+    # Options and their values go to opts, the rest is the URL and directory.
     while [[ $# -gt 0 ]]; do
+        if [[ "$end_of_options" == true ]]; then
+            words+=("$1")
+            shift
+            continue
+        fi
         case "$1" in
             -h | --help)
                 c2_repository_clone_help
                 return 0
                 ;;
             --)
+                end_of_options=true
                 shift
-                rest+=("$@")
-                break
+                ;;
+            --branch | --path | --depth | --type)
+                c2_clone_require_value "$1" "${2:-}"
+                opts+=("$1" "$2")
+                shift 2
                 ;;
             -*)
-                rest+=("$1")
+                opts+=("$1")
                 shift
                 ;;
             *)
-                if [[ -z "$url" ]]; then
-                    url="$1"
-                elif [[ -z "$dir" ]]; then
-                    dir="$1"
-                else
-                    rest+=("$1")
-                fi
+                words+=("$1")
                 shift
                 ;;
         esac
+    done
+    for arg in "${words[@]+"${words[@]}"}"; do
+        if [[ -z "$url" ]]; then
+            url="$arg"
+        elif [[ -z "$dir" ]]; then
+            dir="$arg"
+        else
+            c2_die "$E_USAGE" "Unexpected argument: $arg" "Run: c2 clone --help"
+        fi
     done
 
     c2_require_dependencies
 
     if [[ -z "$url" ]]; then
         if ! c2_is_interactive; then
+            # Name a mistyped option rather than asking for the URL.
+            for arg in "${opts[@]+"${opts[@]}"}"; do
+                case "$arg" in
+                    --setup | --no-setup | --branch | --path | --depth | --type) ;;
+                    -*) c2_die_unknown_option "$arg" "c2 clone --help" ;;
+                esac
+            done
             c2_die "$E_USAGE" "Repository URL required in non-interactive mode." \
                 "" "Use: c2 clone <url> [dir]" \
                 "     c2 clone --help"
         fi
-        c2_clone_workflow_interactive
-        return $?
+        # With options, the command-line path asks for the URL and keeps them.
+        if ((${#opts[@]} == 0)); then
+            c2_clone_workflow_interactive
+            return $?
+        fi
     fi
 
-    if ((${#rest[@]} > 0)); then
-        c2_clone_workflow_cli "$url" "$dir" "${rest[@]}"
-    elif [[ -n "$dir" ]]; then
-        c2_clone_workflow_cli "$url" "$dir"
-    else
-        c2_clone_workflow_cli "$url"
+    if [[ -n "$dir" ]]; then
+        opts+=(-- "$dir")
     fi
+    c2_clone_workflow_cli "$url" "${opts[@]+"${opts[@]}"}"
 }

@@ -41,29 +41,50 @@ c2_clone_error() {
             c2_error "Clone stopped ($kind)."
             ;;
     esac
-    [[ -n "$detail" ]] && c2_debug "$detail"
+    if [[ -n "$detail" ]]; then
+        c2_display_escape "$detail"
+        c2_debug "$C2_DISPLAY_OUT"
+    fi
     if c2_is_interactive && c2_confirm "Try again?"; then
         return 2
     fi
     return 1
 }
 
+c2_clone_remote_error_text() {
+    local line=""
+    [[ -n "${1:-}" ]] || return 0
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        c2_display_escape "${line%$'\r'}"
+        printf '  %s\n' "$(c2_redact_url "$C2_DISPLAY_OUT")" >&2
+    done <<<"$1"
+}
+
 c2_clone_summary() {
     local url="${1:-}" dest="${2:-}" branch="${3:-}" label="${4:-}"
     c2_section "Confirm clone"
-    c2_kv "Repository" "$(c2_redact_url "$url")"
+    c2_display_escape "$(c2_redact_url "$url")"
+    c2_kv "Repository" "$C2_DISPLAY_OUT"
     [[ -n "$label" ]] && c2_kv "Project" "$label"
-    c2_kv "Location" "$(c2_display_path "$dest")"
-    c2_kv "Branch" "${branch:-default}"
+    c2_display_escape "$(c2_display_path "$dest")"
+    c2_kv "Location" "$C2_DISPLAY_OUT"
+    c2_display_escape "${branch:-default}"
+    c2_kv "Branch" "$C2_DISPLAY_OUT"
 }
 
 c2_clone_success() {
     local name="${1:-}" label="${2:-}" dest="${3:-}" branch="${4:-}"
+    c2_display_escape "$name"
+    name="$C2_DISPLAY_OUT"
+    c2_display_escape "$(c2_display_path "$dest")"
+    dest="$C2_DISPLAY_OUT"
+    c2_display_escape "${branch:-detached HEAD}"
+    branch="$C2_DISPLAY_OUT"
     c2_divider
     c2_panel "C2 READY" \
         "Project" "$name" \
         "Type" "$label" \
-        "Location" "$(c2_display_path "$dest")" \
+        "Location" "$dest" \
         "Branch" "$branch"
     c2_section "NEXT"
     printf '  c2 status\n'

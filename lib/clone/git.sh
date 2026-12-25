@@ -17,12 +17,13 @@ c2_clone_git() {
     c2_require_arg "Destination" "$dest"
 
     if [[ -n "$branch" ]]; then
+        c2_require_ref_arg branch "$branch"
         args+=(--branch "$branch")
     fi
     if [[ -n "$depth" && "$depth" =~ ^[1-9][0-9]*$ ]]; then
         args+=(--depth "$depth")
     fi
-    args+=("$url" "$dest")
+    args+=(-- "$url" "$dest")
 
     # The core runner already logs the command, honours --dry-run and shows the
     # spinner or progress bar (PROGRESS_STYLE). It returns Git's status so the
