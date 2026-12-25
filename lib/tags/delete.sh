@@ -61,6 +61,11 @@ c2_tags_delete() {
     git rev-parse -q --verify "refs/tags/$name" >/dev/null 2>&1 || \
         c2_die "$E_VALIDATION" "No such tag: $name" "" "List tags with:  c2 tag list"
     [[ "$do_remote" == true && -z "$remote" ]] && remote="${DEFAULT_REMOTE:-origin}"
+    # Before anything is deleted: a mistyped remote must not cost the local tag.
+    if [[ "$do_remote" == true ]] && ! git remote get-url "$remote" >/dev/null 2>&1; then
+        c2_die "$E_VALIDATION" "Unknown remote: $remote. Nothing was deleted." \
+            "" "List remotes with:  c2 remote list"
+    fi
 
     local sha=""
     sha="$(git rev-parse --short "refs/tags/$name" 2>/dev/null || true)"
@@ -87,11 +92,6 @@ c2_tags_delete() {
 
     if [[ "$do_remote" != true ]]; then
         c2_success "Deleted tag '$name'.${sha:+  Recreate it with:  c2 tag create $name $sha}"
-        return 0
-    fi
-
-    if ! git remote get-url "$remote" >/dev/null 2>&1; then
-        c2_warn "Deleted '$name' locally. Remote '$remote' is not configured, so nothing was removed there."
         return 0
     fi
 

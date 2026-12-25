@@ -7,8 +7,8 @@
 # for or prints a token. logout and setup-git ask first (setup-git changes the
 # global Git configuration).
 #
-# Exit codes: 0; 2 usage, or login without a terminal; 3 gh missing; 6 not logged
-# in, or gh failed; 7 declined.
+# Exit codes: 0; 2 usage, login without a terminal, or logout / setup-git without
+# a terminal and --yes; 3 gh missing; 6 not logged in, or gh failed; 7 declined.
 # ==============================================================================
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     echo "ERROR: ${BASH_SOURCE[0]} is a library and must be sourced, not executed." >&2
@@ -79,6 +79,12 @@ c2_github_auth() {
                     "" "In scripts and CI, set the GH_TOKEN environment variable instead; gh reads it."
             fi
             ;;
+        logout | setup-git)
+            if ! c2_is_dry_run && ! c2_interaction_may_prompt && ! c2_is_true "${ASSUME_YES:-false}"; then
+                c2_die "$E_USAGE" "This needs a confirmation, and there is no terminal to ask." \
+                    "" "Re-run allowing it (the flag goes before the command):  c2 --yes github auth $action"
+            fi
+            ;;&
         logout) c2_confirm_or_cancel "Log out of GitHub on this computer?" "N" ;;
         setup-git) c2_confirm_or_cancel "Let git use your gh login? This changes your global Git configuration." "Y" ;;
     esac

@@ -52,8 +52,15 @@ c2_stash_pop() {
 
     [[ -z "$ref" ]] && ref="stash@{0}"
     [[ "$ref" =~ ^[0-9]+$ ]] && ref="stash@{$ref}"
+    [[ "$ref" =~ ^stash@\{[0-9]+\}$ ]] ||
+        c2_die "$E_VALIDATION" "Not a stash reference: $ref" "" "Use stash@{n} or n.  List entries with:  c2 stash list"
     git rev-parse -q --verify "$ref" >/dev/null 2>&1 || \
         c2_die "$E_VALIDATION" "No such stash: $ref" "" "List entries with:  c2 stash list"
+
+    if [[ -n "$(git ls-files -u 2>/dev/null)" ]]; then
+        c2_die "$E_REPO_STATE" "There are unresolved conflicts; nothing was popped." \
+            "" "See them:  c2 merge conflicts" "Resolve them, stage them (c2 stage) and commit."
+    fi
 
     c2_section "Pop stash"
     c2_kv "Entry" "$ref"
@@ -68,6 +75,10 @@ c2_stash_pop() {
     if ((rc == 0)); then
         c2_success "Popped $ref and removed it from the stash."
         return 0
+    fi
+    if [[ -z "$(git ls-files -u 2>/dev/null)" ]]; then
+        c2_die "$E_GIT" "Could not pop $ref (git exit $rc)." \
+            "" "Git's message above says why. The stash entry was KEPT."
     fi
     c2_die "$E_GIT" "Popping $ref produced conflicts (git exit $rc)." \
         "" "The stash entry was KEPT, so nothing is lost." \

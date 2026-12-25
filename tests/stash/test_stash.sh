@@ -154,5 +154,50 @@ RC=0; OUT=""
 OUT="$(cd "$SB/empty" && "$ROOT/c2.sh" stash create -m x 2>/dev/null </dev/null)" || RC=$?
 ok "create with no commits exits 8" is "$RC" 8
 
+# --- conflicts, other failures, bad references --------------------------------
+S="$SB/conflict"
+c2_test_make_repo "$S"
+printf 'base\n' >"$S/other"
+git -C "$S" add other && git -C "$S" commit -qm other
+printf 'stashed\n' >"$S/README.md"
+printf 'n\n' >"$S/newfile"
+git -C "$S" add newfile
+git -C "$S" stash push -q
+printf 'upstream\n' >"$S/README.md"
+git -C "$S" commit -qam upstream
+printf 'local edit\n' >"$S/other"
+MAIN_REPO="$REPO"; REPO="$S"
+
+for action in apply pop; do
+    run stash "$action" main
+    ok "$action main: exits 4" is "$RC" 4
+    ok "$action main: no talk of conflicts" bash -c '[[ "$1" != *conflict* ]]' _ "$ERR"
+done
+run --yes stash cleanup --drop main
+ok "drop main: exits 4" is "$RC" 4
+
+printf 'in the way\n' >"$S/README.md"
+for action in apply pop; do
+    run stash "$action"
+    ok "$action blocked by a local edit: exits 5" is "$RC" 5
+    ok "$action blocked by a local edit: no talk of conflicts" bash -c '[[ "$1" != *conflicts* ]]' _ "$ERR"
+done
+git -C "$S" checkout -q -- README.md
+
+run stash apply
+ok "conflicting apply: exits 5" is "$RC" 5
+ok "conflicting apply: recommends reset --merge and warns" bash -c '[[ "$1" == *"git reset --merge"* && "$1" == *"discards everything staged"* ]]' _ "$ERR"
+ok "conflicting apply: does not recommend restore --all" bash -c '[[ "$1" != *"restore --all"* ]]' _ "$ERR"
+run stash pop
+ok "pop on existing conflicts: exits 8" is "$RC" 8
+git -C "$S" reset -q --merge
+ok "the advice clears the conflict" is "$(<"$S/README.md")" "upstream"
+ok "the advice keeps unstaged edits" is "$(<"$S/other")" "local edit"
+ok "the stash entry survived" is "$(count)" "1"
+run stash pop
+ok "conflicting pop: reports conflicts" has "$ERR" "produced conflicts"
+ok "conflicting pop: entry kept" is "$(count)" "1"
+REPO="$MAIN_REPO"
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

@@ -102,6 +102,13 @@ run release --help
 ok "'c2 release --help' routes to the workflow (exit 0)" is "$RC" 0
 ok "release help mentions version" has "$OUT" "release"
 
+# only plain vX.Y.Z tags count for the suggestion
+git -C "$REPO" tag v3.4.0
+git -C "$REPO" tag v3.5.0-rc1
+git -C "$REPO" tag vendor-import
+run workflow release
+ok "release suggestion ignores pre-releases" has "$OUT$ERR" "v3.4.1"
+
 # =====================  cleanup  =============================================
 
 # a merged branch gets cleaned up; the base/current are kept

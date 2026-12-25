@@ -14,6 +14,8 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     exit 2
 fi
 
+c2_load_module branches common
+
 c2_branches_delete_help() {
     cat <<'HELP'
 Usage:
@@ -62,6 +64,13 @@ c2_branches_delete() {
     fi
     c2_branch_exists "$name" || c2_die "$E_VALIDATION" "No such local branch: $name"
 
+    local tree=""
+    if tree="$(_c2_branches_worktree_of "$name")"; then
+        c2_die "$E_REPO_STATE" "'$name' is checked out in the worktree at $tree; nothing was deleted." \
+            "" "Switch that worktree to another branch:  $(c2_format_cmd git -C "$tree" switch) <other-branch>" \
+            "If its folder is already gone:  c2 worktree prune"
+    fi
+
     local protected=false w=""
     for w in ${PROTECTED_BRANCHES:-}; do [[ "$w" == "$name" ]] && protected=true; done
 
@@ -90,6 +99,12 @@ c2_branches_delete() {
     local rc=0
     c2_git_try branch -d -- "$name" || rc=$?
     if ((rc != 0)); then
+        # "branch -d" compares with the upstream, or with HEAD without one.
+        local target=""
+        target="$(git rev-parse -q --verify "$name@{upstream}" 2>/dev/null)" || target=HEAD
+        if git merge-base --is-ancestor "refs/heads/$name" "$target" 2>/dev/null; then
+            c2_die "$E_GIT" "Git refused to delete '$name' (see above); nothing was deleted."
+        fi
         c2_die "$E_REPO_STATE" "'$name' has commits that are not merged anywhere; nothing was deleted." \
             "" "Delete it anyway (loses those commits):  c2 branch delete $name --force"
     fi

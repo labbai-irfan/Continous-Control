@@ -108,5 +108,26 @@ ok "no upstream: exits 8" is "$RC" 8
 run "$WORK" --yes pull nope
 ok "unknown remote: exits 4" is "$RC" 4
 
+# --- failures that are not a divergence --------------------------------------
+git -C "$WORK" push -q origin main
+git -C "$OTHER" pull -q --no-rebase origin main
+printf 'new\n' >"$OTHER/a.txt"
+git -C "$OTHER" commit -qam c4
+git -C "$OTHER" push -q origin main
+
+printf 'mine\n' >"$WORK/a.txt"           # a local edit is in the way
+before="$(head_of "$WORK")"
+run "$WORK" --yes pull
+ok "local edit: exits 5" is "$RC" 5
+ok "local edit: not called diverged" bash -c '[[ "$1" != *diverged* && "$1" != *"pull --rebase"* ]]' _ "$ERR"
+ok "local edit: HEAD unchanged" is "$(head_of "$WORK")" "$before"
+git -C "$WORK" checkout -q -- a.txt
+
+git -C "$WORK" remote set-url origin "$SB/nowhere.git"
+run "$WORK" --yes pull
+ok "unreachable: exits 5" is "$RC" 5
+ok "unreachable: says it could not fetch" bash -c '[[ "$1" == *"Could not fetch"* && "$1" != *diverged* && "$1" != *"pull --rebase"* ]]' _ "$ERR"
+git -C "$WORK" remote set-url origin "$ORIGIN"
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

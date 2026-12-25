@@ -56,7 +56,8 @@ c2_rebase_continue() {
             "Edit and stage each (c2 stage), then run this again."
     fi
 
-    if ! git diff --quiet; then
+    # Git itself continues with a dirty submodule.
+    if ! git diff --quiet --ignore-submodules=all; then
         c2_die "$E_REPO_STATE" "Some changes are not staged, and Git will not continue without them." \
             "" "Stage them:  c2 stage <file>" "Or discard them:  c2 restore <file>"
     fi

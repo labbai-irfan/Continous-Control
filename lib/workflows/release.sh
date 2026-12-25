@@ -110,9 +110,11 @@ c2_workflows_release() {
     # Decide the version.
     if [[ -z "$version" ]]; then
         local latest="" suggested=""
-        latest="$(git tag --sort=-v:refname --list 'v*' 2>/dev/null | head -n1 || true)"
+        # Only plain vX.Y.Z: pre-releases and other tags do not count.
+        latest="$(git tag --sort=-v:refname --list 'v*' 2>/dev/null |
+            grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)"
         if [[ "$latest" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            suggested="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))"
+            suggested="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((10#${BASH_REMATCH[3]} + 1))"
         else
             suggested="v0.1.0"
         fi

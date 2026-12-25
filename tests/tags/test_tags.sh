@@ -142,5 +142,11 @@ run_in() { RC=0; OUT=""; ERR=""; local ef="$SB/stderr.$$"; OUT="$(cd "$1" && shi
 run_in "$SB/empty" tag create v1 -m x
 ok "create with no commits exits 8" is "$RC" 8
 
+# --- a mistyped remote deletes nothing ----------------------------------------
+git -C "$REPO" tag keepme
+run --yes tag delete keepme --remote=orgin
+ok "delete --remote=<typo> exits 4" is "$RC" 4
+ok "delete --remote=<typo> kept the local tag" tag_exists "keepme"
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

@@ -166,5 +166,37 @@ ok "cleanup --base other: second deleted" absent "in-base-2"
 ok "cleanup --base other: base preserved" exists "basedev"
 ok "cleanup --base other: unmerged preserved" exists "keepwip"
 
+# --- a branch checked out in another worktree --------------------------------
+git -C "$REPO" switch -q main
+git -C "$REPO" branch wt-a
+git -C "$REPO" branch wt-b-held
+git -C "$REPO" branch wt-c
+git -C "$REPO" worktree add -q "$SB/other tree" wt-b-held
+run --yes branch delete wt-b-held
+ok "delete in-worktree branch: exit 8" is "$RC" 8
+ok "delete in-worktree branch: names the worktree" has "$ERR" "other tree"
+ok "delete in-worktree branch: no talk of unmerged commits" bash -c '[[ "$1" != *"not merged"* && "$1" != *"--force"* ]]' _ "$ERR"
+run --yes branch delete wt-b-held --force
+ok "force delete in-worktree branch: exit 8" is "$RC" 8
+run --yes branch cleanup --base main
+ok "cleanup with a worktree: exit 0" is "$RC" 0
+ok "cleanup with a worktree: says it skipped" has "$OUT$ERR" "Skipping 'wt-b-held'"
+ok "cleanup with a worktree: kept the held branch" exists "wt-b-held"
+ok "cleanup with a worktree: earlier branch deleted" absent "wt-a"
+ok "cleanup with a worktree: later branch deleted" absent "wt-c"
+
+# a rebase in another worktree holds a branch without listing it
+git -C "$REPO" branch wt-d
+git -C "$SB/other tree" commit -q --allow-empty -m held
+GIT_SEQUENCE_EDITOR="sed -i.bak 's/^pick/edit/'" git -C "$SB/other tree" rebase -q -i HEAD~1 >/dev/null 2>&1
+git -C "$REPO" branch -f wt-e main
+git -C "$REPO" merge -q wt-b-held
+run --yes branch cleanup --base main
+ok "cleanup during a rebase elsewhere: exit 5" is "$RC" 5
+ok "cleanup during a rebase elsewhere: later branches deleted" absent "wt-e"
+ok "cleanup during a rebase elsewhere: held branch kept" exists "wt-b-held"
+run --yes branch delete wt-b-held
+ok "delete during a rebase elsewhere: exit 5, not 'unmerged'" bash -c '[[ "$1" == 5 && "$2" != *"not merged"* ]]' _ "$RC" "$ERR"
+
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

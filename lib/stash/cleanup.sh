@@ -63,6 +63,8 @@ c2_stash_cleanup() {
 
     if [[ "$mode" == "drop" ]]; then
         [[ "$ref" =~ ^[0-9]+$ ]] && ref="stash@{$ref}"
+        [[ "$ref" =~ ^stash@\{[0-9]+\}$ ]] ||
+            c2_die "$E_VALIDATION" "Not a stash reference: $ref" "" "Use stash@{n} or n.  List entries with:  c2 stash list"
         git rev-parse -q --verify "$ref" >/dev/null 2>&1 || \
             c2_die "$E_VALIDATION" "No such stash: $ref" "" "List entries with:  c2 stash list"
 

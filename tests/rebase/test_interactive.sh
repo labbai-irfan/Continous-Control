@@ -161,4 +161,20 @@ G merge -q --no-ff -m merged side
 GIT_SEQUENCE_EDITOR=true r --yes rebase interactive main
 ok "warns that merge commits disappear" has "$OUT$ERR" "merge commits"
 
+# =====================  a dirty submodule  ====================================
+c2_test_make_repo "$C2_TEST_SANDBOX/sub-src"
+G switch -q -C withsub main
+G -c protocol.file.allow=always submodule add -q "$C2_TEST_SANDBOX/sub-src" sub
+G commit -q -m sub
+G switch -q -c subtopic
+echo topic >"$REPO/conf"; G add conf; G commit -q -m topic
+G switch -q withsub
+echo other >"$REPO/conf"; G add conf; G commit -q -m other
+G switch -q subtopic
+G rebase withsub >/dev/null 2>&1 || true
+echo resolved >"$REPO/conf"; G add conf
+echo dirty >>"$REPO/sub/README.md"
+r --yes rebase continue --no-edit
+ok "a dirty submodule does not block continue" is "$RC/$(state)" "0/idle"
+
 finish

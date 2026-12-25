@@ -66,9 +66,14 @@ ok "auth status when logged out: exit 6" is "$RC" 6
 gh2 github auth login
 ok "auth login without a terminal: exit 2" is "$RC" 2
 gh2 github auth logout
-ok "auth logout without --yes: cancelled (7)" is "$RC" 7
+ok "auth logout without a terminal or --yes: exit 2" is "$RC" 2
+ok "auth logout without a terminal: hints --yes" has "$ERR" "c2 --yes github auth logout"
 gh2 github auth setup-git
-ok "auth setup-git without --yes: cancelled (7)" is "$RC" 7
+ok "auth setup-git without a terminal or --yes: exit 2" is "$RC" 2
+ok "auth setup-git without a terminal: hints --yes" has "$ERR" "c2 --yes github auth setup-git"
+ok "neither ran gh" is "$(calls)" ""
+interactive 'n\n' auth c2_github_auth logout
+ok "auth logout declined: cancelled (7)" is "$RC" 7
 gh2 --dry-run github auth logout
 ok "auth logout dry-run: exit 0" is "$RC" 0
 gh2 github auth bogus

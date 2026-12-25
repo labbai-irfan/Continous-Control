@@ -75,6 +75,11 @@ c2_sync_pull() {
     c2_require_repo
     c2_require_no_operation
     c2_require_branch
+    # Git would refuse before fetching, leaving an old FETCH_HEAD behind.
+    if [[ -n "$(git ls-files -u 2>/dev/null)" ]]; then
+        c2_die "$E_REPO_STATE" "There are unresolved conflicts, so nothing can be pulled." \
+            "" "See them:  c2 merge conflicts" "Resolve them, stage them (c2 stage) and commit."
+    fi
     local current=""
     current="$(c2_current_branch)"
 
@@ -154,10 +159,22 @@ c2_sync_pull() {
             "Cancel:  git $op --abort  (restores the state before the pull)"
     fi
     if [[ "$strategy" == "ff-only" ]]; then
-        c2_die "$E_REPO_STATE" "Your branch and $remote/$branch have diverged; a fast-forward is not possible." \
-            "" "Replay your commits on top:  c2 pull --rebase" \
-            "Or merge the two histories:   c2 pull --merge"
+        # A fetch empties FETCH_HEAD first, so it resolves only if the fetch worked.
+        if git rev-parse -q --verify FETCH_HEAD >/dev/null 2>&1; then
+            if ! git merge-base --is-ancestor HEAD FETCH_HEAD &&
+                ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+                c2_die "$E_REPO_STATE" "Your branch and $remote/$branch have diverged; a fast-forward is not possible." \
+                    "" "Replay your commits on top:  c2 pull --rebase" \
+                    "Or merge the two histories:   c2 pull --merge"
+            fi
+            c2_die "$E_GIT" "Fetched $remote/$branch, but Git could not update your branch (git exit $rc)." \
+                "" "Git's message above says why." \
+                "If local changes are in the way, commit them or set them aside:  c2 stash create"
+        fi
+        c2_die "$E_GIT" "Could not fetch $branch from $remote (git exit $rc)." \
+            "" "Check the branch name, the remote, your network, and your credentials."
     fi
     c2_die "$E_GIT" "Pull failed (git exit $rc)." \
-        "" "Check the remote, your network, and your credentials."
+        "" "Git's message above says why." \
+        "Check local changes, the remote, your network, and your credentials."
 }
