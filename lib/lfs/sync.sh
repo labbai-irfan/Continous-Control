@@ -56,7 +56,10 @@ c2_lfs_sync() {
     # The remote that the branch tracks, else the default one.
     local branch="" remote=""
     branch="$(c2_current_branch)"
-    if [[ "$push" == true ]]; then c2_require_branch; fi
+    if [[ "$push" == true ]]; then
+        c2_require_branch
+        c2_require_ref_arg branch "$branch"
+    fi
     if [[ -n "$branch" ]]; then remote="$(git config --get "branch.$branch.remote" || true)"; fi
     if [[ -z "$remote" || "$remote" == . ]]; then remote="${DEFAULT_REMOTE:-origin}"; fi
     git remote get-url "$remote" >/dev/null 2>&1 ||

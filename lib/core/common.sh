@@ -437,11 +437,14 @@ c2_has_commits() {
 #   Danger:  None.
 # ------------------------------------------------------------------------------
 c2_current_branch() {
+    # Not --short: that prints "heads/x" when a tag is called x as well.
+    local ref=""
     if [[ -n "${1:-}" ]]; then
-        git -C "$1" symbolic-ref --quiet --short HEAD 2>/dev/null || true
+        ref="$(git -C "$1" symbolic-ref --quiet HEAD 2>/dev/null)" || return 0
     else
-        git symbolic-ref --quiet --short HEAD 2>/dev/null || true
+        ref="$(git symbolic-ref --quiet HEAD 2>/dev/null)" || return 0
     fi
+    printf '%s\n' "${ref#refs/heads/}"
 }
 
 # ------------------------------------------------------------------------------
@@ -467,6 +470,29 @@ c2_head_short() {
 # ------------------------------------------------------------------------------
 c2_upstream() {
     git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true
+}
+
+# ------------------------------------------------------------------------------
+# c2_upstream_parts
+#   What:    Splits the upstream of the current branch into remote and branch.
+#   Why:     "team/a/b" does not say where the remote name ends, and the upstream
+#            can be a local branch (remote "."). Git's configuration knows.
+#   Args:    None.
+#   Returns: 0 and sets C2_UPSTREAM_REMOTE and C2_UPSTREAM_BRANCH; 1 when there is
+#            no upstream.
+#   Runs:    git rev-parse, git config
+#   Danger:  The branch name was chosen by whoever controls the remote: pass it
+#            through c2_require_ref_arg before giving it to git push or git pull.
+# ------------------------------------------------------------------------------
+c2_upstream_parts() {
+    local current=""
+    C2_UPSTREAM_REMOTE=""
+    C2_UPSTREAM_BRANCH=""
+    current="$(c2_current_branch)"
+    if [[ -z "$current" || -z "$(c2_upstream)" ]]; then return 1; fi
+    C2_UPSTREAM_REMOTE="$(git config --get "branch.$current.remote")"
+    C2_UPSTREAM_BRANCH="$(git config --get "branch.$current.merge")"
+    C2_UPSTREAM_BRANCH="${C2_UPSTREAM_BRANCH#refs/heads/}"
 }
 
 # ------------------------------------------------------------------------------

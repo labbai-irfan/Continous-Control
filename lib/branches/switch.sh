@@ -63,6 +63,7 @@ c2_branches_switch() {
         fi
     fi
 
+    if [[ "$name" == -* ]]; then c2_require_ref_arg branch "$name"; fi
     c2_git_switch "$name"
     c2_is_dry_run || c2_success "Switched to '$name'."
 }

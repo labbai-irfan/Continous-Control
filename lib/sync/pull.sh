@@ -80,15 +80,17 @@ c2_sync_pull() {
 
     # Resolve remote + branch: explicit args, else the configured upstream.
     if [[ -z "$remote" ]]; then
-        local upstream=""
-        upstream="$(c2_upstream)"
-        if [[ -z "$upstream" ]]; then
+        if ! c2_upstream_parts; then
             c2_die "$E_REPO_STATE" "No upstream is set for '$current'." \
                 "" "Set one and push:   git push -u origin $current" \
                 "Or pull explicitly:  c2 pull <remote> <branch>"
         fi
-        remote="${upstream%%/*}"
-        branch="${upstream#*/}"
+        remote="$C2_UPSTREAM_REMOTE"
+        branch="$C2_UPSTREAM_BRANCH"
+        if [[ "$remote" == . ]]; then
+            c2_die "$E_REPO_STATE" "The upstream of '$current' is the local branch '$branch', not a remote." \
+                "" "Take its commits with:  c2 merge $branch   or   c2 rebase $branch"
+        fi
     else
         [[ -n "$branch" ]] || branch="$current"
         if ! git remote get-url "$remote" >/dev/null 2>&1; then
@@ -101,13 +103,21 @@ c2_sync_pull() {
         fi
     fi
 
+    c2_require_ref_arg remote "$remote"
+    c2_require_ref_arg branch "$branch"
+
     local -a gargs=(pull)
     case "$strategy" in
         rebase) gargs+=(--rebase) ;;
         merge) gargs+=(--no-rebase) ;;
         ff-only) gargs+=(--ff-only) ;;
     esac
-    gargs+=("$remote" "$branch")
+    # The full name, so that a tag with the same name is never pulled instead.
+    if git rev-parse -q --verify "refs/remotes/$remote/$branch" >/dev/null; then
+        gargs+=("$remote" "refs/heads/$branch")
+    else
+        gargs+=("$remote" "$branch")
+    fi
 
     c2_section "Pull"
     c2_kv "Branch" "$current"

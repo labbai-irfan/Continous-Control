@@ -147,6 +147,26 @@ c2_require_arg() {
 }
 
 # ------------------------------------------------------------------------------
+# c2_require_ref_arg
+#   What:    Exits when a name would not reach Git as a plain name.
+#   Why:     Git allows branches called "--mirror" or "+main". As an argument of
+#            git push or git pull, the first is an option (some options run a
+#            command) and the second a forced update. A cloned repository can
+#            bring such a name with it, as its default branch.
+#   Args:    $1 - what it is, e.g. "branch"; $2 - the name
+#   Returns: 0, or exits with E_VALIDATION.
+#   Runs:    Nothing external.
+#   Danger:  None.
+# ------------------------------------------------------------------------------
+c2_require_ref_arg() {
+    if [[ "$2" != [-+]* && "$2" != *:* ]]; then return 0; fi
+    c2_display_escape "$2"
+    c2_die "$E_VALIDATION" "Refusing to use this $1 name: $C2_DISPLAY_OUT" \
+        "" "Git would read it as an option or a forced update, not as a name." \
+        "If you did not choose it, be careful with this repository."
+}
+
+# ------------------------------------------------------------------------------
 # c2_validate_branch_name
 #   What:    Exits with an explanation if a branch name is invalid.
 #   Args:    $1 - name

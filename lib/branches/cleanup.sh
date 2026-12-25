@@ -96,7 +96,7 @@ c2_branches_cleanup() {
         # rejects branches merged only into the base. Check the base, then use -D.
         git merge-base --is-ancestor "refs/heads/$b" "refs/heads/$base" ||
             c2_die "$E_REPO_STATE" "'$b' is no longer merged into $base; stopped before deleting it."
-        c2_git branch -D "$b"
+        c2_git branch -D -- "$b"
         n=$((n + 1))
     done
     c2_success "Deleted $n merged branch(es) (base: $base)."

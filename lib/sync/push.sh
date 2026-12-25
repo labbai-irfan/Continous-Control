@@ -86,16 +86,14 @@ c2_sync_push() {
     # Resolve remote + branch: explicit args, else the upstream. With no upstream
     # a normal push refuses; -u names DEFAULT_REMOTE and the current branch.
     if [[ -z "$remote" ]]; then
-        local upstream=""
-        upstream="$(c2_upstream)"
-        if [[ -n "$upstream" ]]; then
-            remote="${upstream%%/*}"
-            branch="${upstream#*/}"
+        if c2_upstream_parts && [[ "$C2_UPSTREAM_REMOTE" != . ]]; then
+            remote="$C2_UPSTREAM_REMOTE"
+            branch="$C2_UPSTREAM_BRANCH"
         elif [[ "$setup" == true ]]; then
             remote="${DEFAULT_REMOTE:-origin}"
             branch="$current"
         else
-            c2_die "$E_REPO_STATE" "No upstream is set for '$current'." \
+            c2_die "$E_REPO_STATE" "No upstream on a remote is set for '$current'." \
                 "" "Publish and set it:  c2 push -u origin $current" \
                 "Or name them:        c2 push <remote> <branch>"
         fi
@@ -112,12 +110,16 @@ c2_sync_push() {
             "" "Configured remotes: $(git remote | tr '\n' ' ')"
     fi
 
+    c2_require_ref_arg remote "$remote"
+    c2_require_ref_arg branch "$branch"
+    c2_require_ref_arg branch "$current"
+
     local protected=false w=""
     for w in ${PROTECTED_BRANCHES:-}; do [[ "$w" == "$branch" ]] && protected=true; done
 
-    # "git push <remote> <name>" pushes the LOCAL branch called <name>, which is
-    # not the current branch when the two names differ. Name both sides then.
-    local refspec="$branch"
+    # Full names: a bare <name> pushes the LOCAL branch or tag called <name>, which
+    # is not always the current branch. Name both sides when they differ.
+    local refspec="refs/heads/$current"
     if [[ "$branch" != "$current" ]]; then
         # Typical cause: a branch started from origin/main tracks main. Never put
         # its commits on a protected branch as a side effect.

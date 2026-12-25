@@ -137,9 +137,10 @@ _c2_github_pr_create() {
     # An upstream with another name (origin/main right after branching from it) is
     # not this branch's own copy on the remote, so it still has to be published.
     remote="${DEFAULT_REMOTE:-origin}"
-    upstream="$(c2_upstream)"
-    if [[ "$upstream" == */"$current" ]]; then
-        remote="${upstream%"/$current"}"
+    c2_require_ref_arg branch "$current"
+    if c2_upstream_parts && [[ "$C2_UPSTREAM_REMOTE" != . && "$C2_UPSTREAM_BRANCH" == "$current" ]]; then
+        remote="$C2_UPSTREAM_REMOTE"
+        upstream="$(c2_upstream)"
         if [[ "$(git rev-list --count "$upstream..HEAD")" != 0 ]]; then push_needed=true; fi
     else
         push_needed=true

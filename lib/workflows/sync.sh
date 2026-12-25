@@ -92,18 +92,23 @@ c2_workflows_sync() {
     current="$(c2_current_branch)"
 
     if [[ -z "$remote" ]]; then
-        local upstream=""
-        upstream="$(c2_upstream)"
-        if [[ -z "$upstream" ]]; then
+        if ! c2_upstream_parts; then
             c2_die "$E_REPO_STATE" "No upstream is set for '$current'." \
                 "" "Publish and set it:  c2 push -u origin $current" \
                 "Or name them:        c2 sync <remote> <branch>"
         fi
-        remote="${upstream%%/*}"
-        branch="${upstream#*/}"
+        remote="$C2_UPSTREAM_REMOTE"
+        branch="$C2_UPSTREAM_BRANCH"
+        if [[ "$remote" == . ]]; then
+            c2_die "$E_REPO_STATE" "The upstream of '$current' is the local branch '$branch', not a remote." \
+                "" "Publish it as its own branch:  c2 push -u ${DEFAULT_REMOTE:-origin} $current"
+        fi
     else
         [[ -n "$branch" ]] || branch="$current"
     fi
+
+    c2_require_ref_arg remote "$remote"
+    c2_require_ref_arg branch "$branch"
 
     c2_section "Sync"
     c2_kv "Branch" "$current"

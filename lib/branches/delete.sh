@@ -77,7 +77,7 @@ c2_branches_delete() {
         [[ "$protected" == true ]] && warn="$warn  '$name' is a PROTECTED branch."
         c2_confirm_force "$warn" "$(c2_format_cmd git branch -D "$name")" "$name"
         if c2_is_dry_run; then c2_info "[dry-run] Would run: git branch -D $name"; return 0; fi
-        c2_git branch -D "$name"
+        c2_git branch -D -- "$name"
         c2_success "Deleted '$name'.${sha:+  Recover it with:  git branch $name $sha}"
         return 0
     fi
@@ -88,7 +88,7 @@ c2_branches_delete() {
     if c2_is_dry_run; then c2_info "[dry-run] Would run: git branch -d $name"; return 0; fi
 
     local rc=0
-    c2_git_try branch -d "$name" || rc=$?
+    c2_git_try branch -d -- "$name" || rc=$?
     if ((rc != 0)); then
         c2_die "$E_REPO_STATE" "'$name' has commits that are not merged anywhere; nothing was deleted." \
             "" "Delete it anyway (loses those commits):  c2 branch delete $name --force"
