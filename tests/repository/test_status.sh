@@ -582,7 +582,7 @@ test_e2e_args() {
 test_e2e_clean() {
     local d
     d="$(new_repo clean)"
-    st "$d"
+    st "$d" --long
     expect "clean: exit 0, empty stderr" eq "$RC/$ERR" "0/"
     expect "clean: says the working tree is clean" contains "$OUT" "Working tree clean"
     expect "clean: all counts are zero" eq "$(kv "$OUT" Staged)|$(kv "$OUT" Unstaged)|$(kv "$OUT" Untracked)|$(kv "$OUT" Conflicts)" "0 paths|0 paths|0 paths|0 paths"
@@ -594,6 +594,75 @@ test_e2e_clean() {
     st "$d" --json
     expect "clean: JSON valid" json_valid "$OUT"
     expect "clean: JSON clean=true, no files" eq "$(contains "$OUT" '"clean": true' && contains "$OUT" '"files": []' && echo y)" y
+}
+
+# The default output: one line, the files in everyday words, what to do next.
+test_e2e_simple() {
+    local d w
+    first() { printf '%s' "${OUT%%$'\n'*}"; }
+    export LC_ALL=C.UTF-8
+
+    d="$(new_repo s_clean)"
+    st "$d"
+    expect "simple: clean without a remote is one line" eq "$RC/$ERR/$OUT" "0//On main  ·  nothing to save"
+    printf 'x\n' >>"$d/README.md"
+    printf 'x\n' >"$d/n.txt"
+    st "$d"
+    expect "simple: line, files and next steps" eq "$OUT" "$(printf '%s\n' 'On main  ·  2 changes to save' '' \
+        '  changed   README.md' '  new       n.txt' '' 'Next:' \
+        '  c2 save                Save your work' '  c2 diff                See what changed inside the files')"
+    git -C "$d" add n.txt
+    printf 'y\n' >>"$d/n.txt"
+    st "$d"
+    expect "simple: prepared and other changes in two groups" contains "$OUT" "$(printf '%s\n' 'Prepared for the next save:' \
+        '  new       n.txt' '' 'Other changes:' '  changed   README.md' '  changed   n.txt')"
+    git -C "$d" add -A
+    st "$d"
+    expect "simple: everything prepared is one list" lacks "$OUT" "Prepared"
+    git -C "$d" commit -qm x
+    git -C "$d" mv n.txt m.txt
+    st "$d"
+    expect "simple: rename" contains "$OUT" "renamed   n.txt -> m.txt"
+
+    git init -q "$SB/s_empty"
+    st "$SB/s_empty"
+    expect "simple: no commits yet" contains "$OUT" "No commits yet."
+
+    mk_pair s_pair
+    w="$PAIR_WORK"
+    st "$w"
+    expect "simple: in sync suggests nothing" eq "$OUT" "On main  ·  nothing to save"
+    commit_file "$w" l.txt l
+    st "$w"
+    expect "simple: to send" eq "$(first)" "On main  ·  nothing to save  ·  1 commit to send"
+    expect "simple: suggests sync" contains "$OUT" "c2 sync                Send your commits"
+    push_from_other
+    push_from_other
+    git -C "$w" fetch -q
+    st "$w"
+    expect "simple: to send and to get" contains "$(first)" "1 commit to send  ·  2 commits to get"
+    git -C "$w" switch -q -c feat
+    st "$w"
+    expect "simple: not published" contains "$OUT" "not published yet"
+    expect "simple: suggests push" contains "$OUT" "c2 push"
+    git -C "$w" checkout -q --detach
+    st "$w"
+    expect "simple: detached" contains "$OUT" "Not on a branch (at $(git -C "$w" rev-parse --short HEAD))"
+    expect "simple: detached suggests a branch" contains "$OUT" "c2 branch create"
+
+    d="$(mk_conflict_base s_conflict)"
+    git -C "$d" merge side >/dev/null 2>&1 || true
+    st "$d"
+    expect "simple: conflict line" eq "$(first)" "On main  ·  unfinished merge  ·  3 files in conflict"
+    expect "simple: conflict guide and cancel" eq "$(contains "$OUT" 'c2 merge conflicts' && contains "$OUT" 'c2 merge abort' && echo y)" y
+    expect "simple: conflict does not suggest saving" lacks "$OUT" "c2 save"
+    git -C "$d" add -A
+    st "$d"
+    expect "simple: solved, so finish it" contains "$OUT" "c2 merge continue"
+    export LC_ALL=C
+    st "$d"
+    expect "simple: plain ASCII without UTF-8" eq "$(first)" "On main  -  unfinished merge  -  $(git -C "$d" status --porcelain | grep -c .) changes to save"
+    unset LC_ALL
 }
 
 make_dirty_repo() { # <name> -> prints dir
@@ -617,14 +686,14 @@ make_dirty_repo() { # <name> -> prints dir
 test_e2e_dirty() {
     local d
     d="$(make_dirty_repo dirty)"
-    st "$d"
+    st "$d" --long
     expect "dirty: exit 0, empty stderr" eq "$RC/$ERR" "0/"
     expect "dirty: staged 3 (MM counted in staged and unstaged)" eq "$(kv "$OUT" Staged)" "3 paths"
     expect "dirty: unstaged 3" eq "$(kv "$OUT" Unstaged)" "3 paths"
     expect "dirty: untracked 1 (singular)" eq "$(kv "$OUT" Untracked)" "1 path"
     expect "dirty: conflicts 0" eq "$(kv "$OUT" Conflicts)" "0 paths"
     expect "dirty: FILES lists the labelled kinds" eq "$(contains "$OUT" '[staged+unstaged]' && contains "$OUT" '[staged-new]' && contains "$OUT" '[staged-modified]' && contains "$OUT" '[deleted]' && contains "$OUT" '[modified]' && contains "$OUT" '[new]' && echo y)" y
-    expect "dirty: suggests c2 stage and c2 save" eq "$(contains "$OUT" 'c2 stage' && contains "$OUT" 'c2 save' && echo y)" y
+    expect "dirty: suggests c2 save" contains "$OUT" 'c2 save'
     expect "dirty: does not claim the tree is clean" lacks "$OUT" "Working tree clean"
 
     st "$d" -s
@@ -648,7 +717,7 @@ test_e2e_rename() {
     d="$(new_repo rename)"
     commit_file "$d" "old name.txt" "content"
     git -C "$d" mv "old name.txt" "new name.txt"
-    st "$d"
+    st "$d" --long
     expect "rename: shown as old -> new" contains "$OUT" "old name.txt -> new name.txt"
     expect "rename: one staged path" eq "$(kv "$OUT" Staged)" "1 path"
     st "$d" -s
@@ -665,7 +734,7 @@ test_e2e_conflicts() {
     d="$(mk_conflict_base conflict)"
     git -C "$d" merge side >/dev/null 2>&1 || true
     before="$(snapshot "$d")"
-    st "$d"
+    st "$d" --long
     expect "conflict: exit 0 (a conflict is a state, not an error)" eq "$RC/$ERR" "0/"
     expect "conflict: 3 conflicts, none counted as staged/unstaged" eq "$(kv "$OUT" Conflicts)|$(kv "$OUT" Staged)|$(kv "$OUT" Unstaged)" "3 paths|0 paths|0 paths"
     expect "conflict: operation is merge" eq "$(kv "$OUT" Operation)" "merge in progress"
@@ -690,7 +759,7 @@ test_e2e_detached() {
     sha="$(git -C "$d" rev-parse HEAD)"
     short="$(git -C "$d" rev-parse --short HEAD)"
     git -C "$d" checkout -q --detach
-    st "$d"
+    st "$d" --long
     expect "detached: exit 0" eq "$RC/$ERR" "0/"
     expect "detached: says detached" contains "$OUT" "Detached"
     expect "detached: shows the commit" eq "$(kv "$OUT" Commit)" "$short"
@@ -705,7 +774,7 @@ test_e2e_detached() {
 test_e2e_no_upstream() {
     local d
     d="$(new_repo noup)"
-    st "$d"
+    st "$d" --long
     expect "no upstream: exit 0 and no error output" eq "$RC/$ERR" "0/"
     expect "no upstream: clear state" eq "$(kv "$OUT" Upstream)" "Not configured"
     expect "no upstream: relation unknown (never 0)" contains "$OUT" "Unknown (no upstream configured)"
@@ -718,7 +787,7 @@ test_e2e_no_upstream() {
 test_e2e_initial_commit() {
     local d="$SB/initial"
     git init -q "$d"
-    st "$d"
+    st "$d" --long
     expect "initial: exit 0" eq "$RC/$ERR" "0/"
     expect "initial: branch shown, no commit yet" eq "$(kv "$OUT" Branch)" main
     expect "initial: commit explained" contains "$OUT" "none yet (no commits on this branch)"
@@ -734,28 +803,28 @@ test_e2e_initial_commit() {
 test_e2e_ahead_behind() {
     mk_pair ab
     local w="$PAIR_WORK"
-    st "$w"
+    st "$w" --long
     expect "in sync: up to date" eq "$(kv "$OUT" Relation)|$(kv "$OUT" Upstream)" "Up to date|origin/main"
 
     commit_file "$w" "local.txt" "l" "local"
-    st "$w"
+    st "$w" --long
     expect "ahead: Ahead 1, behind 0" eq "$(kv "$OUT" Relation)" "Ahead 1, behind 0"
     st "$w" --json
     expect "ahead json: valid and counts" eq "$(json_valid "$OUT" && contains "$OUT" '"ahead": 1' && contains "$OUT" '"behind": 0' && contains "$OUT" '"relation": "ahead"' && echo y)" y
 
     git -C "$w" reset -q --hard origin/main
     push_from_other
-    st "$w"
+    st "$w" --long
     expect "status does not fetch: remote moved but status still says up to date" eq "$(kv "$OUT" Relation)" "Up to date"
     expect "status did not create FETCH_HEAD" test ! -e "$w/.git/FETCH_HEAD"
     git -C "$w" fetch -q origin
-    st "$w"
+    st "$w" --long
     expect "behind (after a manual fetch): Ahead 0, behind 1" eq "$(kv "$OUT" Relation)" "Ahead 0, behind 1"
     st "$w" --json
     expect "behind json" eq "$(json_valid "$OUT" && contains "$OUT" '"behind": 1' && contains "$OUT" '"relation": "behind"' && echo y)" y
 
     commit_file "$w" "diverge.txt" "d" "diverge"
-    st "$w"
+    st "$w" --long
     expect "diverged: both counts, flagged" eq "$(kv "$OUT" Relation)" "Ahead 1, behind 1 (diverged)"
     st "$w" --json
     expect "diverged json" eq "$(json_valid "$OUT" && contains "$OUT" '"relation": "diverged"' && echo y)" y
@@ -770,7 +839,7 @@ test_e2e_upstream_gone() {
     git -C "$PAIR_OTHER" fetch -q origin
     git -C "$PAIR_OTHER" push -q origin --delete feat 2>/dev/null
     git -C "$w" fetch -q --prune origin
-    st "$w"
+    st "$w" --long
     expect "upstream gone: exit 0, explained" eq "$RC/$(contains "$OUT" 'no longer exists' && echo y)" "0/y"
     st "$w" --json
     expect "upstream gone json: valid, gone true, counts null" eq "$(json_valid "$OUT" && contains "$OUT" '"gone": true' && contains "$OUT" '"ahead": null' && echo y)" y
@@ -787,7 +856,7 @@ op_check() { # <label> <dir> <json key> <other keys...>
     contains "$OUT" "\"$key\": true" || ok=n
     for k in "$@"; do contains "$OUT" "\"$k\": false" || ok=n; done
     expect "$label: only $key is reported" eq "$ok" y
-    st "$d"
+    st "$d" --long
     expect "$label: default output names the operation" eq "$RC/$(contains "$(kv "$OUT" Operation)" "in progress" && echo y)" "0/y"
     after="$(snapshot "$d")"
     expect "$label: status changed nothing" eq "$before" "$after"
@@ -893,7 +962,7 @@ test_e2e_unusual_names() {
     done
     st "$d" -s
     expect "odd names: short output is one line per file (control characters escaped)" eq "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" "$total"
-    st "$d"
+    st "$d" --long
     expect "odd names: default output has no raw tab or newline inside a name" eq "$(contains "$OUT" $'tab\there' && echo y || echo n)" n
     expect "odd names: untracked count matches" eq "$(kv "$OUT" Untracked)" "$total paths"
 }
@@ -904,8 +973,9 @@ test_e2e_file_cap() {
     for i in $(seq 1 55); do printf 'x\n' >"$d/f$i.txt"; done
     st "$d"
     expect "cap: default view stops at 50 and says how many more" contains "$OUT" "and 5 more"
-    expect "cap: the count is still the full 55" eq "$(kv "$OUT" Untracked)" "55 paths"
+    expect "cap: the count is still the full 55" contains "$OUT" "55 changes to save"
     st "$d" --long
+    expect "cap: --long counts 55" eq "$(kv "$OUT" Untracked)" "55 paths"
     expect "cap: --long lists every file" eq "$(lacks "$OUT" 'and 5 more' && echo y)" y
     st "$d" -s
     expect "cap: short lists every file" eq "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" 55
@@ -923,7 +993,7 @@ test_e2e_subdirectory() {
     git -C "$d" commit -qm "add sub/keep.txt"
     printf 'x\n' >"$d/sub/in.txt"
     printf 'y\n' >"$d/top.txt"
-    st "$d/sub"
+    st "$d/sub" --long
     expect "subdir: exit 0" eq "$RC/$ERR" "0/"
     expect "subdir: paths relative to the current folder" eq "$(contains "$OUT" 'in.txt' && contains "$OUT" '../top.txt' && echo y)" y
     expect "subdir: whole repository counted" eq "$(kv "$OUT" Untracked)" "2 paths"
@@ -938,7 +1008,6 @@ test_e2e_suggestions_exist() {
         if ((RC != 0)); then bad+=" $word"; fi
     done
     expect "every command status suggests exists (checked:$(grep -o 'c2 [a-z][a-z-]*' <<<"$ALL_TEXT" | sort -u | cut -d' ' -f2 | tr '\n' ' '))" eq "$bad" ""
-    expect "status never suggests push or sync or fetch" eq "$(grep -ciE 'c2 (push|sync|fetch|pull)' <<<"$ALL_TEXT" || true)" 0
 }
 
 # =============================================================================
@@ -1011,6 +1080,7 @@ run_test test_consumer_unstage_with_conflicts_is_safe
 run_test test_e2e_args
 run_test test_e2e_clean
 run_test test_e2e_dirty
+run_test test_e2e_simple
 run_test test_e2e_rename
 run_test test_e2e_conflicts
 run_test test_e2e_detached

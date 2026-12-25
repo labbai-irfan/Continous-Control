@@ -39,6 +39,14 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 
 ### Changed
 
+- `c2 status` starts with one plain line, then the files and what to do next. The
+  detailed view is `c2 status --long`. `--short` and `--json` are the same as before.
+- `c2 doctor` no longer starts the project setup or creates `.c2/config`. A project
+  without that file is healthy; the checks that need it are skipped.
+- The menu puts the most useful action first and says how much there is to send or get.
+  During a merge or similar, it offers to solve, finish or cancel it.
+- `c2 log` on a terminal shows "2 hours ago" and marks commits that are not sent yet.
+- Wait messages are in plain words and appear only when a command takes a moment.
 - The menu opens with everyday tasks and one line about the repository. The full
   list is under "All commands", with a short description of each command.
 - `c2 save` and `c2 sync` no longer run the project setup, and no longer create
@@ -55,7 +63,7 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 - `c2 maintenance prune --reflog` keeps stashes.
 - `c2 github auth logout` and `setup-git` need `--yes` when there is no terminal.
 - `c2 --dry-run init` only shows what it would do. Dry runs of `save`, `sync`,
-  `doctor`, `config set` and `hooks install` no longer write files.
+  `config set` and `hooks install` no longer write files.
 - `c2 stash apply`, `pop` and `cleanup --drop` accept only `stash@{n}` or `n`.
 - `c2 hooks manage disable` refuses to replace another disabled hook.
 

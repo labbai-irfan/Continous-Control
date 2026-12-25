@@ -30,6 +30,7 @@ _C2_STATUS_HAS_COMMIT=false
 _C2_STATUS_HEAD_FULL=""
 _C2_STATUS_HEAD_SHORT=""
 _C2_STATUS_OPS=""          # newline-separated names from c2_operations_in_progress
+_C2_STATUS_HAS_REMOTE=false
 _C2_STATUS_RELATION=""     # up_to_date | ahead | behind | diverged | unknown
 _C2_STATUS_RELATION_TEXT=""
 
@@ -77,6 +78,9 @@ _c2_status_snapshot() {
     fi
 
     _C2_STATUS_OPS="$(c2_operations_in_progress "$_C2_STATUS_GIT_DIR")"
+
+    _C2_STATUS_HAS_REMOTE=false
+    if [[ -n "$(git remote 2>/dev/null)" ]]; then _C2_STATUS_HAS_REMOTE=true; fi
 
     # Relation to the upstream. Unknown stays unknown: never reported as 0.
     _C2_STATUS_RELATION="unknown"

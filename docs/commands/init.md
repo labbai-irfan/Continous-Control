@@ -27,18 +27,10 @@ After the file exists, view or change it with [`c2 config`](config.md). `c2 conf
 
 Invalid, unreadable, or unsupported `.c2/config` files are not replaced automatically. `--redetect` updates a valid file only.
 
-## Automatic bootstrap
+## When you need it
 
-`c2 doctor` runs this same workflow in-process when `.c2/config` is missing, then continue. `c2 init` itself does not bootstrap again.
-
-| Command | Bootstrap |
-|---------|-----------|
-| `c2 init` | Exempt (owns the workflow) |
-| `c2 config` | Exempt (stored file only; does not initialize) |
-| `c2 clone` | Exempt; writes config after clone |
-| `c2 git-init` | Exempt |
-| `c2 doctor` | Runs it when `.c2/config` is missing |
-| `c2 status`, `stage`, `restore`, … | Not required (Git-only) |
+No command runs `c2 init` for you. Only `c2 config` needs `.c2/config`; `c2 doctor`
+checks more when it exists. `c2 clone` writes the file itself.
 
 ## Exit codes
 

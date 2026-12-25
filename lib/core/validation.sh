@@ -333,8 +333,8 @@ c2_require_repo() {
             "Current folder:" \
             "  $(c2_cwd)" \
             "" \
-            "C2 works inside your project, not the C2 install folder." \
-            "Or cd into your existing project and run the command again."
+            "If you already have a project, go to its folder first:" \
+            "  cd path/to/your/project"
     fi
 }
 

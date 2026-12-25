@@ -170,11 +170,6 @@ c2_main() {
         return 0
     fi
 
-    if [[ "${1:-}" != "-h" && "${1:-}" != "--help" ]]; then
-        c2_load_module init bootstrap
-        c2_init_router_bootstrap "${C2_ROUTE_GROUP}" "${C2_ROUTE_ACTION}" "$@" || return $?
-    fi
-
     c2_router_dispatch "${C2_ROUTE_GROUP}" "${C2_ROUTE_ACTION}" "$@"
 }
 

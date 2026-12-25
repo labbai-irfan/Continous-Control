@@ -7,6 +7,7 @@
 | [commands/init.md](commands/init.md) | `c2 init`: detect the project and write `.c2/config` |
 | [commands/config.md](commands/config.md) | `c2 config` and the `.c2/config` file format |
 | [commands/git-config.md](commands/git-config.md) | `c2 git-config`: Git settings, scopes, confirmation, secrets, exit codes |
+| [development.md](development.md) | Working on C2 itself: layout and tests |
 | [commands/doctor.md](commands/doctor.md) | `c2 doctor`: checks, results, exit codes, JSON, read-only guarantee |
 | [commands/status.md](commands/status.md) | `c2 status`: counts, output modes, conflicts, upstream, JSON schema, exit codes, read-only guarantee |
 | [commands/info.md](commands/info.md) | `c2 info`: repository identity, remotes (redaction), counts, JSON schema, exit codes |

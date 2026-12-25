@@ -254,7 +254,7 @@ test_config_states() {
     out="$(config_case minimal "$VALID_CONFIG")" || true
     expect "optional fields may be absent" contains "$out" "valid=ok"
     out="$(config_case none -)" || true
-    expect "missing configuration fails and skips validation" contains "$out" $'exists=fail\nvalid=skip'
+    expect "missing configuration is optional: skipped, not failed" contains "$out" $'exists=skip\nvalid=skip'
     out="$(config_case unsupported 'version=99\ninitialized=true\n')" || true
     expect "unsupported schema version fails" contains "$out" "valid=fail|Unsupported configuration version: 99"
     expect "unsupported configuration is not usable" contains "$out" $'profile=skip\nusable=false'
@@ -502,42 +502,18 @@ test_e2e_help_and_usage() {
     fi
 }
 
-test_e2e_bootstrap_missing_config() {
-    local dir="" n=0
-    dir="$(mkproj e2e-bootstrap)"
-    run_c2_in "$dir" doctor
-    if ((RC == 124)); then
-        assert_ok "non-interactive doctor does not hang waiting for input" 1
-    else
-        assert_ok "non-interactive doctor does not hang waiting for input" 0
-    fi
-    expect "missing configuration is created and doctor continues (exit 0)" eq "$RC" "0"
-    expect "configuration file was created" test -f "$dir/.c2/config"
-    expect "report is printed after the bootstrap" contains "$OUT" "SUMMARY"
-    expect "configuration is validated after bootstrap" contains "$OUT" "Configuration is valid"
-    n="$(printf '%s\n%s\n' "$OUT" "$ERR" | grep -c 'has not been initialized' || true)"
-    expect "bootstrap runs exactly once" eq "$n" "1"
-
-    run_c2_in "$dir" doctor
-    n="$(printf '%s\n%s\n' "$OUT" "$ERR" | grep -c 'has not been initialized' || true)"
-    expect "valid configuration: no bootstrap, no prompts" eq "$n" "0"
-    expect "valid configuration: doctor succeeds" eq "$RC" "0"
-}
-
-test_e2e_skip_bootstrap_reports_missing() {
+test_e2e_missing_config() {
     local dir=""
-    dir="$(mkproj e2e-skipboot)"
-    RC=0
-    (cd "$dir" && C2_SKIP_INIT_BOOTSTRAP=true run_timeout bash "$ROOT/c2.sh" doctor </dev/null \
-        >"$C2_TEST_SANDBOX/so" 2>"$C2_TEST_SANDBOX/se") || RC=$?
-    OUT="$(<"$C2_TEST_SANDBOX/so")"
-    expect "without bootstrap, a missing configuration is a failure" eq "$RC" "1"
-    expect "the failure says how to fix it" contains "$OUT" "Run: c2 init"
-    if [[ ! -e "$dir/.c2/config" ]]; then
-        assert_ok "doctor itself never creates configuration" 0
-    else
-        assert_ok "doctor itself never creates configuration" 1
-    fi
+    dir="$(mkproj e2e-noconfig)"
+    run_c2_in "$dir" doctor
+    expect "missing configuration: nothing failed (exit 0)" eq "$RC" "0"
+    expect "missing configuration: the report comes at once" eq "$(printf '%s\n%s\n' "$OUT" "$ERR" | grep -cE 'Analyzing project|INITIALIZATION' || true)" "0"
+    expect "missing configuration: a full report" contains "$OUT" "SUMMARY"
+    expect "missing configuration: points to c2 init" contains "$OUT" "Optional: c2 init"
+    expect "doctor never creates configuration" test ! -e "$dir/.c2"
+    write_config "$dir" "$FULL_CONFIG"
+    run_c2_in "$dir" doctor
+    expect "with a configuration: no pointer to c2 init" eq "$([[ "$OUT" == *"Optional: c2 init"* ]] && echo shown)" ""
 }
 
 test_e2e_invalid_config_untouched() {
@@ -567,38 +543,13 @@ test_e2e_invalid_config_untouched() {
     expect "unsupported schema: reported" contains "$OUT" "Unsupported configuration version: 99"
 }
 
-test_e2e_bootstrap_failure() {
+test_e2e_c2_is_a_file() {
     local dir=""
-    dir="$(mkproj e2e-bootfail)"
+    dir="$(mkproj e2e-c2file)"
     printf 'not a directory\n' >"$dir/.c2"
     run_c2_in "$dir" doctor
-    expect "bootstrap failure stops doctor with the validation status (4)" eq "$RC" "4"
-    if [[ "$OUT" != *SUMMARY* ]]; then
-        assert_ok "no report is printed after a failed bootstrap" 0
-    else
-        assert_ok "no report is printed after a failed bootstrap" 1
-    fi
-}
-
-test_bootstrap_cancelled() {
-    local dir="" rc=0
-    dir="$(mkproj e2e-cancel)"
-    ROOT="$ROOT" D="$dir" bash --norc --noprofile -c '
-        source "$ROOT/lib/core/common.sh"
-        c2_bootstrap
-        source "$ROOT/lib/core/router.sh"
-        cd "$D"
-        c2_load_module init bootstrap
-        c2_is_interactive() { return 0; }
-        ASSUME_YES=false
-        printf "3\n" | c2_init_router_bootstrap workflows doctor >/dev/null 2>&1
-    ' && rc=0 || rc=$?
-    expect "cancelled bootstrap returns the cancelled status (7)" eq "$rc" "7"
-    if [[ ! -e "$dir/.c2/config" ]]; then
-        assert_ok "cancelled bootstrap writes nothing" 0
-    else
-        assert_ok "cancelled bootstrap writes nothing" 1
-    fi
+    expect "a file named .c2: doctor still reports" contains "$OUT" "SUMMARY"
+    expect "a file named .c2 is left alone" eq "$(<"$dir/.c2")" "not a directory"
 }
 
 test_e2e_not_a_repo() {
@@ -619,9 +570,9 @@ test_e2e_json() {
     local dir="" file="$C2_TEST_SANDBOX/json.txt"
     dir="$(mkproj e2e-json)"
     run_c2_in "$dir" doctor --json
-    expect "JSON (with bootstrap) exits 0" eq "$RC" "0"
+    expect "JSON without a configuration exits 0" eq "$RC" "0"
     expect "JSON stdout starts with an object" eq "${OUT:0:1}" "{"
-    expect "JSON stdout is valid, bootstrap messages stay on stderr" json_valid "$OUT"
+    expect "JSON stdout is valid" json_valid "$OUT"
     expect "JSON has the checks array" contains "$OUT" "\"checks\": ["
 
     write_config "$dir" 'broken\n'
@@ -962,11 +913,9 @@ run_test test_verbose_report
 run_test test_guard_records_internal_errors
 run_test test_json_output
 run_test test_e2e_help_and_usage
-run_test test_e2e_bootstrap_missing_config
-run_test test_e2e_skip_bootstrap_reports_missing
+run_test test_e2e_missing_config
 run_test test_e2e_invalid_config_untouched
-run_test test_e2e_bootstrap_failure
-run_test test_bootstrap_cancelled
+run_test test_e2e_c2_is_a_file
 run_test test_e2e_not_a_repo
 run_test test_e2e_json
 run_test test_e2e_verbose_and_secrets

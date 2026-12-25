@@ -216,6 +216,7 @@ _c2_doctor_check_config() {
     local ex_valid="The file is read as plain KEY=VALUE text. It needs a supported version and initialized=true."
     local ex_profile="The detected project stack is stored in the configuration file."
     C2_DOCTOR_CONFIG_USABLE=false
+    C2_DOCTOR_CONFIG_MISSING=false
 
     if [[ -z "$root" ]]; then
         c2_doctor_record "$C2_DOCTOR_SEC_CONFIG" config_exists skip "Configuration exists" \
@@ -249,8 +250,9 @@ _c2_doctor_check_config() {
             fi
             ;;
         not_configured)
-            c2_doctor_record "$C2_DOCTOR_SEC_CONFIG" config_exists fail "Configuration exists" \
-                "no .c2/config in this project" "$ex_exists" "Run: c2 init"
+            C2_DOCTOR_CONFIG_MISSING=true
+            c2_doctor_record "$C2_DOCTOR_SEC_CONFIG" config_exists skip "Configuration exists" \
+                "not set up (optional)" "$ex_exists" "Run: c2 init"
             c2_doctor_record "$C2_DOCTOR_SEC_CONFIG" config_valid skip "Configuration is valid" \
                 "there is no configuration file" "$ex_valid"
             c2_doctor_record "$C2_DOCTOR_SEC_CONFIG" profile skip "Project profile" \
@@ -304,6 +306,7 @@ _c2_doctor_check_project_health() {
         reason="$C2_DOCTOR_ROOT_REASON"
     elif [[ "$C2_DOCTOR_CONFIG_USABLE" != true ]]; then
         reason="the project configuration is not usable"
+        if [[ "$C2_DOCTOR_CONFIG_MISSING" == true ]]; then reason="needs c2 init (optional)"; fi
     fi
     if [[ -n "$reason" ]]; then
         c2_doctor_record "$C2_DOCTOR_SEC_HEALTH" health skip "Project health" "$reason" \

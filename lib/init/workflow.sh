@@ -4,7 +4,6 @@
 # Load: c2_load_module init workflow
 #
 # c2_init_workflow_run        — full c2 init journey (interactive or automation)
-# c2_init_workflow_bootstrap  — short in-process init used by c2 save & co.
 # ==============================================================================
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then exit 2; fi
 if [[ -n "${_C2_INIT_WORKFLOW_LOADED:-}" ]]; then return 0; fi
@@ -94,59 +93,6 @@ c2_init_workflow_save() {
         return "$E_GENERAL"
     fi
     c2_success "Configuration saved"
-    return 0
-}
-
-# In-process initialization requested by another command ($2 = its name).
-c2_init_workflow_bootstrap() {
-    local root="${1:-}" context="${2:-}" choice=0 automation=false
-    [[ -n "$root" ]] || return 1
-    c2_require_dependencies
-
-    if c2_config_is_bare_repo "$root"; then
-        c2_init_ui_bare_repo "$root"
-        return "$E_REPO_STATE"
-    fi
-    if ! c2_config_require_writable_c2_dir "$root"; then
-        return "$E_VALIDATION"
-    fi
-    if c2_is_automation; then
-        automation=true
-    fi
-
-    if [[ -n "$context" ]]; then
-        c2_section "C2 $(printf '%s' "$context" | tr '[:lower:]' '[:upper:]')"
-        c2_info "This project has not been initialized for C2."
-        c2_info "C2 needs to analyze the project before continuing (same as c2 init)."
-        printf '\n' >&2
-    fi
-
-    c2_init_ui_header
-    c2_init_ui_entry_panel "$root"
-    _c2_init_workflow_detect "$root" false false || return $?
-    c2_project_profile_panel "$root"
-    c2_init_ui_config_state "$root" "new"
-
-    if ! c2_is_true "$automation"; then
-        c2_menu choice "Initialize project to continue?" \
-            "Save configuration and continue" \
-            "Review configuration" \
-            "Cancel"
-        case "$choice" in
-            1) ;;
-            2)
-                c2_init_workflow_review "$root"
-                c2_menu choice "Save configuration now?" "Save and continue" "Cancel"
-                [[ "$choice" -eq 1 ]] || return "$E_CANCELLED"
-                ;;
-            *) return "$E_CANCELLED" ;;
-        esac
-    fi
-
-    c2_init_workflow_save "$root" || return "$E_GENERAL"
-    if [[ -n "$context" ]]; then
-        c2_info "Continuing: c2 ${context}"
-    fi
     return 0
 }
 

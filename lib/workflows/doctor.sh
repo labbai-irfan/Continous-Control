@@ -16,16 +16,13 @@
 #   2. Reset the result store.   5. Return 0, or E_GENERAL if a check failed.
 #   3. Run every check, even after an earlier one failed.
 #
-# BOOTSTRAP
-#   Not done here. c2.sh runs lib/init/bootstrap.sh before dispatch, which
-#   creates a missing .c2/config once. This command then validates whatever is
-#   on disk, so the report always matches the file's real state.
+# A project without .c2/config is fine: save, sync and the rest need only Git. The
+# report then ends with a pointer to c2 init.
 #
 # EXIT STATUS
 #   0           no check failed (warnings and skips do not fail the command)
 #   E_GENERAL   at least one check failed
 #   E_USAGE     unknown option
-#   (bootstrap problems end the command earlier with their own status)
 # ==============================================================================
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     echo "ERROR: ${BASH_SOURCE[0]} is a library and must be sourced, not executed." >&2
@@ -72,8 +69,8 @@ Results:
 
 Exit status: 0 when nothing failed (warnings are fine), 1 when a check failed.
 
-If the project has no .c2/config yet, C2 sets it up first (the same steps as
-c2 init), then continues. An invalid .c2/config is reported and never replaced.
+A project without .c2/config is fine; the checks that need it are skipped. An
+invalid .c2/config is reported and never replaced.
 
 Examples:
   c2 doctor
@@ -84,8 +81,7 @@ HELP
 }
 
 # Sets C2_DOCTOR_OPT_*. Returns 0, or 2 for an unknown argument (in
-# C2_DOCTOR_OPT_BAD_ARG). Prints nothing and never exits, so the bootstrap can
-# call it too.
+# C2_DOCTOR_OPT_BAD_ARG). Prints nothing and never exits.
 c2_workflows_doctor_parse_args() {
     local arg=""
     C2_DOCTOR_OPT_VERBOSE=false
@@ -169,12 +165,7 @@ _c2_workflows_doctor_print_report() {
         fi
     done
 
-    # The setup step already printed a "C2 DOCTOR" banner; do not repeat it.
-    if [[ "${C2_INIT_BOOTSTRAP_RAN:-false}" == true ]]; then
-        c2_section "C2 DOCTOR REPORT"
-    else
-        c2_section "C2 DOCTOR"
-    fi
+    c2_section "C2 DOCTOR"
     for sec in ${sections[@]+"${sections[@]}"}; do
         printf '\n%s%s%s\n' "$C_BOLD" "$sec" "$C_RESET"
         for i in "${!_C2_DOCTOR_ID[@]}"; do
@@ -203,6 +194,9 @@ _c2_workflows_doctor_print_report() {
         *) color="$C_SUCCESS" ;;
     esac
     printf '\nResult: %s%s%s\n' "$color" "$(_c2_workflows_doctor_result_text)" "$C_RESET"
+    if [[ "${C2_DOCTOR_CONFIG_MISSING:-false}" == true ]]; then
+        printf '\nOptional: c2 init sets up this project (language, tools, .env) for more checks.\n'
+    fi
     if [[ "$verbose" != true ]]; then
         printf '\nRun c2 doctor --verbose for details.\n'
     fi

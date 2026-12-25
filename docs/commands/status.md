@@ -14,8 +14,8 @@ It is read-only, never fetches, and works without `.c2/config`. It is different 
 
 | Flag | Output |
 |------|--------|
-| *(none)* | REPOSITORY, CHANGES (counts), FILES, NEXT ACTIONS. At most 50 files are listed, then `... and N more` |
-| `--long` | Everything above with every file, the root path, the full commit id, and Git's own `git status` text |
+| *(none)* | One line about the branch, the changed files, and what to do next (see below). At most 50 files are listed, then `... and N more` |
+| `--long` | Every detail: REPOSITORY, CHANGES (counts), FILES, NEXT ACTIONS, the root path, the full commit id, and Git's own `git status` text |
 | `-s`, `--short` | One `XY path` line per file, no headings. Nothing is printed for a clean tree |
 | `--json` | One JSON document on stdout and nothing else |
 | `-h`, `--help` | Usage |
@@ -24,11 +24,32 @@ Combining two output modes, a positional argument, `-- x` or an unknown option e
 
 All informational output goes to stdout. stderr is used only for errors and warnings.
 
-## What it reports
+## Default output
+
+```text
+On main  ·  2 changes to save  ·  1 commit to send
+
+  changed   a.txt
+  new       new.txt
+
+Next:
+  c2 save                Save your work
+  c2 diff                See what changed inside the files
+  c2 sync                Send your commits
+```
+
+- "to send" and "to get" are ahead and behind, as of the last sync or fetch. "Not
+  published yet" means that a remote exists but the branch has no upstream.
+- If only some files are staged, they are listed as "Prepared for the next save", and
+  the rest as "Other changes".
+- During a merge or a similar operation, "Next" shows how to finish or cancel it.
+- Scripts should use `--json` or `--short`. The default text can change.
+
+## What `--long` reports
 
 - **Repository**: branch (or "Detached HEAD"), commit (short id; full id in `--long`), upstream, relation to the upstream, operation in progress.
 - **Upstream**: `Not configured` when there is none (a state, not an error). `Up to date`, `Ahead N, behind M`, `(diverged)`, or `Unknown (...)` with the reason (no upstream, detached HEAD, upstream branch no longer exists). Unknown is never shown as 0.
-- **No fetch**: counts use the remote-tracking branch as last fetched. Run `git fetch` to refresh them. Status does not do it.
+- **No fetch**: counts use the remote-tracking branch as last fetched. Run `c2 fetch` to refresh them. Status does not do it.
 - **Operations**: merge, rebase, am, cherry-pick, revert, bisect. Detection is file-based (`MERGE_HEAD`, `rebase-merge/`, `rebase-apply/`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `BISECT_LOG`) in the work tree's own Git directory, so a linked worktree reports its own operation. A multi-commit cherry-pick or revert that has stopped between commits (sequencer only) is not detected.
 
 ## Counting rules
@@ -47,9 +68,9 @@ A path with both an index and a work-tree change (`MM`, `AM`, `RM`) counts once 
 
 `XY`: `X` is the index, `Y` the work tree. `M` modified, `A` added, `D` deleted, `R` renamed, `C` copied, `T` type change, `??` untracked.
 
-FILES labels: `new`, `modified`, `deleted`, `added` (intent to add), `typechange`, `renamed`, `copied`, `staged-new`, `staged-modified`, `staged-deleted`, `staged-renamed`, `staged-copied`, `staged-typechange`, `staged+unstaged`, `conflict`.
+FILES labels (`--long`): `new`, `modified`, `deleted`, `added` (intent to add), `typechange`, `renamed`, `copied`, `staged-new`, `staged-modified`, `staged-deleted`, `staged-renamed`, `staged-copied`, `staged-typechange`, `staged+unstaged`, `conflict`.
 
-Conflicts use both letters: `UU` both modified, `AA` both added, `DD` both deleted, `AU` added by us, `UA` added by them, `DU` deleted by us, `UD` deleted by them. With conflicts C2 explains how to resolve them (edit, `c2 stage <path>`, then the Git continue or abort command for the active operation). It never resolves, aborts or saves anything. It suggests no `c2 save` while conflicts exist.
+Conflicts use both letters: `UU` both modified, `AA` both added, `DD` both deleted, `AU` added by us, `UA` added by them, `DU` deleted by us, `UD` deleted by them. With conflicts `--long` explains how to resolve them (edit, `c2 stage <path>`, then the Git continue or abort command for the active operation). It never resolves, aborts or saves anything. It suggests no `c2 save` while conflicts exist.
 
 ## Short output versus `git status --short`
 

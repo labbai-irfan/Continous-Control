@@ -56,15 +56,42 @@ c2_spinner_message_for() {
         printf '%s' "Working"
         return 0
     fi
-    if [[ "$1" == "git" && -n "${2:-}" ]]; then
-        printf 'Running git %s' "$2"
-        return 0
+    local word=""
+    if [[ "$1" == git ]]; then
+        # The first word that is not a global option of Git (-c takes a value).
+        shift
+        while (($# > 0)); do
+            case "$1" in
+                -c | -C) shift ;;
+                -*) ;;
+                *) word="$1"; break ;;
+            esac
+            shift || true
+        done
+        case "$word" in
+            add | rm | update-index) word="Preparing your changes" ;;
+            commit) word="Saving" ;;
+            clone) word="Cloning" ;;
+            fetch | ls-remote) word="Looking for new commits" ;;
+            pull) word="Getting new commits" ;;
+            push) word="Sending your commits" ;;
+            merge) word="Merging" ;;
+            rebase) word="Rebasing" ;;
+            branch | for-each-ref) word="Loading branches" ;;
+            switch | checkout) word="Switching" ;;
+            tag) word="Loading tags" ;;
+            stash) word="Working on the stash" ;;
+            log | reflog | rev-list | shortlog | show) word="Loading the history" ;;
+            status | diff | ls-files) word="Looking at your changes" ;;
+            gc | maintenance | repack | prune | fsck) word="Tidying up" ;;
+            *) word="Working" ;;
+        esac
+    elif [[ "$1" == gh ]]; then
+        word="Asking GitHub"
+    else
+        word="Running $1"
     fi
-    if [[ "$1" == "gh" && -n "${2:-}" ]]; then
-        printf 'Running gh %s' "$2"
-        return 0
-    fi
-    printf 'Running %s' "$1"
+    printf '%s' "$word"
 }
 
 # ------------------------------------------------------------------------------
@@ -73,6 +100,8 @@ c2_spinner_message_for() {
 # ------------------------------------------------------------------------------
 _c2_spinner_loop() {
     local msg="$1" frames='|/-\' i=0 c
+    # Most commands are done before this, and a line that only flashes is noise.
+    sleep 0.3
     while true; do
         c="${frames:i:1}"
         printf '\r%s %s %s' "$C_INFO" "$msg" "$c" >&2

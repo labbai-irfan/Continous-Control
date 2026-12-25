@@ -1,75 +1,89 @@
 # C2
 
-C2 is a Bash CLI for Git projects: clone, configure, inspect, stage, and save work with a consistent command router.
+C2 makes everyday Git easy. Save your work, send it, and take a step back, with
+plain words and a menu instead of a list of Git commands to remember.
 
-## Commands
+```text
+$ c2
+C2  v0.1.0  Git + GitHub automation
+────────────────────────────────────
+On main  ·  2 changes to save  ·  1 commit to send
 
-```bash
-./c2.sh --help
-./c2.sh init
-./c2.sh init --yes --no-setup
-./c2.sh config
-./c2.sh git-config
-./c2.sh git-config set user.email me@example.com
-./c2.sh save -m "WIP: login form"
-./c2.sh undo
-./c2.sh git-init my-app --gitignore nodejs
-./c2.sh clone https://github.com/owner/repo.git my-app --no-setup
-./c2.sh status
-./c2.sh info
-./c2.sh stage --all
-./c2.sh diff
-./c2.sh doctor
+What do you want to do?  (number or arrow keys, then Enter)
+────────────────────────────────────
+
+ 1. Save my work
+ 2. Sync: send 1 commit
+ 3. See what changed
+ 4. Switch to another branch
+ 5. Start a new branch
+ 6. Undo the last step
+ 7. Recent commits
+ 8. All commands
+ 9. Help
+ 0. Exit
 ```
 
-`c2 init` initializes a Git project: it detects the stack and writes `.c2/config`. `c2 config` shows and edits that stored file. It does not initialize a project, and `c2 config init` is not a command.
+## Install
 
-`c2 save` saves your work in one step and `c2 undo` takes back the last step; both need Git only. `c2 doctor` initializes the project when `.c2/config` is missing, then runs a read-only health check of C2 and the project; it never repairs anything and never replaces an invalid `.c2/config`. `c2 clone` does not need a local configuration before cloning; it writes `.c2/config` after a successful clone. `c2 git-init` only creates the Git repository.
-
-`c2 status` shows what is happening in the repository right now (changed files, ahead/behind). `c2 info` shows what the repository is (location, revision, latest commit, remotes with credentials hidden, commit/tag/stash counts). Both are read-only; `info` never uses the network and needs no `.c2/config`. `c2 doctor` checks the environment.
-
-**Two kinds of configuration, two commands.** `c2 config` is C2's own project configuration (`.c2/config`). `c2 git-config` is Git's configuration (`user.name`, `user.email`, `init.defaultBranch`, ...): it wraps `git config`, writes to the repository (local) scope by default, and asks before it changes your global or system settings. Neither command touches the other's data, and the old `c2 repository config` route no longer exists. See [docs/commands/git-config.md](docs/commands/git-config.md).
-
-## Layout
-
-`c2.sh` loads `lib/core`, resolves the command in `lib/core/router.sh`, and dispatches one module.
-
-| Folder | Owns |
-|--------|------|
-| `lib/init/` | `c2 init`: workflow, screens, diff, automatic bootstrap (`c2_init_router_bootstrap`, `c2_init_ensure_project`) |
-| `lib/config/` | `.c2/config` and `c2 config`: store, state, validation |
-| `lib/git-config/` | `c2 git-config` (`show`, `get`, `set`, `unset`, `list`): Git settings through `git config`, never `.c2/config` |
-| `lib/project/` | Shared by init and clone: profile, detect, select, setup, health |
-| `lib/clone/` | `c2 clone` only |
-| `lib/info/` | `c2 info` only: collect (read Git) and render (text, JSON) |
-| `lib/workflows/` | Guided commands: `save`, `doctor` (options, report, exit status) |
-| `lib/doctor/` | The `c2 doctor` checks and result store (a library, not a command) |
-| `lib/changes/` | Changed-file lists shared by `status` and the staging commands |
-| `lib/core/settings.sh` | Install-wide settings (`LOG_LEVEL`, ...), separate from the project's `.c2/config` |
-
-Router group folders (`repository`, `staging`, `workflows`, ...) hold commands only; anything shared lives in a support folder. See [lib/LIBRARY.md](lib/LIBRARY.md).
-
-## Testing
+You need Git 2.23 or newer and Bash 4.4 or newer.
 
 ```bash
-bash tests/run-tests.sh
-shellcheck --severity=warning c2.sh   # or any other script; CI checks them all
+git clone <this repository> ~/c2
+mkdir -p ~/.local/bin
+ln -s ~/c2/bin/c2 ~/.local/bin/c2
+c2 --version
 ```
 
-CI runs ShellCheck and the suite on Linux for every push and pull request. macOS and Windows also run, but do not block yet.
+If `c2` is not found, `~/.local/bin` is not on your `PATH`. On macOS and Windows,
+follow the [installation page](docs/installation.md). It also shows how to turn on
+the Tab key.
 
-## Docs
+## Your first save
 
-- [c2 init](docs/commands/init.md)
-- [c2 config](docs/commands/config.md)
-- [c2 doctor](docs/commands/doctor.md)
-- [c2 info](docs/commands/info.md)
+```bash
+cd path/to/your/project
+c2 status     # what has changed
+c2 save       # choose the files, write a message, done
+```
+
+Saved too early? `c2 undo` takes the last step back and keeps your files.
+
+## Everyday commands
+
+| Command | What it does |
+|---------|--------------|
+| `c2` | Opens the menu |
+| `c2 status` | Shows what has changed and what to do next |
+| `c2 save` | Saves your work (stage and commit) |
+| `c2 sync` | Gets new commits and sends yours |
+| `c2 switch` | Goes to another branch |
+| `c2 undo` | Takes back the last step |
+| `c2 log` | Shows recent commits, and which are not sent yet |
+| `c2 merge conflicts` | Solves conflicts step by step |
+| `c2 doctor` | Checks that everything is set up |
+
+No project yet? `c2 clone <url>` copies one and `c2 git-init` starts a new one.
+
+C2 asks before it does anything that can lose work. Put `--dry-run` before a command
+to see what it would run: `c2 --dry-run save -m "test"`.
+
+## Good to know
+
+- C2 runs ordinary Git commands on ordinary repositories. You can use Git and C2 side
+  by side, and stop using C2 at any time.
+- `c2 init` is optional. It finds out what kind of project you have and writes
+  `.c2/config`, which gives `c2 doctor` more to check.
+- `c2 config` is about that file. `c2 git-config` is about Git's own settings, such as
+  your name and email. See [git-config](docs/commands/git-config.md).
+
+## More
+
 - [All commands](docs/commands.md)
 - [Installation](docs/installation.md)
+- [Settings](docs/configuration.md)
+- [Troubleshooting](docs/troubleshooting.md)
 - [Changelog](CHANGELOG.md)
-- [Settings and project configuration](docs/configuration.md)
-- [Library layout](lib/LIBRARY.md)
-- [Init modules](lib/init/README.md)
-- [Config modules](lib/config/README.md)
-- [Project modules](lib/project/README.md)
-- [Clone layout](lib/clone/README.md)
+- [Working on C2 itself](docs/development.md)
+
+License: [MIT](LICENSE)

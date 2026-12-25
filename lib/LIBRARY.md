@@ -85,7 +85,7 @@ c2_load_module changes files
 
 | Folder | Owns | Map |
 |--------|------|-----|
-| `lib/init/` | `c2 init`: workflow, screens, diff, automatic bootstrap | [`init/README.md`](init/README.md) |
+| `lib/init/` | `c2 init`: workflow, screens, diff | [`init/README.md`](init/README.md) |
 | `lib/config/` | `.c2/config` and `c2 config`: store, state, validation | [`config/README.md`](config/README.md) |
 | `lib/git-config/` | `c2 git-config` (`show`, `get`, `set`, `unset`, `list`, shared `common.sh`): Git settings through `git config`, never `.c2/config` | [`git-config/README.md`](git-config/README.md) |
 | `lib/project/` | Shared by init and clone: profile, detect, select, setup, health, gitignore, env | [`project/README.md`](project/README.md) |

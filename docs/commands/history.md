@@ -12,7 +12,9 @@ stdout (no pager).
 c2 log [-n N] [--graph] [--author A] [--since DATE] [-- path]
 ```
 
-A readable history: short hash, date, author, subject. `-n` (or `--number`) limits the count
+A readable history: short hash, date, author, subject. On a terminal the date is
+"2 hours ago", and commits that are not sent yet have a mark (`↑`). Redirected output
+has the date as `2026-01-31` and no marks. `-n` (or `--number`) limits the count
 (default `HISTORY_LIMIT`, 20); `--graph` draws branch/merge lines; `--author`
 and `--since` filter; paths go **after `--`** (`c2 log -- src/app.js`). A bare
 positional is rejected with guidance (use `--` for paths). Exit: 0, 2 (bad `-n`

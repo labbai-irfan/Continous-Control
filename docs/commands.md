@@ -85,7 +85,8 @@ Put them before the command: `c2 -y clone ...`
 ## The menu, typing mistakes and the Tab key
 
 - `c2` alone opens a menu with the everyday tasks and one line about the
-  repository. **All commands** leads to every group.
+  repository. The most useful action comes first, so the order changes with the state of
+  your work. **All commands** leads to every group.
 - A mistyped command stops with exit 2 and a suggestion: `c2 statsu` answers
   "Did you mean: c2 status". Nothing runs by itself.
 - `c2 completion bash` and `c2 completion zsh` print a script for the Tab key. See
@@ -97,7 +98,7 @@ Put them before the command: `c2 -y clone ...`
 |---------|----------|----------------|--------------------|
 | `c2 status` | What is changing right now? | Reads Git state | No |
 | `c2 info` | What is this repository? | Reads Git state | No |
-| `c2 doctor` | Are C2 and the project healthy? | Reads; creates `.c2/config` once if missing | Created if missing |
+| `c2 doctor` | Are C2 and the project healthy? | Reads only | No, but it checks more with it |
 | `c2 config` | What is C2's saved project profile? | `.c2/config` | Yes (stops and says `c2 init`) |
 | `c2 git-config` | What are my Git settings, and change them | Git's own config files, via `git config` | No |
 | `c2 preferences` | How should C2 behave on this machine (interaction mode)? | `$XDG_CONFIG_HOME/c2/config` | No |
@@ -108,7 +109,7 @@ Put them before the command: `c2 -y clone ...`
 
 ## Commands that need `.c2/config`
 
-Only `c2 config` and `c2 doctor`. `c2 doctor` creates the file when it is missing, then continues; an invalid or unreadable file is never overwritten, and `doctor` reports it. Everything else, including `save` and `sync`, works with Git only.
+Only `c2 config`. Everything else works with Git only. `c2 doctor` skips the checks that need the file when it is missing, and reports an invalid one without changing it.
 
 ## Exit codes
 

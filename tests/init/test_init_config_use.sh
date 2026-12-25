@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# C2 - tests/init/test_init_bootstrap.sh
+# C2 - tests/init/test_init_config_use.sh
 # ==============================================================================
 set -euo pipefail
 
@@ -87,7 +87,7 @@ test_save_ignores_invalid_config() {
     assert_ok "c2 save works with an invalid .c2/config and leaves it alone" $?
 }
 
-test_config_no_recursion() {
+test_init_automation() {
     bash --norc --noprofile -c "
         set -e
         source '$ROOT/lib/core/common.sh'
@@ -95,12 +95,9 @@ test_config_no_recursion() {
         export ASSUME_YES=true
         d=\$(mktemp -d)
         git -C \"\$d\" init -q
-        c2_load_module init bootstrap
-        export C2_SKIP_INIT_BOOTSTRAP=false
-        C2_INIT_BOOTSTRAP_DEPTH=0
         '$ROOT/c2.sh' init --path \"\$d\" --yes --no-setup
     "
-    assert_ok "c2 init does not recurse bootstrap" $?
+    assert_ok "c2 init --yes works" $?
 }
 
 test_status_does_not_bootstrap() {
@@ -118,49 +115,6 @@ test_status_does_not_bootstrap() {
     fi
 }
 
-test_ensure_twice_skips_second_detect() {
-    local dir="$C2_TEST_SANDBOX/ensure-twice"
-    mkdir -p "$dir"
-    git -C "$dir" init -q
-    bash --norc --noprofile -c "
-        set -e
-        source '$ROOT/lib/core/common.sh'
-        c2_bootstrap
-        export ASSUME_YES=true
-        cd '$dir'
-        c2_load_module init bootstrap
-        c2_init_ensure_project save >/tmp/c2-ensure-1.\$\$ 2>&1
-        c2_init_ensure_project save >/tmp/c2-ensure-2.\$\$ 2>&1
-        grep -q 'Analyzing project' /tmp/c2-ensure-1.\$\$
-        if grep -q 'Analyzing project' /tmp/c2-ensure-2.\$\$; then
-            exit 1
-        fi
-        rm -f /tmp/c2-ensure-1.\$\$ /tmp/c2-ensure-2.\$\$
-    "
-    assert_ok "second ensure_configured does not detect again" $?
-}
-
-test_cancel_stops() {
-    local dir="$C2_TEST_SANDBOX/ensure-cancel"
-    mkdir -p "$dir"
-    git -C "$dir" init -q
-    bash --norc --noprofile -c "
-        source '$ROOT/lib/core/common.sh'
-        c2_bootstrap
-        export ASSUME_YES=false
-        cd '$dir'
-        c2_load_module init bootstrap
-        c2_is_interactive() { return 0; }
-        printf '3\n' | c2_init_ensure_project save >/dev/null 2>&1
-    " && rc=0 || rc=$?
-    if ((rc == 7)) && [[ ! -f "$dir/.c2/config" ]]; then
-        assert_ok "cancelled configuration stops the command" 0
-    else
-        echo "rc=$rc" >&2
-        assert_ok "cancelled configuration stops the command" 1
-    fi
-}
-
 # A committed, dirty repository with no .c2/config.
 _make_unconfigured() {
     c2_test_make_repo "$1"
@@ -169,7 +123,7 @@ _make_unconfigured() {
 
 test_dry_run_writes_nothing() {
     local dir="" cmd="" out="" rc=0 n=0
-    for cmd in "save -m x" "doctor" "init" "init --yes --setup"; do
+    for cmd in "save -m x" "init" "init --yes --setup"; do
         n=$((n + 1))
         dir="$C2_TEST_SANDBOX/dry-$n"
         _make_unconfigured "$dir"
@@ -217,10 +171,8 @@ test_diff_escapes_stored_values() {
 test_save_needs_no_config
 test_save_uses_existing_config
 test_save_ignores_invalid_config
-test_config_no_recursion
+test_init_automation
 test_status_does_not_bootstrap
-test_ensure_twice_skips_second_detect
-test_cancel_stops
 test_dry_run_writes_nothing
 test_init_action_help
 test_diff_escapes_stored_values

@@ -98,6 +98,5 @@ c2_init_init() {
         automation=true
     fi
     [[ "${LOG_LEVEL:-}" == "debug" ]] && verbose=true
-    C2_SKIP_INIT_BOOTSTRAP=true
     c2_init_workflow_run "$start" "$setup_mode" "$automation" "$redetect" "$verbose"
 }

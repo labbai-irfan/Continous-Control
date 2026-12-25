@@ -22,7 +22,7 @@ The group name has a hyphen. `c2_module_function` maps it to `_` (`git-config sh
 - **Local is the default write scope.** `--global` and `--system` go through `c2_git_config_confirm_write`: it explains the change, then asks (default no). With no terminal it exits 2 unless `--yes` was given, so it can never hang on a prompt. `--dry-run` asks nothing and changes nothing.
 - **Secrets are never shown.** `c2_git_config_display_value` is the only way values reach the screen: `***` for secret-looking names, URL credentials masked. Writes go through `c2_git_config_apply`, which logs and dry-run prints a pre-redacted description instead of the real arguments.
 - **Unset is not a failure.** An unset key exits 4 (`E_VALIDATION`); a Git failure exits 5 (`E_GIT`). Key shape is validated first, so Git's exit 1 can only mean "not set".
-- **No bootstrap.** `c2 git-config` never reads, requires or creates `.c2/config` (`c2_init_command_requires_bootstrap` does not list it).
+- **No setup needed.** `c2 git-config` never reads, requires or creates `.c2/config`.
 - **No outside effects.** Reads are read-only. Only `set` and `unset` write, only the chosen scope's file, only through `c2_git_config_apply`.
 
 ## Not here

@@ -660,25 +660,53 @@ c2_group_menu() {
 }
 
 # One line about the current repository, for the top of the menu.
-_c2_home_status() {
-    local branch="" op="" counts="" n=0 line=""
-    branch="$(c2_current_branch)"
-    c2_display_escape "${branch:-no branch}"
-    line="On $C2_DISPLAY_OUT"
-    op="$(c2_operation_in_progress)"
-    if [[ -n "$op" ]]; then line+="  ·  unfinished $op"; fi
-    n="$(git status --porcelain 2>/dev/null | grep -c . || true)"
-    case "$n" in
-        0) line+="  ·  nothing to save" ;;
-        1) line+="  ·  1 change to save" ;;
-        *) line+="  ·  $n changes to save" ;;
-    esac
-    counts="$(git rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null || true)"
-    if [[ "$counts" =~ ^([0-9]+)[[:space:]]+([0-9]+)$ ]]; then
-        if ((BASH_REMATCH[2] > 0)); then line+="  ·  ${BASH_REMATCH[2]} to send"; fi
-        if ((BASH_REMATCH[1] > 0)); then line+="  ·  ${BASH_REMATCH[1]} to get"; fi
+# Fills _C2_HOME_ENTRIES for a repository, the most useful action first. Reads the
+# result store of c2_status_collect. In the normal case there are always the same
+# seven, so "All commands" and "Help" keep their numbers.
+_C2_HOME_ENTRIES=()
+_c2_home_entries() {
+    local op="" sync="Sync: get and send commits|workflows sync" save="Save my work|workflows save"
+    local see="See what changed|repository status" log="Recent commits|history log" get="" send=""
+    local -a move=("Switch to another branch|branches switch" "Start a new branch|branches create"
+        "Undo the last step|recovery undo")
+    op="$(_c2_status_blocking_op)"
+
+    # Nothing else works until this is finished.
+    if ((_C2_CHANGES_N_CONFLICTS > 0)) || [[ -n "$op" && "$op" != am ]]; then
+        _C2_HOME_ENTRIES=()
+        if ((_C2_CHANGES_N_CONFLICTS > 0)); then _C2_HOME_ENTRIES+=("Solve the conflicts|merge conflicts"); fi
+        case "$op" in
+            merge | rebase)
+                ((_C2_CHANGES_N_CONFLICTS > 0)) || _C2_HOME_ENTRIES+=("Finish the $op|$op continue")
+                _C2_HOME_ENTRIES+=("Cancel the $op|$op abort")
+                ;;
+            cherry-pick | revert)
+                ((_C2_CHANGES_N_CONFLICTS > 0)) || _C2_HOME_ENTRIES+=("Finish the $op|recovery $op --continue")
+                _C2_HOME_ENTRIES+=("Cancel the $op|recovery $op --abort")
+                ;;
+        esac
+        _C2_HOME_ENTRIES+=("$see" "$log")
+        return 0
     fi
-    printf '%s\n' "$line"
+
+    if _c2_status_unpublished; then
+        sync="Publish this branch|sync push"
+    elif ((${_C2_CHANGES_AHEAD:-0} + ${_C2_CHANGES_BEHIND:-0} > 0)); then
+        if ((_C2_CHANGES_BEHIND > 0)); then get="get $(_c2_status_count "$_C2_CHANGES_BEHIND" commit)"; fi
+        if ((_C2_CHANGES_AHEAD > 0)); then send="send $(_c2_status_count "$_C2_CHANGES_AHEAD" commit)"; fi
+        sync="Sync: $get${get:+${send:+ and }}$send|workflows sync"
+    fi
+    if ((${#_C2_CHANGES_REC_XY[@]} > 0)); then
+        if [[ "$_C2_STATUS_HAS_REMOTE" == true ]]; then
+            _C2_HOME_ENTRIES=("$save" "$sync" "$see" "${move[@]}" "$log")
+        else
+            _C2_HOME_ENTRIES=("$save" "$see" "${move[@]}" "$log" "$sync")
+        fi
+    elif [[ "$_C2_STATUS_HAS_REMOTE" == true ]]; then
+        _C2_HOME_ENTRIES=("$sync" "${move[@]}" "$log" "$see" "$save")
+    else
+        _C2_HOME_ENTRIES=("${move[@]}" "$log" "$see" "$save" "$sync")
+    fi
 }
 
 _c2_all_commands_menu() {
@@ -703,14 +731,12 @@ c2_interactive() {
         c2_banner
         # "label|group action", or "label|:function" for a screen of the menu itself
         if c2_is_git_repo; then
-            _c2_home_status
-            entries=("Save my work|workflows save"
-                "Sync: get and send commits|workflows sync"
-                "See what changed|repository status"
-                "Switch to another branch|branches switch"
-                "Start a new branch|branches create"
-                "Undo the last step|recovery undo"
-                "Recent commits|history log")
+            c2_load_module status collect
+            c2_load_module status render
+            c2_status_collect
+            c2_status_line
+            _c2_home_entries
+            entries=("${_C2_HOME_ENTRIES[@]}")
         else
             printf 'This folder is not a Git repository.\n'
             entries=("Clone a repository|repository clone"

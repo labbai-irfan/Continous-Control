@@ -4,7 +4,9 @@
 # File: lib/status/render.sh
 # Load: c2_load_module status render
 #
-# c2_status_print_text [long]   REPOSITORY, CHANGES, FILES, NEXT ACTIONS
+# c2_status_line                "On main  ·  2 changes to save" (also the menu's)
+# c2_status_print_simple        that line, the files, and what to do next
+# c2_status_print_long          REPOSITORY, CHANGES, FILES, NEXT ACTIONS, git status
 # c2_status_print_short         one "XY path" line per file
 # c2_status_print_json          one JSON object on stdout, nothing else
 #
@@ -21,7 +23,7 @@ _C2_STATUS_RENDER_LOADED=1
 
 c2_load_module changes files
 
-# The default view lists at most this many files; --short, --long and --json
+# The default view lists at most this many lines; --short, --long and --json
 # always list all of them.
 C2_STATUS_LIST_MAX=50
 _C2_STATUS_DISP=""         # result of _c2_status_display
@@ -115,33 +117,201 @@ _c2_status_print_conflict_guidance() {
     fi
 }
 
-# Only commands that exist are suggested, and only ones that fit the state.
-_c2_status_print_next_actions() {
-    local n_work=$((_C2_CHANGES_N_UNSTAGED + _C2_CHANGES_N_UNTRACKED))
+# "1 change" / "3 changes"
+_c2_status_count() {
+    if (($1 == 1)); then printf '1 %s' "$2"; else printf '%s %ss' "$1" "$2"; fi
+}
 
-    _c2_status_heading "NEXT ACTIONS"
+# The unfinished operation that must end before other work ("" for none). A bisect
+# does not stop anyone from saving.
+_c2_status_blocking_op() {
+    local op=""
+    while IFS= read -r op; do
+        if [[ -n "$op" && "$op" != bisect ]]; then
+            printf '%s' "$op"
+            return 0
+        fi
+    done <<<"$_C2_STATUS_OPS"
+}
+
+# 0 when the branch has commits and a remote exists, but it is on no remote yet.
+_c2_status_unpublished() {
+    [[ "$_C2_STATUS_HAS_REMOTE" == true && "$_C2_STATUS_HAS_COMMIT" == true &&
+        "$_C2_CHANGES_DETACHED" != true && -z "$_C2_CHANGES_UPSTREAM" ]]
+}
+
+# ------------------------------------------------------------------------------
+# c2_status_line
+#   What:    One line that says where the work stands. Used by c2 status and by
+#            the home menu, so both use the same words.
+#   Args:    None (reads the result store).
+# ------------------------------------------------------------------------------
+c2_status_line() {
+    local line="" sep="  ·  " n=${#_C2_CHANGES_REC_XY[@]}
+    if [[ "$C2_SYM_BULLET" == - ]]; then sep="  -  "; fi
+
+    if [[ "$_C2_CHANGES_DETACHED" == true ]]; then
+        line="Not on a branch (at $_C2_STATUS_HEAD_SHORT)"
+    else
+        _c2_status_display "${_C2_CHANGES_BRANCH:-(unknown)}"
+        line="On $_C2_STATUS_DISP"
+    fi
+    if [[ -n "$_C2_STATUS_OPS" ]]; then line+="${sep}unfinished $(_c2_status_ops_text)"; fi
     if ((_C2_CHANGES_N_CONFLICTS > 0)); then
-        printf '  c2 diff     Inspect the conflicting changes\n'
-        printf '  Resolve the conflicts before saving or integrating anything else.\n'
+        line+="${sep}$(_c2_status_count "$_C2_CHANGES_N_CONFLICTS" file) in conflict"
+    elif ((n > 0)); then
+        line+="${sep}$(_c2_status_count "$n" change) to save"
+    else
+        line+="${sep}nothing to save"
+    fi
+    if ((${_C2_CHANGES_AHEAD:-0} > 0)); then
+        line+="${sep}$(_c2_status_count "$_C2_CHANGES_AHEAD" commit) to send"
+    fi
+    if ((${_C2_CHANGES_BEHIND:-0} > 0)); then
+        line+="${sep}$(_c2_status_count "$_C2_CHANGES_BEHIND" commit) to get"
+    fi
+    if _c2_status_unpublished; then line+="${sep}not published yet"; fi
+    printf '%s\n' "$line"
+}
+
+# "  c2 save            Save your work"
+_c2_status_hint() { printf '  %-22s %s\n' "$1" "$2"; }
+
+# Only commands that exist are suggested, and only ones that fit the state.
+_c2_status_print_hints() {
+    local op="" n=${#_C2_CHANGES_REC_XY[@]}
+    op="$(_c2_status_blocking_op)"
+
+    if ((_C2_CHANGES_N_CONFLICTS > 0)); then
+        _c2_status_hint "c2 merge conflicts" "Solve the conflicts step by step"
+    fi
+    if [[ -n "$op" ]]; then
+        case "$op" in
+            merge | rebase)
+                ((_C2_CHANGES_N_CONFLICTS > 0)) || _c2_status_hint "c2 $op continue" "Finish the $op"
+                _c2_status_hint "c2 $op abort" "Cancel the $op"
+                ;;
+            cherry-pick | revert)
+                ((_C2_CHANGES_N_CONFLICTS > 0)) || _c2_status_hint "c2 $op --continue" "Finish the $op"
+                _c2_status_hint "c2 $op --abort" "Cancel the $op"
+                ;;
+            am)
+                ((_C2_CHANGES_N_CONFLICTS > 0)) || _c2_status_hint "git am --continue" "Go on with the patches"
+                _c2_status_hint "git am --abort" "Cancel"
+                ;;
+        esac
         return 0
     fi
-    if ((n_work > 0)); then
-        printf '  c2 diff     Inspect your changes\n'
-        printf '  c2 stage    Choose what goes into the next save\n'
+    if ((_C2_CHANGES_N_CONFLICTS > 0)); then return 0; fi
+
+    if ((n > 0)); then
+        _c2_status_hint "c2 save" "Save your work"
+        _c2_status_hint "c2 diff" "See what changed inside the files"
     fi
-    if ((_C2_CHANGES_N_STAGED > 0)); then
-        printf '  c2 save     Commit your changes\n'
-        printf '  c2 unstage  Take files back out of the next save\n'
-    fi
-    if [[ -n "$_C2_STATUS_OPS" ]]; then
-        printf '  A %s is still in progress; finish or cancel it with Git first.\n' "$(_c2_status_ops_text)"
-    elif ((n_work == 0 && _C2_CHANGES_N_STAGED == 0)); then
-        printf '  Nothing to do in the working tree.\n'
+    if _c2_status_op_active bisect; then _c2_status_hint "c2 bisect reset" "End the search and go back"; fi
+    if [[ "$_C2_CHANGES_DETACHED" == true ]]; then
+        _c2_status_hint "c2 branch create" "Keep working here, on a new branch"
+        _c2_status_hint "c2 switch" "Go to a branch"
+    elif _c2_status_unpublished; then
+        _c2_status_hint "c2 push" "Publish this branch"
+    elif ((${_C2_CHANGES_AHEAD:-0} > 0 && ${_C2_CHANGES_BEHIND:-0} > 0)); then
+        _c2_status_hint "c2 sync" "Get the new commits and send yours"
+    elif ((${_C2_CHANGES_AHEAD:-0} > 0)); then
+        _c2_status_hint "c2 sync" "Send your commits"
+    elif ((${_C2_CHANGES_BEHIND:-0} > 0)); then
+        _c2_status_hint "c2 sync" "Get the new commits"
     fi
 }
 
-c2_status_print_text() {
-    local long="${1:-false}" i=0 n=0 limit=0 branch_shown="" upstream_shown=""
+# ==============================================================================
+# DEFAULT OUTPUT
+# ==============================================================================
+
+# A letter of git status in one everyday word.
+_c2_status_word() {
+    case "$1" in
+        '?' | A) printf 'new' ;;
+        D) printf 'deleted' ;;
+        R) printf 'renamed' ;;
+        C) printf 'copied' ;;
+        *) printf 'changed' ;;
+    esac
+}
+
+# _c2_status_print_group WHICH - one line per file of a group:
+#   all        every file, whatever its state
+#   prepared   what is in the next save (staged)
+#   other      what is not
+# Stops at C2_STATUS_LIST_MAX lines over all groups (_C2_STATUS_SHOWN).
+_C2_STATUS_SHOWN=0
+_C2_STATUS_LEFT=0
+_c2_status_print_group() {
+    local which="$1" i=0 xy="" letter="" word="" shown=""
+    for ((i = 0; i < ${#_C2_CHANGES_REC_XY[@]}; i++)); do
+        xy="${_C2_CHANGES_REC_XY[$i]}"
+        if _c2_changes_is_unmerged "$xy"; then
+            if [[ "$which" == prepared ]]; then continue; fi
+            word=conflict
+        else
+            letter="${xy:1:1}"
+            case "$which" in
+                prepared) _c2_changes_has_index "$xy" || continue; letter="${xy:0:1}" ;;
+                other) [[ "$xy" == '??' ]] || _c2_changes_has_worktree "$xy" || continue ;;
+                *) if [[ "$letter" == ' ' ]]; then letter="${xy:0:1}"; fi ;;
+            esac
+            word="$(_c2_status_word "$letter")"
+        fi
+        if ((_C2_STATUS_SHOWN >= C2_STATUS_LIST_MAX)); then
+            _C2_STATUS_LEFT=$((_C2_STATUS_LEFT + 1))
+            continue
+        fi
+        _C2_STATUS_SHOWN=$((_C2_STATUS_SHOWN + 1))
+        _c2_status_display "${_C2_CHANGES_REC_PATH[$i]}"
+        shown="$_C2_STATUS_DISP"
+        if [[ -n "${_C2_CHANGES_REC_ORIG[$i]}" && "$letter" == [RC] ]]; then
+            _c2_status_display "${_C2_CHANGES_REC_ORIG[$i]}"
+            shown="${_C2_STATUS_DISP} -> ${shown}"
+        fi
+        printf '  %s%-9s%s %s\n' "$C_MUTED" "$word" "$C_RESET" "$shown"
+    done
+}
+
+c2_status_print_simple() {
+    local n=${#_C2_CHANGES_REC_XY[@]} hints=""
+    _C2_STATUS_SHOWN=0
+    _C2_STATUS_LEFT=0
+
+    printf '%s%s%s\n' "$C_BOLD" "$(c2_status_line)" "$C_RESET"
+    if [[ "$_C2_CHANGES_UPSTREAM_GONE" == true ]]; then
+        _c2_status_display "$_C2_CHANGES_UPSTREAM"
+        printf '%s no longer exists on the remote.\n' "$_C2_STATUS_DISP"
+    fi
+    if [[ "$_C2_STATUS_HAS_COMMIT" != true ]]; then printf 'No commits yet.\n'; fi
+
+    # Two groups only when it matters: some files are prepared (staged), some not.
+    if ((_C2_CHANGES_N_STAGED > 0 && _C2_CHANGES_N_UNSTAGED + _C2_CHANGES_N_UNTRACKED > 0)); then
+        printf '\nPrepared for the next save:\n'
+        _c2_status_print_group prepared
+        printf '\nOther changes:\n'
+        _c2_status_print_group other
+    elif ((n > 0)); then
+        printf '\n'
+        _c2_status_print_group all
+    fi
+    if ((_C2_STATUS_LEFT > 0)); then
+        printf '  ... and %s more. Use --short, --long or --json for the full list.\n' "$_C2_STATUS_LEFT"
+    fi
+
+    hints="$(_c2_status_print_hints)"
+    if [[ -n "$hints" ]]; then printf '\nNext:\n%s\n' "$hints"; fi
+}
+
+# ==============================================================================
+# LONG OUTPUT
+# ==============================================================================
+
+c2_status_print_long() {
+    local i=0 n=0 branch_shown="" upstream_shown="" hints=""
 
     c2_section "C2 STATUS"
 
@@ -175,14 +345,12 @@ c2_status_print_text() {
     if [[ -n "$_C2_STATUS_OPS" ]]; then
         c2_kv "Operation" "$(_c2_status_ops_text) in progress"
     fi
-    if [[ "$long" == true ]]; then
-        c2_kv "Root" "$_C2_STATUS_ROOT"
-        if [[ "$_C2_STATUS_HAS_COMMIT" == true ]]; then
-            c2_kv "Full commit" "$_C2_STATUS_HEAD_FULL"
-        fi
-        if [[ "$_C2_STATUS_RELATION" != unknown ]]; then
-            c2_kv "Note" "Counts use the upstream as last fetched; nothing was fetched."
-        fi
+    c2_kv "Root" "$_C2_STATUS_ROOT"
+    if [[ "$_C2_STATUS_HAS_COMMIT" == true ]]; then
+        c2_kv "Full commit" "$_C2_STATUS_HEAD_FULL"
+    fi
+    if [[ "$_C2_STATUS_RELATION" != unknown ]]; then
+        c2_kv "Note" "Counts use the upstream as last fetched; nothing was fetched."
     fi
 
     _c2_status_heading "CHANGES"
@@ -196,27 +364,20 @@ c2_status_print_text() {
         printf '\n  Working tree clean (no uncommitted changes).\n'
     else
         _c2_status_heading "FILES"
-        limit=$n
-        if [[ "$long" != true ]] && ((limit > C2_STATUS_LIST_MAX)); then
-            limit=$C2_STATUS_LIST_MAX
-        fi
-        for ((i = 0; i < limit; i++)); do
+        for ((i = 0; i < n; i++)); do
             _c2_status_print_file_line "$i"
         done
-        if ((n > limit)); then
-            printf '  ... and %s more. Use --short, --long or --json for the full list.\n' "$((n - limit))"
-        fi
     fi
 
     if ((_C2_CHANGES_N_CONFLICTS > 0)); then
         _c2_status_print_conflict_guidance
     fi
-    _c2_status_print_next_actions
+    hints="$(_c2_status_print_hints)"
+    _c2_status_heading "NEXT ACTIONS"
+    printf '%s\n' "${hints:-  Nothing to do in the working tree.}"
 
-    if [[ "$long" == true ]]; then
-        _c2_status_heading "GIT STATUS"
-        c2_git_read status
-    fi
+    _c2_status_heading "GIT STATUS"
+    c2_git_read status
 }
 
 # ==============================================================================

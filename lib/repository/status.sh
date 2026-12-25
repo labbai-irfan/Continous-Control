@@ -18,7 +18,7 @@
 #   lib/changes/files.sh       the shared parser of `git status -z --branch`
 #                              (also used by stage, unstage, restore, diff)
 #
-# READ-ONLY: no write, no fetch, no network, no `.c2/config`, no bootstrap.
+# READ-ONLY: no write, no fetch, no network, no `.c2/config`.
 # Informational output goes to STDOUT; errors go to stderr (c2_die).
 #
 # EXIT STATUS
@@ -42,14 +42,13 @@ c2_repository_status_help() {
 Usage:
   c2 status [--short | --long | --json]
 
-Show where the repository stands: the branch (or the commit when HEAD is
-detached), the upstream and how far ahead or behind it is, any merge, rebase,
-cherry-pick, revert, am or bisect in progress, and the changed files.
+Show where your work stands: the branch, what is not saved yet, what is not sent
+yet, and what you can do next.
 
 Options:
   -s, --short  One line per path, like "git status --short": the first
                column is the staged state, the second the unstaged state
-  --long       The summary plus the root, the full commit and the complete
+  --long       Every detail: upstream, counts, all files, and the complete
                "git status" output
   --json       The same facts as JSON on stdout (for scripts)
   -h, --help   Show this help
@@ -59,15 +58,15 @@ Examples:
   c2 status --short
   c2 status --json
 
-Counts (a path can be both staged and unstaged, so they do not add up):
+Counts in --long and --json (a path can be both staged and unstaged, so they do not add up):
   Staged     paths with a change in the index
   Unstaged   tracked paths with a change in the working tree
   Untracked  new paths Git does not track
   Conflicts  paths with an unresolved merge conflict (counted only here)
 
 Warnings:
-  None (read-only). Nothing is fetched, so ahead/behind use the upstream as
-  last fetched. File names with control characters are shown escaped (\n, \t);
+  None (read-only). Nothing is fetched, so "to send" and "to get" are as of the
+  last sync or fetch. File names with control characters are shown escaped (\n, \t);
   --json has them exactly.
 HELP
 }
@@ -128,8 +127,8 @@ c2_repository_status() {
     c2_status_collect
 
     case "$_C2_STATUS_MODE" in
-        default) c2_status_print_text false ;;
-        long) c2_status_print_text true ;;
+        default) c2_status_print_simple ;;
+        long) c2_status_print_long ;;
         short) c2_status_print_short ;;
         json) c2_status_print_json ;;
         *) c2_die "$E_GENERAL" "Internal error: unknown status mode '$_C2_STATUS_MODE'." ;;

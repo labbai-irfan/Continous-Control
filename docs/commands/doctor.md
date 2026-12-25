@@ -21,7 +21,7 @@ It is different from [`c2 status`](../commands.md): `status` shows where your wo
 | `--json` | Print the report as JSON on stdout (see below) |
 | `-h`, `--help` | Usage |
 
-Anything else is rejected with exit status 2 and does not start the setup described below.
+Anything else is rejected with exit status 2.
 
 ## What it checks
 
@@ -34,7 +34,7 @@ Anything else is rejected with exit status 2 and does not start the setup descri
 | | GitHub CLI (`gh`) | only if `GITHUB_CLI_REQUIRED=true` | missing and required. Otherwise a **warning** |
 | | Git identity | no | warns when `user.name` or `user.email` is not set. The values are never printed |
 | Project configuration | Git repository | yes | not inside a Git work tree |
-| | Configuration exists | yes | no `.c2/config` |
+| | Configuration exists | no | never fails: skipped when there is no `.c2/config` |
 | | Configuration is valid | yes | cannot be parsed, unsupported version, `version` or `initialized` missing, unknown key, bad value |
 | | Project profile | yes | the stored profile cannot be loaded |
 | Project health | Runtime, package manager | no | never fails (skipped when not detected) |
@@ -115,23 +115,12 @@ Run c2 doctor --verbose for details.
 
 The counts come from the checks that actually ran. Symbols fall back to `OK`, `!`, `X` and `o` when the terminal has no Unicode. Color is off in pipes, with `NO_COLOR`, or with `--no-color`.
 
-## Configuration bootstrap
+## Without `.c2/config`
 
-`c2 doctor` needs project metadata, so the CLI runs the same setup as `c2 init` first when `.c2/config` is missing, then continues. This happens once, before `doctor` starts.
-
-| Situation | What happens |
-|-----------|--------------|
-| `.c2/config` exists and is valid | No setup, no questions |
-| `.c2/config` is missing | The init workflow runs in-process (a menu in a terminal; the detected configuration is saved without questions when there is no terminal or with `--yes`), then `doctor` continues |
-| Setup is cancelled | Exit 7, nothing written, no report |
-| Setup cannot write (for example `.c2` is a file, or not writable) | Exit 4 with the reason, no report |
-| `.c2/config` exists but is invalid, unsupported or unreadable | **Not** replaced. `doctor` runs and reports the problem with a recovery suggestion |
-| Not a Git repository, or Git or a required tool is missing | No setup attempted. `doctor` reports it |
-| `--help`, or an unknown option | No setup attempted |
-
-`C2_SKIP_INIT_BOOTSTRAP=true` skips the setup entirely; a missing configuration is then reported as a failure.
-
-After the setup, `doctor` validates the file that is on disk, so the report always shows its real state.
+A project does not need `.c2/config`. Without it, the configuration and project health
+checks are skipped, nothing fails because of it, and the report ends with a pointer to
+[`c2 init`](init.md). `doctor` never creates the file. An invalid, unsupported or
+unreadable `.c2/config` is a failure, and is never replaced.
 
 ## Invalid configuration
 
@@ -151,22 +140,18 @@ The file is read as plain text. It is never run as shell code.
 | 0 | No check failed (warnings and skips are fine) |
 | 1 | At least one check failed |
 | 2 | Unknown option or argument |
-| 4 | Setup of a missing configuration failed |
-| 7 | Setup of a missing configuration was cancelled |
 
 ## Non-interactive use
 
-`doctor` never asks questions itself. In CI, with no terminal and closed stdin, it does not wait for input:
+`doctor` never asks questions, so it is safe in CI:
 
 ```bash
 c2 doctor --json > doctor.json || echo "doctor reported failures"
 ```
 
-A missing `.c2/config` is created from the detected values. To forbid that in a pipeline, run `C2_SKIP_INIT_BOOTSTRAP=true c2 doctor`. `--yes` only answers confirmations; it does not authorize installing anything.
-
 ## JSON output
 
-`--json` prints one JSON object and nothing else on stdout. Any setup messages go to stderr.
+`--json` prints one JSON object and nothing else on stdout.
 
 ```json
 {
@@ -185,7 +170,7 @@ A missing `.c2/config` is created from the detected values. To forbid that in a 
 
 ## Read-only guarantee
 
-`c2 doctor` does not install anything, edit `.c2/config`, `.env` or `.gitignore`, change Git settings, stage, commit, switch branches, fetch, pull, start containers, run migrations, or run scripts from the project. The only thing that can be written is the first-time `.c2/config` created by the bootstrap above, and only when the file does not exist.
+`c2 doctor` does not install anything, edit `.c2/config`, `.env` or `.gitignore`, change Git settings, stage, commit, switch branches, fetch, pull, start containers, run migrations, or run scripts from the project.
 
 There is no automatic repair. Every problem comes with a suggestion you run yourself.
 
@@ -205,7 +190,7 @@ There is no automatic repair. Every problem comes with a suggestion you run your
 | Required utilities missing | Install them with your package manager |
 | GitHub CLI missing | https://cli.github.com, or set `GITHUB_CLI_REQUIRED=false` |
 | Not inside a Git repository | `cd` into the project, or `c2 git-init`, or `c2 clone` |
-| No `.c2/config` | `c2 init` |
+| No `.c2/config` | Nothing, or `c2 init` for more checks |
 | Configuration invalid | Fix the line the report names, or move the file aside and run `c2 init` |
 | Remote missing | `c2 remote add origin <url>` |
 | Git identity not set | `c2 git-config set --global user.name "..."`, and the same for `user.email` |
