@@ -61,7 +61,7 @@ done <<<"$tables"
 out="$("$ROOT/c2.sh" help staging)"
 ok "built actions are not marked" lacks "$out" "not built yet"
 
-for cmd in "bisect" "lfs track"; do
+for cmd in "lfs install" "lfs track"; do
     rc=0
     # shellcheck disable=SC2086 # split on purpose
     out="$("$ROOT/c2.sh" $cmd 2>&1 </dev/null)" || rc=$?

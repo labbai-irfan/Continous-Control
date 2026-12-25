@@ -3,7 +3,8 @@
 # C2 — rebase group | c2 rebase continue [--no-edit]
 # Router: c2_rebase_continue
 # Resumes a rebase once conflicts are resolved and staged. Refuses while a
-# conflict remains. Never opens an editor. If more commits still conflict, it
+# conflict remains. Opens the editor only for the reword, edit and squash steps of
+# an interactive rebase. If more commits still conflict, it
 # stops again with the same guidance.
 # ==============================================================================
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
@@ -27,19 +28,17 @@ Examples:
   c2 rebase continue
 
 Warnings:
-  None. Refuses while conflicted files remain.
+  None. Refuses while files are conflicted or changed but not staged.
 HELP
 }
 
-_c2_rebase_in_progress() {
-    [[ -d "$(git rev-parse --git-path rebase-merge 2>/dev/null)" ]] ||
-        [[ -d "$(git rev-parse --git-path rebase-apply 2>/dev/null)" ]]
-}
+c2_load_module rebase common
 
 c2_rebase_continue() {
+    local no_edit=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --no-edit) shift ;;
+            --no-edit) no_edit=true; shift ;;
             -h | --help) c2_rebase_continue_help; return 0 ;;
             --) shift; [[ $# -gt 0 ]] && c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 rebase continue --help"; break ;;
             -*) c2_die_unknown_option "$1" "c2 rebase continue --help" ;;
@@ -57,6 +56,11 @@ c2_rebase_continue() {
             "Edit and stage each (c2 stage), then run this again."
     fi
 
+    if ! git diff --quiet; then
+        c2_die "$E_REPO_STATE" "Some changes are not staged, and Git will not continue without them." \
+            "" "Stage them:  c2 stage <file>" "Or discard them:  c2 restore <file>"
+    fi
+
     c2_section "Continue rebase"
     if c2_is_dry_run; then
         c2_info "[dry-run] Would run: git rebase --continue"
@@ -64,15 +68,14 @@ c2_rebase_continue() {
     fi
 
     local rc=0
-    GIT_EDITOR=true c2_git_try rebase --continue || rc=$?
+    _c2_rebase_resume "$no_edit" rebase --continue || rc=$?
     if ((rc == 0)) && ! _c2_rebase_in_progress; then
         c2_success "Rebase completed."
         return 0
     fi
     if _c2_rebase_in_progress; then
-        c2_die "$E_REPO_STATE" "Rebase stopped again on a later commit's conflicts." \
-            "" "Resolve and stage them, then:  c2 rebase continue" \
-            "Or drop this commit:  c2 rebase skip    |    cancel all:  c2 rebase abort"
+        _c2_rebase_stopped "$rc" "Rebase stopped again on a later commit's conflicts."
+        return 0
     fi
     c2_die "$E_GIT" "Rebase could not continue (git exit $rc)."
 }

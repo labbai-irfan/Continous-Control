@@ -28,10 +28,7 @@ Warnings:
 HELP
 }
 
-_c2_rebase_in_progress() {
-    [[ -d "$(git rev-parse --git-path rebase-merge 2>/dev/null)" ]] ||
-        [[ -d "$(git rev-parse --git-path rebase-apply 2>/dev/null)" ]]
-}
+c2_load_module rebase common
 
 c2_rebase_abort() {
     while [[ $# -gt 0 ]]; do

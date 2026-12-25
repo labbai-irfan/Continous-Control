@@ -67,7 +67,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 
 ¹ clone is documented via `lib/clone/README.md` + the overview table.
 
-Allow-list total: **90 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
+Allow-list total: **92 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
 
 ## 3. Interaction system (Auto / Interactive / Direct)
 
@@ -114,7 +114,7 @@ Allow-list total: **90 actions**. Global flags: `-h -V -v -q -n -y --interactive
 - [x] `remotes` group **done** (list/add/remove/update/health; health is a read-only reachability probe)
 - [x] `tags` group **done** (list/create/delete/push; annotated by default; delete confirmed; push asks before network)
 - [x] `stash` group **done** (create/list/apply/pop/cleanup; cleanup confirmed; recoverable by design)
-- [x] `history` group **mostly done** (log/reflog/search — read-only; `bisect` still planned, its own stateful slice)
+- [x] `history` group **done** (log/reflog/search read-only; `bisect`)
 - [x] `merge` group **done** (merge/conflicts/continue/abort; stop-and-guide on conflicts; abort confirmed)
 - [x] `recovery` group **done** (recover, reset, revert, cherry-pick; conflict continue/abort/skip; abort confirmed)
 - [x] `rebase` group **mostly done** (rebase/continue/skip/abort; `interactive` planned — it needs an editor)
@@ -125,7 +125,7 @@ Allow-list total: **90 actions**. Global flags: `-h -V -v -q -n -y --interactive
 - [x] `security` group done (secrets/sensitive-files/security-check; heuristic, read-only, nothing uploaded)
 - [x] `github` group done, and `c2 release --draft` (tested with a fake `gh`, not yet against GitHub)
 - [x] `submodules` group done (status/init/sync/update; update asks before network)
-- [ ] Still skeleton: lfs, `history bisect`, `rebase interactive`
+- [ ] Still skeleton: lfs
 - [ ] Remaining doctor checks: identity, upstream, operation-state, remote, LFS, hooks, fsck, size
 
 ---

@@ -37,10 +37,7 @@ Warnings:
 HELP
 }
 
-_c2_rebase_in_progress() {
-    [[ -d "$(git rev-parse --git-path rebase-merge 2>/dev/null)" ]] ||
-        [[ -d "$(git rev-parse --git-path rebase-apply 2>/dev/null)" ]]
-}
+c2_load_module rebase common
 
 c2_rebase_rebase() {
     local upstream="" onto="" autostash=false
@@ -126,10 +123,8 @@ c2_rebase_rebase() {
     fi
 
     if _c2_rebase_in_progress; then
-        c2_die "$E_REPO_STATE" "Rebase stopped on conflicts." \
-            "" "See the conflicted files:  c2 merge conflicts" \
-            "Edit each, stage with c2 stage, then:  c2 rebase continue" \
-            "Or drop this commit:  c2 rebase skip    |    cancel all:  c2 rebase abort"
+        _c2_rebase_stopped "$rc" "Rebase stopped on conflicts."
+        return 0
     fi
     c2_die "$E_GIT" "Rebase failed (git exit $rc); the branch is unchanged."
 }

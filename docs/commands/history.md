@@ -1,9 +1,9 @@
 # C2 history
 
-The `history` group answers "what happened in this repository". Shipped:
-**log**, **reflog**, **search** (interactive **bisect** is planned). Each has a
-top-level shortcut (`c2 log`, `c2 reflog`, `c2 search`); bare `c2 history` runs
-`log`. All three are read-only, make no network call, and print straight to
+The `history` group answers "what happened in this repository":
+**log**, **reflog**, **search** and **bisect**. Each has a top-level shortcut
+(`c2 log`, `c2 reflog`, `c2 search`, `c2 bisect`); bare `c2 history` runs `log`.
+All except bisect are read-only, make no network call, and print straight to
 stdout (no pager).
 
 ## c2 log
@@ -47,7 +47,32 @@ Five searches:
 An empty result prints `No matches` and exits 0 (not an error). Exit: 0, 2
 (missing/unknown mode or missing text), 5 (search failed), 8 (not a repo).
 
+## c2 bisect
+
+```bash
+c2 bisect start <bad> <good>          # c2 bisect start HEAD v1.0.0
+c2 bisect good [rev] | bad [rev] | skip [rev]
+c2 bisect run <command> [args...]     # let a test decide
+c2 bisect log
+c2 bisect reset                       # finish and go back
+```
+
+Finds the commit that brought a bug. After `start`, C2 checks out a commit halfway;
+test it, mark it, and repeat until C2 names the commit. `c2 bisect` alone shows where
+you are.
+
+- **run** repeats the command in the project's top folder. Exit code 0 means good, 125
+  skip, any other up to 127 bad.
+- **start** refuses local changes. **reset** asks first; without a terminal, pass
+  `--yes` before the command.
+
+Exit: 0; 2 (usage); 4 (unknown commit, or good and bad the wrong way round); 5 (Git
+failed); 7 (declined); 8 (no bisect running, one already running, local changes, or
+only skipped commits left).
+
 ## Tests
+
+`tests/history/test_bisect.sh` covers bisect.
 
 `tests/history/test_history.sh` (32): log default / `-n` count / `--author`
 filter / `-- path` / bad `-n`→2 / bare positional→2; reflog shows HEAD positions

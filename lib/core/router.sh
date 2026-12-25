@@ -146,6 +146,7 @@ c2_router_init() {
     C2_ACTION_DESC[stash/cleanup]="Drop one stash or clear all (confirmed)"
     C2_ACTION_DESC[history/log]="Readable commit history with filters (read-only)"
     C2_ACTION_DESC[history/reflog]="Where HEAD/a branch has been (read-only)"
+    C2_ACTION_DESC[history/bisect]="Find the commit that brought a bug (binary search)"
     C2_ACTION_DESC[history/search]="Search messages, code, files or authors (read-only)"
     C2_ACTION_DESC[merge/merge]="Merge a branch into the current one"
     C2_ACTION_DESC[merge/conflicts]="List conflicted files (optionally open the tool)"
@@ -156,6 +157,7 @@ c2_router_init() {
     C2_ACTION_DESC[recovery/revert]="Undo commits with new commits (safe for shared history)"
     C2_ACTION_DESC[recovery/cherry-pick]="Copy commits onto the current branch"
     C2_ACTION_DESC[rebase/rebase]="Replay commits onto another branch (rewrites history)"
+    C2_ACTION_DESC[rebase/interactive]="Edit, reorder, squash or drop recent commits in your editor"
     C2_ACTION_DESC[rebase/continue]="Continue a rebase after resolving conflicts"
     C2_ACTION_DESC[rebase/skip]="Drop the current commit and continue (confirmed)"
     C2_ACTION_DESC[rebase/abort]="Cancel an in-progress rebase (confirmed)"
@@ -282,10 +284,10 @@ c2_router_init() {
         remotes/list remotes/add remotes/remove remotes/update remotes/health \
         tags/list tags/create tags/delete tags/push \
         stash/create stash/list stash/apply stash/pop stash/cleanup \
-        history/log history/reflog history/search \
+        history/log history/reflog history/bisect history/search \
         merge/merge merge/conflicts merge/continue merge/abort \
         recovery/recover recovery/reset recovery/revert recovery/cherry-pick \
-        rebase/rebase rebase/continue rebase/skip rebase/abort \
+        rebase/rebase rebase/interactive rebase/continue rebase/skip rebase/abort \
         worktree/list worktree/create worktree/remove worktree/prune \
         maintenance/gc maintenance/fsck maintenance/prune maintenance/repository-size \
         hooks/status hooks/install hooks/manage \

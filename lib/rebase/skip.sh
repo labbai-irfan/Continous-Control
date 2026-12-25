@@ -28,10 +28,7 @@ Warnings:
 HELP
 }
 
-_c2_rebase_in_progress() {
-    [[ -d "$(git rev-parse --git-path rebase-merge 2>/dev/null)" ]] ||
-        [[ -d "$(git rev-parse --git-path rebase-apply 2>/dev/null)" ]]
-}
+c2_load_module rebase common
 
 c2_rebase_skip() {
     while [[ $# -gt 0 ]]; do
@@ -57,15 +54,14 @@ c2_rebase_skip() {
     fi
 
     local rc=0
-    GIT_EDITOR=true c2_git_try rebase --skip || rc=$?
+    _c2_rebase_resume false rebase --skip || rc=$?
     if ((rc == 0)) && ! _c2_rebase_in_progress; then
         c2_success "Skipped the commit; rebase completed."
         return 0
     fi
     if _c2_rebase_in_progress; then
-        c2_die "$E_REPO_STATE" "Skipped it, but a later commit also conflicts." \
-            "" "Resolve and stage them, then:  c2 rebase continue" \
-            "Or drop this one too:  c2 rebase skip    |    cancel all:  c2 rebase abort"
+        _c2_rebase_stopped "$rc" "Skipped it, but a later commit also conflicts."
+        return 0
     fi
     c2_die "$E_GIT" "Rebase could not skip (git exit $rc)."
 }

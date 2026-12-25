@@ -2,11 +2,10 @@
 
 ## Implementation status (2026-12-25)
 
-**Built:** 90 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
+**Built:** 92 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
 
 **Not built (help text only):**
 
-- `c2 history bisect`, `c2 rebase interactive`
 - the `lfs` group: install, track, status, sync
 - `c2 doctor` checks: Git identity, upstream, operation in progress, remote, LFS, hooks, fsck, size
 
@@ -176,11 +175,11 @@ Tip: for sync testing, create a **local bare repo** as a fake origin:
 - [x] Stash: `cleanup.sh`
 - [x] Sync: `push.sh --force` (force-with-lease plus `c2_confirm_force`), then the sync workflow (`workflows/sync.sh`, see Phase on workflows)
 - [x] Merge: `merge.sh`, `conflicts.sh`, `continue.sh`, `abort.sh`
-- [ ] Rebase: `interactive.sh`
+- [x] Rebase: `interactive.sh`
 - [x] Rebase: `rebase.sh`, `continue.sh`, `skip.sh`, `abort.sh`
 - [x] Recovery: `recover.sh`, `reset.sh`, `revert.sh`, `cherry-pick.sh`
 - [x] Tags: `create.sh`, `delete.sh`, `push.sh`
-- [ ] History: `bisect.sh`
+- [x] History: `bisect.sh`
 
 For every command, test all three answers to the confirmation:
 - `n`: exits 7 and nothing changes.
@@ -314,7 +313,7 @@ Run this checklist at the end:
 | 2 | Entry, router, launcher | Done |
 | 3 | Read-only slice | Done |
 | 4 | Everyday changes | Done |
-| 5 | Destructive and history | Done except `rebase interactive` and `history bisect` |
+| 5 | Destructive and history | Done |
 | 6 | Advanced Git | Done except LFS |
 | 7 | Hooks, security, templates | Done |
 | 8 | GitHub | Done; tested with a fake `gh`, not yet tried against the real GitHub |

@@ -1,6 +1,6 @@
 # C2 commands
 
-Only commands that work today are listed. Not built yet: `c2 history bisect`, `c2 rebase interactive`, and the `lfs` group; they say so when run.
+Only commands that work today are listed. Not built yet: the `lfs` group; it says so when run.
 `c2 help` lists every group; `c2 <command> --help` shows the full help of one command.
 
 ## Global options
@@ -54,12 +54,14 @@ Put them before the command: `c2 -y clone ...`
 | `c2 stash [create\|list\|apply\|pop\|cleanup]` | Set uncommitted work aside and bring it back (cleanup confirmed; `save`/`push` alias `create`) | [stash.md](commands/stash.md); bare `c2 stash` lists |
 | `c2 log [-n N] [--graph] [--author A] [--since DATE] [-- path]` | Readable commit history with filters | [history.md](commands/history.md#c2-log), read-only, also `c2 history log` |
 | `c2 reflog [-n N] [ref]` | Where HEAD/a branch has been (recover lost commits) | [history.md](commands/history.md#c2-reflog), read-only, also `c2 history reflog` |
+| `c2 bisect start\|good\|bad\|skip\|run\|log\|reset` | Find the commit that brought a bug | [history.md](commands/history.md#c2-bisect), also `c2 history bisect`; reset confirmed |
 | `c2 search message\|code\|content\|file\|author <text>` | Search messages, code, files or authors | [history.md](commands/history.md#c2-search), read-only, also `c2 history search` |
 | `c2 merge <branch> [--no-ff\|--ff-only\|--squash]` | Merge a branch into the current one (stops with guidance on conflicts) | [merge.md](commands/merge.md); `c2 merge conflicts\|continue\|abort` manage the rest |
 | `c2 recover [SHA [new-branch]]` | List lost commits / restore one as a branch | [recovery.md](commands/recovery.md#c2-recover), read-only unless restoring |
 | `c2 reset [--soft\|--mixed\|--hard] [TARGET]` | Move the current branch (--hard needs typed "yes"; prints an undo command) | [recovery.md](commands/recovery.md#c2-reset), **destructive** |
 | `c2 revert <commit...> [--no-commit] [--mainline N]` | Undo commits with new commits (safe for shared history) | [recovery.md](commands/recovery.md#c2-revert); `--continue\|--abort\|--skip` on conflict |
 | `c2 cherry-pick <commit...> [-x] [--no-commit]` | Copy commits onto the current branch | [recovery.md](commands/recovery.md#c2-cherry-pick); `--continue\|--abort\|--skip` on conflict |
+| `c2 rebase interactive [BASE \| -n N]` | Edit, reorder, squash or drop recent commits | [rebase.md](commands/rebase.md#c2-rebase-interactive); needs a terminal; pushed commits need typed "yes" |
 | `c2 rebase <upstream> [--onto NEWBASE] [--autostash]` | Replay commits on top of another branch (rewrites history) | [rebase.md](commands/rebase.md); `c2 rebase continue\|skip\|abort`; upstream-tracked needs typed "yes" |
 | `c2 show [REF] [--stat]` | Show a commit's details and changes | read-only, also `c2 commits show`; default HEAD |
 | `c2 commits history [-n N] [--graph] [REF]` | Short one-line commit history | read-only; the dated view is `c2 log` |
