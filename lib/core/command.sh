@@ -94,7 +94,6 @@ _c2_run_exec_with_spinner() {
     return $?
 }
 
-readonly C2_COMMAND_CAPTURE_PREFIX="c2-command"
 
 
 # ==============================================================================
@@ -420,8 +419,8 @@ c2_capture() {
     local stderr_file
 
     if c2_command_require_function c2_mktemp; then
-        stdout_file="$(c2_mktemp "$C2_COMMAND_CAPTURE_PREFIX-stdout")"
-        stderr_file="$(c2_mktemp "$C2_COMMAND_CAPTURE_PREFIX-stderr")"
+        c2_mktemp stdout_file
+        c2_mktemp stderr_file
     else
         stdout_file="$(mktemp "${TMPDIR:-/tmp}/c2-command-stdout.XXXXXX")"
         stderr_file="$(mktemp "${TMPDIR:-/tmp}/c2-command-stderr.XXXXXX")"

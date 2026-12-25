@@ -35,6 +35,11 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 - `c2 run` shows the steps of a workflow. For workflows that come with the
   repository, the default answer is No.
 - `c2 maintenance prune --reflog` keeps stashes.
+- `c2 github auth logout` and `setup-git` need `--yes` when there is no terminal.
+- `c2 --dry-run init` only shows what it would do. Dry runs of `save`, `sync`,
+  `doctor`, `config set` and `hooks install` no longer write files.
+- `c2 stash apply`, `pop` and `cleanup --drop` accept only `stash@{n}` or `n`.
+- `c2 hooks manage disable` refuses to replace another disabled hook.
 
 If you installed hooks before they had checks, run `c2 hooks install --all`
 again.
@@ -49,6 +54,22 @@ again.
 - `c2 lfs <unknown>` names the unknown action, and `--help` works for every
   group.
 - Menus and workflows run their steps with the same Bash as C2.
+- `c2 save` and `c2 commit --all` refuse files that still have conflicts. Before,
+  they could commit the conflict markers.
+- `c2 reset` prints an undo command that does not discard your files.
+- `c2 tag delete --remote=NAME` checks the remote first. A mistyped name no longer
+  deletes the local tag.
+- `c2 pull`, `c2 stash apply` and `c2 stash pop` say what really failed instead of
+  always reporting diverged branches or conflicts.
+- `c2 branch cleanup` skips branches that another worktree uses.
+- `c2 release` ignores pre-release tags when it suggests the next version.
+- `hooks install`, `hooks manage`, `init`, `config` and `preferences` report an
+  error when a file cannot be written.
+- An invalid true/false setting falls back to its default. An invalid `DRY_RUN`
+  counts as true.
+- `c2 save -m` without a message exits 2 instead of hanging.
+- Project setup finds `pip3` and `python3 -m pip` when there is no `pip`.
+- `--help` lists short and long forms that were missing.
 
 ### Security
 
@@ -56,3 +77,13 @@ again.
   its default branch name, so `c2 push` and `c2 pull` could delete remote
   branches or run a command. `c2 push` and `c2 pull` now refuse branch names
   that start with `-` or `+`.
+- Passwords and tokens in URLs are masked in every command that C2 shows or logs.
+  A new log file can be read only by you.
+- Lists, history and `c2 show` print control characters in commit messages, names
+  and file contents as text, so a repository cannot send commands to your terminal
+  there. `c2 diff` is not filtered. The filter also works when you redirect the
+  output: use `git show` to save an exact patch.
+- `c2 security secrets` also finds secrets in files marked as binary and in staged
+  changes.
+- Project setup and `c2 run` refuse symbolic links that a repository brings.
+- `c2 lfs sync` warns when a repository's `.lfsconfig` chooses the LFS server.

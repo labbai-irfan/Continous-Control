@@ -20,7 +20,7 @@ Usage:
 Put your uncommitted changes aside, leaving a clean working tree.
 
 Options:
-  -m MSG                   Description of the stash
+  -m, --message MSG        Description of the stash
   -u, --include-untracked  Also stash new, untracked files
   --keep-index             Keep staged changes in place
   -h, --help               Show this help

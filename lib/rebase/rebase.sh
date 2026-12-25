@@ -75,7 +75,7 @@ c2_rebase_rebase() {
     fi
 
     local incoming=""
-    incoming="$(git --no-pager log --oneline "$upstream..$current" 2>/dev/null || true)"
+    incoming="$(git --no-pager log --oneline "$upstream..$current" 2>/dev/null | c2_sanitize_stream || true)"
 
     c2_section "Rebase"
     c2_kv "Branch" "$current"
@@ -112,7 +112,7 @@ c2_rebase_rebase() {
     fi
 
     local rc=0
-    GIT_EDITOR=true c2_git_try "${gargs[@]}" || rc=$?
+    GIT_EDITOR=true c2_run_sanitized c2_git_try "${gargs[@]}" || rc=$?
     if ((rc == 0)); then
         if [[ "$published" == true ]]; then
             c2_success "Rebased $current onto ${onto:-$upstream}.  Update the remote with:  c2 push --force"

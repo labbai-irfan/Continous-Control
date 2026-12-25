@@ -110,6 +110,10 @@ else
     ok "sync only downloads" is "$RC/$(calls)" "0/[pull][origin]"
     lfs --yes sync --push
     ok "sync --push" is "$RC/$(calls)" "0/[pull][origin]"$'\n'"[push][origin][main]"
+    git config --file "$REPO/.lfsconfig" lfs.url "https://u:secret@elsewhere.example/lfs"
+    lfs --dry-run sync
+    ok "sync warns when the repository chooses the LFS server" has "$ERR$OUT" "chooses the LFS server: https://***@elsewhere.example/lfs"
+    rm "$REPO/.lfsconfig"
     FAKE_LFS_FAIL=pull lfs --yes sync --push
     ok "failing download: exit 5, no upload" is "$RC/$(calls)" "5/[pull][origin]"
     FAKE_LFS_FAIL=push lfs --yes sync --push

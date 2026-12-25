@@ -151,5 +151,26 @@ if [[ "$(script --version 2>/dev/null)" == *util-linux* ]]; then
     ok "log --graph on a terminal is safe" clean "second"
 fi
 
+# The commands that list incoming commits or repeat a subject.
+REPO="$SB/lists"
+c2_test_make_repo "$REPO"
+echo base >"$REPO/base.txt"
+git -C "$REPO" add base.txt
+commit -m base
+git -C "$REPO" branch -M main
+git -C "$REPO" switch -q -c topic
+printf 'key = AKIA%s\n' ABCDEFGHIJKLMNOP >"$REPO/k.txt"
+git -C "$REPO" add k.txt
+commit -m "topic $EVIL"
+check topic branch compare topic main
+check topic --dry-run rebase main
+check topic security secrets --history
+check topic --yes amend -m "topic again $EVIL"
+git -C "$REPO" switch -q main
+check topic --dry-run merge topic
+echo more >"$REPO/more.txt"
+git -C "$REPO" add more.txt
+check typed commit -m "typed $EVIL"
+
 echo "passed: $_pass  failed: $_fail"
 [[ "$_fail" -eq 0 ]]

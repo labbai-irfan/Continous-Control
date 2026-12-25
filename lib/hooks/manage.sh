@@ -89,6 +89,10 @@ c2_hooks_manage() {
                 c2_die "$E_VALIDATION" "Hook not installed: $name" "" "See:  c2 hooks status"
             fi
             if c2_is_dry_run; then c2_info "[dry-run] Would disable $name"; return 0; fi
+            if [[ -e "$disabled" ]] && ! cmp -s "$active" "$disabled"; then
+                c2_die "$E_GENERAL" "A different $name.disabled already exists; nothing was changed." \
+                    "" "Move or delete it first: $disabled"
+            fi
             mv "$active" "$disabled" || c2_die "$E_GENERAL" "Could not disable '$name'; it is still enabled."
             c2_success "Disabled '$name' (kept as $name.disabled)."
             ;;

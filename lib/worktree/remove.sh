@@ -20,8 +20,8 @@ Usage:
 Remove a linked worktree folder.
 
 Options:
-  --force     Remove even with uncommitted changes in it
-  -h, --help  Show this help
+  -f, --force  Remove even with uncommitted changes in it
+  -h, --help   Show this help
 
 Examples:
   c2 worktree remove ../hotfix

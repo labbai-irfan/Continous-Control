@@ -90,6 +90,11 @@ ok "enable restored the hook" bash -c '[[ -f "'"$HD"'/pre-push" && ! -f "'"$HD"'
 
 run hooks manage enable pre-push
 ok "enable when already enabled exits 0" is "$RC" 0
+echo "# older" >"$HD/pre-push.disabled"
+run hooks manage disable pre-push
+ok "disable does not overwrite another disabled hook" is "$RC/$(<"$HD/pre-push.disabled")" "1/# older"
+ok "that hook stays enabled" test -f "$HD/pre-push"
+rm "$HD/pre-push.disabled"
 run hooks manage disable no-such-hook
 ok "disable a missing hook exits 4" is "$RC" 4
 

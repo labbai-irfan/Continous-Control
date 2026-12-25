@@ -25,8 +25,8 @@ Delete a local branch. By default this refuses a branch whose commits are not
 merged anywhere; --force deletes it anyway.
 
 Options:
-  --force     Delete even if it has unmerged commits (asks you to type the name)
-  -h, --help  Show this help
+  -f, --force  Delete even if it has unmerged commits (asks you to type the name)
+  -h, --help   Show this help
 
 Examples:
   c2 branch delete feature/done

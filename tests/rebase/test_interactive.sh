@@ -38,7 +38,7 @@ for args in "" "-n" "-n 0" "-n x" "main -n 2" "main other" "--bogus" "-n 2"; do
     r --yes rebase interactive $args
     ok "exit 2: rebase interactive $args" is "$RC" 2
 done
-export GIT_SEQUENCE_EDITOR="sed -i 1d"
+export GIT_SEQUENCE_EDITOR="sed -i.bak 1d"
 r rebase interactive nope
 ok "unknown base: exit 4" is "$RC" 4
 r rebase interactive -n 99
@@ -55,7 +55,7 @@ ok "local changes: exit 8" is "$RC" 8
 G checkout -q -- a
 GIT_SEQUENCE_EDITOR=false r --yes rebase interactive main
 ok "failing editor: exit 5" is "$RC" 5
-GIT_SEQUENCE_EDITOR="sed -i d" r --yes rebase interactive main
+GIT_SEQUENCE_EDITOR="sed -i.bak d" r --yes rebase interactive main
 ok "emptied list: exit 5" is "$RC" 5
 GIT_SEQUENCE_EDITOR=true r --yes rebase interactive main
 ok "unchanged list: says so" has "$OUT$ERR" "Nothing changed"
@@ -67,15 +67,15 @@ ok "-n 2, first line dropped: b is gone" is "$RC/$(subjects)" "0/a,c"
 ok "prints the undo" has "$OUT$ERR" "git reset --keep ${before:0:12}"
 G reset -q --keep "$before"
 ok "the undo works" is "$(subjects)" "a,b,c"
-GIT_SEQUENCE_EDITOR="sed -i 2s/pick/squash/" r --yes rebase interactive main
+GIT_SEQUENCE_EDITOR="sed -i.bak 2s/pick/squash/" r --yes rebase interactive main
 ok "squash" is "$RC/$(subjects)" "0/new message,c"
 total="$(G rev-list --count HEAD)"
-GIT_SEQUENCE_EDITOR="sed -i 1d" r --yes rebase interactive -n "$total"
+GIT_SEQUENCE_EDITOR="sed -i.bak 1d" r --yes rebase interactive -n "$total"
 ok "-n with every commit reaches the first one" is "$RC/$(G rev-list --count HEAD)" "0/$((total - 1))"
 
 # =====================  edit steps  ===========================================
 branch edits
-GIT_SEQUENCE_EDITOR="sed -i 1,2s/pick/edit/" r --yes rebase interactive main
+GIT_SEQUENCE_EDITOR="sed -i.bak 1,2s/pick/edit/" r --yes rebase interactive main
 ok "edit step: exit 0, paused" is "$RC/$(state)" "0/rebasing"
 ok "edit step: says what to do" has "$OUT$ERR" "c2 rebase continue"
 echo changed >"$REPO/a"
@@ -109,7 +109,7 @@ conflict() { # NAME: two commits on the same line; swapping them conflicts
         G add same
         G commit -q -m "$v"
     done
-    GIT_SEQUENCE_EDITOR="sed -i -e 1d -e 2s/pick/reword/" r --yes rebase interactive main
+    GIT_SEQUENCE_EDITOR="sed -i.bak -e 1d -e 2s/pick/reword/" r --yes rebase interactive main
 }
 conflict conf1
 ok "conflict: exit 8, in progress" is "$RC/$(state)" "8/rebasing"

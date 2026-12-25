@@ -74,9 +74,9 @@ c2_branches_compare() {
     c2_kv "Relative" "$a is ahead ${ahead:-0}, behind ${behind:-0} vs $b"
 
     c2_section "Commits on $a but not $b"
-    c2_git_read log --oneline --no-decorate "$b..$a"
+    c2_git_read_safe colour log --oneline --no-decorate "$b..$a"
     c2_section "Commits on $b but not $a"
-    c2_git_read log --oneline --no-decorate "$a..$b"
+    c2_git_read_safe colour log --oneline --no-decorate "$a..$b"
     c2_section "Files that differ"
-    c2_git_read diff --stat "$a...$b"
+    c2_git_read_safe colour diff --stat "$a...$b"
 }

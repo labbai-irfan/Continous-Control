@@ -124,11 +124,11 @@ c2_security_secrets() {
     fi
     if [[ -n "$found" ]]; then
         c2_warn "Possible secrets at (file:line; content never shown):"
-        printf '%s\n' "$found"
+        printf '%s\n' "$found" | c2_sanitize_stream
     fi
     if [[ -n "$commits" ]]; then
         c2_warn "Commits that may have introduced a secret (message shown, content never is):"
-        printf '%s\n' "$commits"
+        printf '%s\n' "$commits" | c2_sanitize_stream
         c2_die "$E_VALIDATION" "Possible secrets found in history." \
             "" "Deleting the file in a new commit does NOT remove it from history." \
             "Rotate/revoke the credential first; rewrite history only if you must" \

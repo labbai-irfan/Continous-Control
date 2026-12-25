@@ -69,6 +69,14 @@ c2_lfs_sync() {
     c2_kv "Remote" "$remote ($(c2_redact_url "$(git remote get-url "$remote")"))"
     c2_kv "Download" "files of the current checkout"
     if [[ "$push" == true ]]; then c2_kv "Upload" "files of $branch"; fi
+    # A cloned repository can choose the LFS server with a committed .lfsconfig.
+    local redirect=""
+    redirect="$(git config --file "$(git rev-parse --show-toplevel)/.lfsconfig" \
+        --get-regexp '^(lfs|remote\..*)\.(lfs)?(push)?url$' 2>/dev/null | head -n 1 | cut -d ' ' -f 2-)" || true
+    if [[ -n "$redirect" ]]; then
+        c2_display_escape "$(c2_redact_url "$redirect")"
+        c2_warn "This repository's .lfsconfig chooses the LFS server: $C2_DISPLAY_OUT"
+    fi
     if c2_is_dry_run; then
         c2_info "[dry-run] Would run: git lfs pull $remote"
         if [[ "$push" == true ]]; then c2_info "[dry-run] Would run: git lfs push $remote $branch"; fi

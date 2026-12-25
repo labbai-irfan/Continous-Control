@@ -19,8 +19,8 @@ Every position HEAD (or a branch) has been at, including commits that
 seem lost. Use it to undo mistakes (see c2 recover).
 
 Options:
-  -n N        Number of entries
-  -h, --help  Show this help
+  -n, --number N  Number of entries
+  -h, --help      Show this help
 
 Examples:
   c2 reflog

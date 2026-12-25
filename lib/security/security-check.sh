@@ -85,7 +85,8 @@ c2_security_security_check() {
                 human="$(awk -v b="$sz" 'BEGIN{
                     u="B"; if(b>=1073741824){b/=1073741824;u="GB"} else if(b>=1048576){b/=1048576;u="MB"} else if(b>=1024){b/=1024;u="KB"}
                     printf "%.1f %s", b, u}')"
-                c2_kv "$path" "$human"
+                c2_display_escape "$path"
+                c2_kv "$C2_DISPLAY_OUT" "$human"
             done <<<"$big"
             c2_warn "Large files slow clones and are hard to remove later. Consider Git LFS."
             problems=$((problems + 1))

@@ -157,7 +157,7 @@ _c2_github_pr_create() {
     # Settle the text before anything is pushed.
     if [[ "$have_title" == true || "$fill" == false ]]; then
         _c2_github_ask_text "pull request" "Give one:  c2 pr create --title \"...\"   or use the commit messages:  c2 pr create --fill" \
-            "$(git log -1 --format=%s)"
+            "$(git log -1 --format=%s | c2_sanitize_stream)"
     fi
 
     local -a gargs=(pr create --base "$base")

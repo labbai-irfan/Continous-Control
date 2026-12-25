@@ -32,7 +32,7 @@ readonly C2_RULE_WIDTH=36
 # menu and leaves "Back" for sub-menus.
 C2_MENU_ZERO="${C2_MENU_ZERO:-Back}"
 
-# Scratch array used by c2_table (Bash 4.2 has no namerefs).
+# Scratch array used by c2_table (shared, so no nameref is needed).
 _C2_TABLE_FIELDS=()
 
 # ==============================================================================

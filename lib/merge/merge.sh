@@ -74,7 +74,7 @@ c2_merge_merge() {
         c2_die "$E_VALIDATION" "No such branch or ref: $branch" "" "List branches with:  c2 branch list"
 
     local incoming=""
-    incoming="$(git --no-pager log --oneline "$current..$branch" 2>/dev/null || true)"
+    incoming="$(git --no-pager log --oneline "$current..$branch" 2>/dev/null | c2_sanitize_stream || true)"
 
     c2_section "Merge"
     c2_kv "Into" "$current"

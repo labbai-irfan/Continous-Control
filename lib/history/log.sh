@@ -18,11 +18,11 @@ Usage:
 Detailed history with date and author, with optional filters.
 
 Options:
-  -n N          Number of commits (default: HISTORY_LIMIT)
-  --graph       Draw branch and merge lines
-  --author A    Only commits by A
-  --since DATE  Only commits after DATE, e.g. "2 weeks ago" or 2026-01-31
-  -h, --help    Show this help
+  -n, --number N  Number of commits (default: HISTORY_LIMIT)
+  --graph         Draw branch and merge lines
+  --author A      Only commits by A
+  --since DATE    Only commits after DATE, e.g. "2 weeks ago" or 2026-01-31
+  -h, --help      Show this help
 
 Examples:
   c2 log

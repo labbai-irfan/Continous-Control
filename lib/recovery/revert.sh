@@ -36,7 +36,8 @@ Examples:
   c2 revert a1b2c3 --mainline 1
 
 Warnings:
-  Asks first. On conflicts, explains how to continue or abort.
+  Asks first on a terminal; without one it reverts without asking.
+  On conflicts, explains how to continue or abort.
 HELP
 }
 

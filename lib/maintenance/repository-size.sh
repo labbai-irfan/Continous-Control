@@ -17,8 +17,8 @@ Usage:
 Show how much space the repository uses and its largest files in history.
 
 Options:
-  -n N        Number of largest files to show (default 10)
-  -h, --help  Show this help
+  -n, --number N  Number of largest files to show (default 10)
+  -h, --help      Show this help
 
 Examples:
   c2 maintenance repository-size

@@ -29,7 +29,7 @@ Publish the commits on your current branch to a remote.
 
 Options:
   -u, --set-upstream  Set the upstream while pushing (first push of a branch)
-  --force             Overwrite the remote branch (uses --force-with-lease and
+  -f, --force         Overwrite the remote branch (uses --force-with-lease and
                       asks you to type the branch name; refuses if the remote
                       moved unexpectedly). Never a plain --force.
   --tags              Also push tags

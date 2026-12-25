@@ -26,7 +26,8 @@ c2 github auth [status | login | logout | setup-git]
 - **setup-git** — lets `git` use your gh login. Asks first, because it changes your
   global Git configuration.
 
-Exit: 0, 2 (usage, or login without a terminal), 3, 6, 7 (declined).
+Exit: 0; 2 (usage, login without a terminal, or logout / setup-git without a
+terminal and without `--yes`); 3; 6; 7 (declined).
 
 ## c2 pr
 

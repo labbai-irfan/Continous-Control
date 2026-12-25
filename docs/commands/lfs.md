@@ -21,7 +21,8 @@ After `install` and `track`, add, commit and push as usual.
   this computer.
 - **sync** downloads the files of the current checkout. `--push` also uploads the files
   of the current branch, but not the commits. It uses the network, so it asks first;
-  without a terminal, pass `--yes` before the command.
+  without a terminal, pass `--yes` before the command. It warns when the repository's
+  `.lfsconfig` chooses the LFS server, because your files and login go there.
 
 ## The pre-push hook
 

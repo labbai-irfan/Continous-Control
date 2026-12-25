@@ -21,10 +21,10 @@ Usage:
 Create a tag on HEAD or REF. Tags are annotated (with a message) by default.
 
 Options:
-  -m MSG         Tag message
-  --lightweight  Just a name, no message
-  --sign         GPG-signed tag
-  -h, --help     Show this help
+  -m, --message MSG  Tag message
+  -l, --lightweight  Just a name, no message
+  -s, --sign         GPG-signed tag
+  -h, --help         Show this help
 
 Examples:
   c2 tag create v1.2.0 -m "Release 1.2.0"

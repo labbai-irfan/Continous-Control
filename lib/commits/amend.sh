@@ -80,7 +80,7 @@ c2_commits_amend() {
     local old="" old_short="" subject="" staged=false
     old="$(git rev-parse HEAD)"
     old_short="$(git rev-parse --short HEAD)"
-    subject="$(git log -1 --format=%s)"
+    subject="$(git log -1 --format=%s | c2_sanitize_stream)"
     if _c2_commits_has_staged; then staged=true; fi
 
     c2_section "Amend last commit"
@@ -98,7 +98,8 @@ c2_commits_amend() {
 
     if [[ "$have_msg" == true ]]; then
         _c2_commits_check_message "$msg" "c2 amend -m \"message\""
-        c2_kv "New message" "${msg%%$'\n'*}"
+        c2_display_escape "${msg%%$'\n'*}"
+        c2_kv "New message" "$C2_DISPLAY_OUT"
         if [[ -n "$(git log -1 --format=%b)" ]]; then
             c2_warn "The current message has more than one paragraph; all of it is replaced."
         fi
@@ -129,7 +130,7 @@ c2_commits_amend() {
     _c2_commits_git "${gargs[@]}"
     if c2_is_dry_run; then return 0; fi
 
-    c2_success "Amended: $old_short is now $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
+    c2_success "Amended: $old_short is now $(git rev-parse --short HEAD): $(git log -1 --format=%s | c2_sanitize_stream)"
     c2_info "Undo (keeps your files as they are):  git reset --soft $old_short"
     if [[ -n "$pushed" ]]; then
         c2_info "Update the remote when ready:  c2 push --force"

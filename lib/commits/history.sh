@@ -18,9 +18,9 @@ Usage:
 Short one-line history of the current branch or of REF.
 
 Options:
-  -n N        Number of commits (default: HISTORY_LIMIT)
-  --graph     Draw branch and merge lines
-  -h, --help  Show this help
+  -n, --number N  Number of commits (default: HISTORY_LIMIT)
+  --graph         Draw branch and merge lines
+  -h, --help      Show this help
 
 Examples:
   c2 commits history

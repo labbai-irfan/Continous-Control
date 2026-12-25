@@ -32,7 +32,7 @@ Sections
    |                           `exec bash <root>/c2.sh "$@"`
    v
   c2.sh            entry point + router
-   1. Check Bash >= 4 (BASH_VERSINFO[0]); else exit 3 with
+   1. Check Bash >= 4.4 (BASH_VERSINFO); else exit 3 with
       "macOS: brew install bash".
    2. set -Eeuo pipefail
    3. Resolve C2_ROOT (same symlink loop).
@@ -847,7 +847,7 @@ IMPLEMENTED (first version): see docs/commands/doctor.md. What exists today:
     not a router group; there is no `c2 repository doctor`.
   - Project health is reused from `lib/project/health.sh` through
     `C2_HEALTH_REPORTER`; there is no second diagnostic system.
-  - Checks built: Bash >= 4.2, Git installed, Git >= 2.23 (FAIL, not warn:
+  - Checks built: Bash >= 4.4, Git installed, Git >= 2.23 (FAIL, not warn:
     C2 uses `git restore`), awk/sed/grep/sort/mktemp, `gh` installed (warn, or
     fail with GITHUB_CLI_REQUIRED=true; no auth check, no network), repository,
     `.c2/config` exists and valid, profile, project health.
@@ -856,9 +856,8 @@ IMPLEMENTED (first version): see docs/commands/doctor.md. What exists today:
   - Bootstrap exception: a missing `.c2/config` is created once by the CLI
     (like `save`); an invalid one is reported, never replaced.
   - Strictly read-only. No automatic repair.
-  NOT built yet (still the plan below): OS line, Identity, Branch/Upstream/
-  Working tree, Operation, Remotes + reachability, `gh auth status`, LFS,
-  Hooks, fsck, Size.
+  - Also built: identity, upstream, unfinished operation, remotes, LFS, hooks,
+    size; `--full` adds remote reachability, fsck and large files in history.
 
 Original design:
 Output: one c2_status line per check, then totals "N ok, N warnings,

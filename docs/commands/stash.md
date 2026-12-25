@@ -4,7 +4,8 @@ The `stash` group sets uncommitted work aside and brings it back. Shipped:
 **create**, **list**, **apply**, **pop**, **cleanup**. Bare `c2 stash` runs
 `list`; `c2 stash save` and `c2 stash push` are aliases of `create`. A stash
 reference is `stash@{n}`; everywhere a reference is taken, a bare number `n`
-means `stash@{n}` and the default is the newest (`stash@{0}`).
+means `stash@{n}` and the default is the newest (`stash@{0}`). Anything else, such as
+a branch name, is refused with exit 4.
 
 ## c2 stash create
 
@@ -33,9 +34,10 @@ c2 stash apply [stash@{n} | n]
 ```
 
 Re-applies an entry onto the working tree and **keeps** it in the stash. May
-produce conflicts; the entry is left untouched, so nothing is lost. Exit: 0, 4
-(no such entry), 5 (conflicts/failed — entry unchanged), 8 (not a repo / operation
-in progress).
+produce conflicts; the entry is left untouched, so nothing is lost. To undo a
+conflicted apply, run `git reset --merge`: it keeps unstaged edits but discards
+everything staged. Exit: 0, 4 (no such entry), 5 (conflicts/failed — entry
+unchanged), 8 (not a repo / operation in progress / unresolved conflicts).
 
 ## c2 stash pop
 
@@ -44,8 +46,8 @@ c2 stash pop [stash@{n} | n]
 ```
 
 Re-applies an entry and **removes** it on success. On a conflict Git keeps the
-entry, so nothing is lost. Exit: 0, 4 (no such entry), 5 (conflicts — entry kept),
-8 (not a repo / operation in progress).
+entry, so nothing is lost. Exit: 0, 4 (no such entry), 5 (conflicts/failed — entry
+kept), 8 (not a repo / operation in progress / unresolved conflicts).
 
 ## c2 stash cleanup
 

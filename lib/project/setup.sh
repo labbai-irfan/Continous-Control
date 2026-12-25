@@ -81,22 +81,21 @@ c2_project_setup_gitignore_audit() {
 
     c2_confirm "Add recommended ignore rules to .gitignore?" || return 0
 
+    local failed=false
     if [[ ! -f "$gi" ]]; then
-        {
-            printf '%s\n' "# Added by C2 setup — local secrets and artifacts"
-            printf '%s\n' "$missing"
-        } >>"$gi"
+        printf '%s\n' "# Added by C2 setup — local secrets and artifacts" "$missing" >>"$gi" || failed=true
     elif _c2_project_gitignore_has_c2_block "$gi"; then
         while IFS= read -r line; do
             [[ -n "$line" ]] || continue
             _c2_project_gitignore_line_present "$gi" "$line" && continue
-            printf '%s\n' "$line" >>"$gi"
+            printf '%s\n' "$line" >>"$gi" || failed=true
         done <<<"$missing"
     else
-        {
-            printf '\n%s\n' "# Added by C2 setup"
-            printf '%s\n' "$missing"
-        } >>"$gi"
+        printf '%s\n' "" "# Added by C2 setup" "$missing" >>"$gi" || failed=true
+    fi
+    if [[ "$failed" == true ]]; then
+        c2_error "Could not update .gitignore, so .env is still not ignored. Add this line yourself: .env"
+        return 1
     fi
     c2_success "Updated .gitignore (review before commit)"
     return 0
@@ -160,11 +159,18 @@ c2_project_setup_deps() {
     fi
     if [[ -f "$root/requirements.txt" ]]; then
         C2_SETUP_DEPS_ATTEMPTED=true
-        if ! command -v pip >/dev/null 2>&1; then
+        local -a pip=()
+        if command -v pip >/dev/null 2>&1; then
+            pip=(pip)
+        elif command -v pip3 >/dev/null 2>&1; then
+            pip=(pip3)
+        elif python3 -m pip --version >/dev/null 2>&1; then
+            pip=(python3 -m pip)
+        else
             c2_warn "pip is not installed — Python dependencies were not installed."
             return 1
         fi
-        c2_loader_run "Installing Python dependencies…" -- pip install -r "$root/requirements.txt" || return 1
+        c2_loader_run "Installing Python dependencies…" -- "${pip[@]}" install -r "$root/requirements.txt" || return 1
         return 0
     fi
     return 0
@@ -198,6 +204,7 @@ c2_project_setup_interactive() {
     c2_require_arg "Project root" "$root"
     C2_SETUP_RESULT="skipped"
     c2_section "PROJECT SETUP"
+    c2_info "Installing dependencies and starting Docker can run code from this project. Skip them if you do not trust it."
     c2_menu mode "Set up this project?" \
         "Run recommended setup" "Choose each step" "Skip setup"
     case "$mode" in

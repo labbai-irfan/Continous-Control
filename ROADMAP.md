@@ -7,7 +7,7 @@
 **Other open work:**
 
 - CI on macOS and Windows has never run yet; once a system passes, make it required in [`tests.yml`](.github/workflows/tests.yml)
-- `LICENSE` still has its `<year> <copyright holders>` placeholder; there is no `CHANGELOG.md`
+- `LICENSE` still has its `<year> <copyright holders>` placeholder
 
 **Design reference, not synced to code:** [`BLUEPRINT.md`](BLUEPRINT.md), [`docs/clone-full-reference.md`](docs/clone-full-reference.md). Check `lib/` before copying from them.
 

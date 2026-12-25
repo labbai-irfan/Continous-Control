@@ -143,8 +143,8 @@ c2 workflow release [version] [--draft]     # shortcut: c2 release
 
 Prepares a release by composing existing operations — it reimplements no Git.
 Steps: require a **clean working tree** and at least one commit; decide the
-`version` (the argument, or a suggested next version — the latest `vX.Y.Z` tag
-with its patch bumped, `v0.1.0` if none — prompted on a terminal, required
+`version` (the argument, or a suggested next version — the latest plain `vX.Y.Z` tag
+with its patch bumped, ignoring pre-releases such as `v1.0.0-rc1`, `v0.1.0` if none — prompted on a terminal, required
 explicitly otherwise); run `RELEASE_CHECK_COMMAND` if configured; create an
 annotated tag via `c2 tag create`; then offer to publish it via `c2 tag push`.
 

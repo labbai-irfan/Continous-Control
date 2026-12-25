@@ -51,9 +51,9 @@ conflict it **stops and shows the next commands** — it never auto-aborts. It
 | 0 | Pulled (or dry-run preview) |
 | 2 | Bad arguments; or no terminal and no `--yes` (nothing pulled) |
 | 4 | Named remote does not exist |
-| 5 | `git pull` failed for another reason |
+| 5 | The fetch failed, or Git could not update your branch (for example, local changes are in the way) |
 | 7 | Declined at the prompt |
-| 8 | Not a repo / detached HEAD / no upstream / branches diverged under `--ff-only` / conflict |
+| 8 | Not a repo / detached HEAD / no upstream / unresolved conflicts / branches diverged under `--ff-only` / conflict during the pull |
 
 ## Examples
 

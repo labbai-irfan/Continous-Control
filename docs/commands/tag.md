@@ -39,7 +39,7 @@ c2 tag delete <name> [--remote | --remote=REMOTE]
 Deletes a tag locally, after confirmation. `--remote` (or `--remote=REMOTE`)
 also removes it from the remote — the same confirmation authorizes the network
 delete, so with no terminal pass `--yes`. Prints how to recreate it. Exit: 0, 2
-(missing name), 4 (no such tag), 5 (remote delete failed), 7 (declined), 8 (not a
+(missing name), 4 (no such tag, or unknown remote — then nothing is deleted), 5 (remote delete failed), 7 (declined), 8 (not a
 repo).
 
 > Deleting a published tag breaks anyone who relies on it.

@@ -36,7 +36,8 @@ Examples:
   c2 cherry-pick --abort
 
 Warnings:
-  Asks first. --abort discards in-progress work (asks first).
+  Asks first on a terminal; without one it copies the commits without asking.
+  --abort discards in-progress work (asks first).
 HELP
 }
 

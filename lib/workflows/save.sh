@@ -19,8 +19,8 @@ Quickly save your work: ensure C2 project configuration, show status,
 stage changes, and commit.
 
 Options:
-  -m MSG      Commit message (required in non-interactive mode)
-  -h, --help  Show this help
+  -m, --message MSG  Commit message (required in non-interactive mode)
+  -h, --help         Show this help
 
 Examples:
   c2 save

@@ -65,7 +65,7 @@ cannot be deleted. After a delete C2 prints the tip SHA so you can recover it
 (`git branch <name> <sha>`). Deleting a remote branch is not done here.
 
 Exit: 0 (deleted), 2 (missing name), 4 (no such branch), 7 (declined), 8 (current
-branch, or unmerged without `--force`).
+branch, checked out in another worktree, or unmerged without `--force`).
 
 ## c2 branch rename
 
@@ -101,10 +101,11 @@ Destructive, bulk. Lists local branches already merged into the base (default
 `DEFAULT_BASE_BRANCH`) and deletes them after one confirmation. The base, the
 current branch, and `PROTECTED_BRANCHES` are never touched; only **merged**
 branches are removed, so no unmerged commits are lost. `--dry-run` shows the
-list and deletes nothing.
+list and deletes nothing. A branch checked out in another worktree is skipped. If
+Git refuses one branch, C2 continues with the others and exits 5.
 
-Exit: 0 (cleaned, or nothing to clean), 2 (bad args), 4 (base not found), 7
-(declined), 8 (not a repo / detached).
+Exit: 0 (cleaned, or nothing to clean), 2 (bad args), 4 (base not found), 5
+(some branches could not be deleted), 7 (declined), 8 (not a repo / detached).
 
 ## Tests
 
