@@ -19,6 +19,13 @@ on a terminal, an interactive guide lets you choose what to view.
 | `-- paths` | Limit the diff to those paths |
 | `-h`, `--help` | Usage |
 
+## Output
+
+Control characters in file contents are shown as text (`\x1b`), so a file cannot
+change your terminal. Colour codes are the exception on a terminal: they cannot be
+told apart from Git's own. Long output opens in the pager that Git would use.
+Redirected output is filtered too, so use `git diff` to make a patch file.
+
 ## Exit codes
 
 | Code | When |
@@ -36,5 +43,5 @@ on a terminal, an interactive guide lets you choose what to view.
 
 ## Tests
 
-Covered through the shared-parser consumer cases in
+`tests/staging/test_output_safety.sh`, and the shared-parser consumer cases in
 `tests/repository/test_status.sh`.

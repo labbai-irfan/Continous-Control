@@ -125,6 +125,66 @@ _c2_redact_arg() {
 }
 
 # ------------------------------------------------------------------------------
+# c2_redact_stream
+#   What:    c2_redact as a filter (stdin to stdout) for Git's own messages.
+#   Why:     Git prints remote URLs in its errors, with the secret in the query
+#            or a part of the password still in them.
+#   Args:    None.
+#   Returns: 0.
+#   Runs:    What c2_redact runs, only for lines that may hold a secret.
+#   Danger:  None.
+#   A progress line ends in CR, not LF. It is shown within 0.2 seconds; other
+#   text without a line end is held back, as it may be half of a secret.
+# ------------------------------------------------------------------------------
+c2_redact_stream() {
+    local part="" held="" rc=0
+    while true; do
+        rc=0
+        IFS= read -r -t 0.2 part || rc=$?
+        held+="$part"
+        if ((rc == 0)); then
+            _c2_redact_text "$held"
+            printf '%s\n' "$C2_REDACTED_ARG"
+            held=""
+        elif ((rc > 128)); then
+            if [[ "$held" == *$'\r'* ]]; then
+                part="${held##*$'\r'}"
+                _c2_redact_text "${held%"$part"}"
+                printf '%s' "$C2_REDACTED_ARG"
+                held="$part"
+            fi
+        else
+            _c2_redact_text "$held"
+            printf '%s' "$C2_REDACTED_ARG"
+            return 0
+        fi
+    done
+}
+
+# c2_redact into C2_REDACTED_ARG, without a subshell for ordinary text.
+_c2_redact_text() {
+    C2_REDACTED_ARG="$1"
+    if [[ "$1" == *://* || "$1" =~ [?\&#][^=]+=|gh[pousr]_|github_pat_ ]]; then
+        C2_REDACTED_ARG="$(c2_redact "$1")"
+    fi
+}
+
+# ------------------------------------------------------------------------------
+# c2_run_redacted
+#   What:    Runs a command with its stderr passed through c2_redact_stream.
+#            stdout is not touched.
+#   Args:    $@ - command or function. It runs in a subshell, so c2_die inside it
+#            only ends that: the caller must look at the status.
+#   Returns: The command's status (needs pipefail).
+#   Danger:  Whatever the command does.
+# ------------------------------------------------------------------------------
+c2_run_redacted() {
+    local status=0
+    { "$@" 2>&1 >&3 3>&- | c2_redact_stream >&2 3>&-; } 3>&1 || status=$?
+    return "$status"
+}
+
+# ------------------------------------------------------------------------------
 # c2_log_file_write
 #   What:    Appends a timestamped, colorless line to LOG_FILE if configured.
 #   Why:     Provides an audit trail of what the tool did.

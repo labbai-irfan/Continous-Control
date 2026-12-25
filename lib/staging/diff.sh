@@ -18,7 +18,7 @@
 #   Git; lib/core/*; lib/changes/files.sh
 #
 # DANGER
-#   None (read-only via c2_git_read).
+#   None (read-only via c2_git_read_safe).
 #
 # FULL FLOW
 #   1. Parse --staged, --stat, optional REF, paths after "--"
@@ -30,14 +30,14 @@
 #        - Pick one file by number from changed list
 #   4. Build git diff argument array (never one string)
 #   5. git diff --quiet; if no output -> c2_info
-#   6. c2_git_read diff ...
+#   6. c2_git_read_safe page diff ... (filtered, then Git's pager)
 #
 # GIT COMMANDS
 #   git diff [--cached] [--stat] [REF] [-- paths]
 #
 # EDGE CASES
 #   Invalid REF -> E_VALIDATION
-#   Pager: inherits git pager behavior
+#   Pager: the one Git would use (pager.diff, GIT_PAGER, core.pager, PAGER)
 #
 # PRIVATE HELPERS
 #   _c2_staging_diff_interactive_guide
@@ -212,7 +212,8 @@ _c2_staging_diff_interactive_guide() {
 #   Returns 0 if git diff would print nothing.
 # ------------------------------------------------------------------------------
 _c2_staging_diff_quiet() {
-    git diff "$@" --quiet 2>/dev/null
+    # Options first: after "-- paths" it would be taken as one more path.
+    git diff --quiet "$@" 2>/dev/null
 }
 
 # ------------------------------------------------------------------------------
@@ -229,5 +230,6 @@ _c2_staging_diff_run() {
         return 0
     fi
     c2_section "Diff"
-    c2_git_read diff "$@"
+    # File contents may hold control characters, so not straight to the terminal.
+    c2_git_read_safe page diff "$@"
 }

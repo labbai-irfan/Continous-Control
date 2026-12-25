@@ -29,12 +29,35 @@ command and starts nothing.
 ## c2 merge conflicts
 
 ```bash
-c2 merge conflicts [--tool]
+c2 merge conflicts [--list | --tool]
 ```
 
-Lists the files that still have conflicts and how many conflict blocks each has.
-`--tool` opens your configured merge tool (`git mergetool`). Read-only without
-`--tool`. Exit: 0, 8 (not a repo).
+Lists the files that have conflicts and how many conflict blocks each has. On a
+terminal it then goes through them one by one. For each file you can:
+
+- **keep mine** or **keep theirs**,
+- **edit the file** in your editor. It counts as solved only when no conflict
+  marks are left,
+- show both versions, skip the file, or stop.
+
+At the end it offers to finish the merge. It also works for a rebase,
+cherry-pick, revert or stash that stopped on conflicts.
+
+- "Mine" is always your own work. In a rebase, Git's own words "ours" and
+  "theirs" mean the opposite.
+- In a text file, keeping one side only decides the places that clash. Other
+  changes from both sides stay. Binary files, links and files that are new on
+  both sides are taken whole.
+- If one side deleted the file, keeping that side deletes it. The menu says so.
+- If you already edited the file, it asks before replacing your edits.
+- To bring a solved conflict back before you finish: `git checkout -m -- <file>`.
+- Conflicts in submodules are listed, but must be solved with Git.
+
+`--list` only lists, as do `--yes`, `--dry-run` and running without a terminal.
+`--tool` opens your configured merge tool (`git mergetool`).
+
+Exit: 0, 2 (bad usage), 8 (not a repo). If you finish the operation from here, the
+exit code is that of the finishing command.
 
 ## c2 merge continue
 
@@ -59,6 +82,8 @@ Cancels an in-progress merge and restores the state from before it started.
 everywhere.
 
 ## Tests
+
+`tests/merge/test_conflict_guide.sh`: the step-by-step guide.
 
 `tests/merge/test_merge.sh` (29): unknown branch→4; merge-into-self→2;
 fast-forward merge; nothing-to-merge; `--ff-only` non-fast-forward→5; dry-run

@@ -97,7 +97,8 @@ c2_commits_require_no_conflicts() {
     files="$(git -c core.quotePath=false diff --name-only --diff-filter=U 2>/dev/null | sed 's/^/  /')"
     if [[ -z "$files" ]]; then return 0; fi
     c2_die "$E_REPO_STATE" "These files still have conflicts:" "$files" \
-        "" "Edit each one, then stage it yourself:  c2 stage <file>" \
+        "" "Step by step:  c2 merge conflicts" \
+        "Or edit each one, then stage it yourself:  c2 stage <file>" \
         "Then run this again."
 }
 

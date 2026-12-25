@@ -37,7 +37,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 diff [--staged] [--stat] [REF] [-- paths]` | View changes | [diff.md](commands/diff.md), read-only |
 | `c2 commit [-m MSG] [-a]` | Commit what is staged (`-a` stages tracked and new files first). Needs a message (prompt, or `-m` without a terminal); nothing staged exits 8; `--dry-run` commits nothing | [commit.md](commands/commit.md), the one commit implementation, used by `c2 save` |
 | `c2 amend [-m MSG \| --no-edit]` | Change the last commit: new message and/or add staged changes | [amend.md](commands/amend.md), **rewrites history**, confirmed; typed "yes" if already pushed |
-| `c2 save [-m MSG]` | Stage and commit in one step (through `c2 commit`), then show what was saved | [save.md](commands/save.md), also `c2 workflow save` |
+| `c2 save [-m MSG] [--allow-secrets]` | Stage and commit in one step (through `c2 commit`), then show what was saved. Asks first if you added what looks like a password or key | [save.md](commands/save.md), also `c2 workflow save` |
 | `c2 doctor [--full] [--verbose] [--json]` | Check that C2 and the project are healthy | [doctor.md](commands/doctor.md), read-only, also `c2 workflow doctor` |
 | `c2 run [NAME]` | Run a user-defined workflow (a file of C2 commands); no NAME lists them | [run.md](commands/run.md), shows the steps; changes are confirmed once (default No for workflows from the repository); destructive and network steps are refused |
 | `c2 fetch [remote] [--all] [--prune] [--tags]` | Download remote commits/branches (updates remote-tracking refs; no working-tree change) | [fetch.md](commands/fetch.md), asks before the network; `c2 --yes fetch` in CI |
@@ -56,7 +56,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 reflog [-n N] [ref]` | Where HEAD/a branch has been (recover lost commits) | [history.md](commands/history.md#c2-reflog), read-only, also `c2 history reflog` |
 | `c2 bisect start\|good\|bad\|skip\|run\|log\|reset` | Find the commit that brought a bug | [history.md](commands/history.md#c2-bisect), also `c2 history bisect`; reset confirmed |
 | `c2 search message\|code\|content\|file\|author <text>` | Search messages, code, files or authors | [history.md](commands/history.md#c2-search), read-only, also `c2 history search` |
-| `c2 merge <branch> [--no-ff\|--ff-only\|--squash]` | Merge a branch into the current one (stops with guidance on conflicts) | [merge.md](commands/merge.md); `c2 merge conflicts\|continue\|abort` manage the rest |
+| `c2 merge <branch> [--no-ff\|--ff-only\|--squash]` | Merge a branch into the current one (stops with guidance on conflicts) | [merge.md](commands/merge.md); `c2 merge conflicts` solves conflicts step by step; `continue\|abort` end the merge |
 | `c2 recover [SHA [new-branch]]` | List lost commits / restore one as a branch | [recovery.md](commands/recovery.md#c2-recover), read-only unless restoring |
 | `c2 undo` | Take back the last step: commit, amend, merge, pull, rebase, reset, cherry-pick, revert or switch | [recovery.md](commands/recovery.md#c2-undo); asks first, keeps your files, run twice to go back |
 | `c2 reset [--soft\|--mixed\|--hard] [TARGET]` | Move the current branch (--hard needs typed "yes"; prints an undo command) | [recovery.md](commands/recovery.md#c2-reset), **destructive** |

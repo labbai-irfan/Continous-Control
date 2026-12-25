@@ -95,6 +95,8 @@ _c2_status_print_conflict_guidance() {
 
     _c2_status_heading "CONFLICTS"
     printf '  %s need to be resolved.\n' "$(_c2_status_paths "$n")"
+    printf '  Step by step:  c2 merge conflicts\n'
+    printf '  Or by hand:\n'
     printf '  1. Edit each conflicted file and remove the conflict markers.\n'
     printf '  2. Mark it resolved:  c2 stage <path>\n'
     if _c2_status_op_active merge; then

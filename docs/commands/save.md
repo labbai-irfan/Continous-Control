@@ -3,8 +3,8 @@
 ## Command
 
 ```bash
-c2 save [-m MSG]
-c2 workflow save [-m MSG]
+c2 save [-m MSG] [--allow-secrets]
+c2 workflow save [-m MSG] [--allow-secrets]
 ```
 
 **`c2 save`** saves your work in one step: choose the changes, write a message,
@@ -18,6 +18,7 @@ push. At the end it lists what was saved and how to take it back
 | Flag | Effect |
 |------|--------|
 | `-m MSG`, `--message MSG` | Commit message (required in non-interactive mode) |
+| `--allow-secrets` | Save even if something looks like a password or key |
 | `-y`, `--yes` | Same as the global `--yes`, also accepted after `save` |
 | `-h`, `--help` | Usage |
 
@@ -30,6 +31,14 @@ Global `--yes` and `--dry-run` apply.
   **before** staging anything.
 - **Staging:** on a terminal it runs the interactive stage; with `--yes` or no
   terminal it stages everything. It then commits through `c2 commit`.
+- **Passwords and keys:** before the commit, `save` looks at what you added: new
+  files such as `.env` or private keys, and new lines that look like a password,
+  key or token. It shows the file and line, never the text. On a terminal it asks
+  (Enter means no); otherwise it stops with exit 4, also with `--yes`. Your
+  changes stay staged. It uses the patterns of
+  [`c2 security secrets`](security.md) and cannot find every secret. `c2 commit`
+  does not have this check; the `pre-commit` hook has a similar one, which
+  `--allow-secrets` does not skip.
 - A declined confirmation or empty message leaves the repository unchanged
   (exit 7).
 
@@ -39,6 +48,7 @@ Global `--yes` and `--dry-run` apply.
 |------|------|
 | 0 | Work saved (commit created), or nothing to commit |
 | 2 | No message without a terminal, or bad arguments |
+| 4 | Something looks like a password or key, and it could not ask |
 | 5 | A Git command or hook failed |
 | 7 | Cancelled / empty message — nothing committed |
 | 8 | Not a work tree, or an operation in progress |
@@ -50,4 +60,4 @@ Global `--yes` and `--dry-run` apply.
 
 ## Tests
 
-`tests/commits/test_commits.sh`.
+`tests/commits/test_commits.sh`, `tests/security/test_save_secrets.sh`.

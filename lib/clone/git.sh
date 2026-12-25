@@ -25,8 +25,8 @@ c2_clone_git() {
     fi
     args+=(-- "$url" "$dest")
 
-    # The core runner already logs the command, honours --dry-run and shows the
-    # spinner or progress bar (PROGRESS_STYLE). It returns Git's status so the
-    # workflow can report the failure itself.
-    c2_git_try "${args[@]}"
+    # The core runner logs the command and honours --dry-run. Git shows its own
+    # progress. The status is returned so the workflow can report the failure.
+    c2_git_progress_args "${args[@]}"
+    c2_run_redacted c2_git_try "${C2_GIT_ARGS[@]}"
 }

@@ -50,6 +50,6 @@ c2_submodules_sync() {
         return 0
     fi
 
-    c2_git submodule sync --recursive
+    c2_run_redacted c2_git submodule sync --recursive || exit $?
     c2_success "Synced.  Download with:  c2 submodule update"
 }

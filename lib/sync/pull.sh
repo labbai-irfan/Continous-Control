@@ -154,7 +154,8 @@ c2_sync_pull() {
     op="$(c2_operation_in_progress)"
     if [[ -n "$op" ]]; then
         c2_die "$E_REPO_STATE" "Pull stopped with conflicts during the $op." \
-            "" "Resolve the conflicts, then stage them:  c2 stage <files>" \
+            "" "Solve them step by step:  c2 merge conflicts" \
+            "Or by hand, then stage them:  c2 stage <files>" \
             "Finish:  git $op --continue" \
             "Cancel:  git $op --abort  (restores the state before the pull)"
     fi

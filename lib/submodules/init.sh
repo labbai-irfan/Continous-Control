@@ -61,6 +61,6 @@ c2_submodules_init() {
         return 0
     fi
 
-    c2_git "${gargs[@]}"
+    c2_run_redacted c2_git "${gargs[@]}" || exit $?
     c2_success "Registered.  Download them with:  c2 submodule update"
 }

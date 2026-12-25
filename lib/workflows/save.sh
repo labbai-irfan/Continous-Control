@@ -7,18 +7,20 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then exit 2; fi
 
 c2_load_module staging stage
 c2_load_module commits commit
+c2_load_module security staged
 
 c2_workflows_save_help() {
     cat <<'HELP'
 Usage:
-  c2 save [-m MSG]
-  c2 workflow save [-m MSG]
+  c2 save [-m MSG] [--allow-secrets]
+  c2 workflow save [-m MSG] [--allow-secrets]
 
 Save your work: choose the changes, write a message, done. It stages and
 commits in one step, and does not send anything anywhere.
 
 Options:
   -m, --message MSG  Commit message (required in non-interactive mode)
+  --allow-secrets    Save even if something looks like a password or key
   -h, --help         Show this help
 
 Examples:
@@ -29,11 +31,14 @@ Examples:
 Notes:
   Without a terminal, or with --yes, every change is saved.
   Take a save back with:  c2 undo
+  Before saving, C2 looks for passwords and keys in what you added. On a terminal
+  it asks; otherwise it stops (exit 4), also with --yes. The check cannot find
+  every secret.
 HELP
 }
 
 c2_workflows_save() {
-    local msg=""
+    local msg="" allow_secrets=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
             -h | --help)
@@ -44,6 +49,10 @@ c2_workflows_save() {
                 (($# >= 2)) || c2_die "$E_USAGE" "Missing value for $1" "Run: c2 save --help"
                 msg="$2"
                 shift 2
+                ;;
+            --allow-secrets)
+                allow_secrets=true
+                shift
                 ;;
             -y | --yes)
                 ASSUME_YES=true
@@ -79,6 +88,11 @@ c2_workflows_save() {
         c2_staging_stage
     else
         c2_staging_stage --all
+    fi
+
+    # A dry run staged nothing, so there is nothing to look at.
+    if [[ "$allow_secrets" == false ]] && ! c2_is_dry_run; then
+        c2_security_staged_check "c2 save --allow-secrets"
     fi
 
     if [[ -z "$msg" ]]; then

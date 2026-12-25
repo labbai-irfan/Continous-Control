@@ -187,7 +187,7 @@ c2_router_init() {
     C2_ACTION_DESC[history/bisect]="Find the commit that brought a bug (binary search)"
     C2_ACTION_DESC[history/search]="Search messages, code, files or authors (read-only)"
     C2_ACTION_DESC[merge/merge]="Merge a branch into the current one"
-    C2_ACTION_DESC[merge/conflicts]="List conflicted files (optionally open the tool)"
+    C2_ACTION_DESC[merge/conflicts]="Solve conflicts step by step"
     C2_ACTION_DESC[merge/continue]="Finish a merge after resolving conflicts"
     C2_ACTION_DESC[merge/abort]="Cancel an in-progress merge (confirmed)"
     C2_ACTION_DESC[recovery/undo]="Take back the last step (confirmed; files are kept)"

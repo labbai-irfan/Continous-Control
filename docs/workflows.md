@@ -48,7 +48,7 @@ confirmation helpers, which look at `--yes`). See
 ## `c2 save`
 
 ```bash
-c2 save [-m MESSAGE]
+c2 save [-m MESSAGE] [--allow-secrets]
 c2 workflow save [-m MESSAGE]
 ```
 
@@ -61,13 +61,14 @@ c2 workflow save [-m MESSAGE]
 3. **Prepare the changes** (`c2 stage`):
    - with a terminal: the interactive guide asks what to include;
    - without a terminal, or with `--yes`: everything is prepared (`c2 stage --all`).
-4. **Commit message.** `-m` if given; otherwise you are prompted. Without a terminal and without `-m`, `save` stops with a usage error (exit 2). An empty answer cancels (exit 7).
-5. Commit the prepared changes with [`c2 commit`](commands.md) (the same code `c2 commit -m` runs). A failing Git hook exits 5 and leaves the changes staged.
-6. Show the new commit, its files, and how to take it back (`c2 undo`).
+4. **Look for passwords and keys** in what you added. If something is found, `save` asks on a terminal; without one, or with `--yes`, it stops (exit 4). `--allow-secrets` skips this check.
+5. **Commit message.** `-m` if given; otherwise you are prompted. Without a terminal and without `-m`, `save` stops with a usage error (exit 2). An empty answer cancels (exit 7).
+6. Commit the prepared changes with [`c2 commit`](commands.md) (the same code `c2 commit -m` runs). A failing Git hook exits 5 and leaves the changes staged.
+7. Show the new commit, its files, and how to take it back (`c2 undo`).
 
 ### What gets confirmed
 
-Preparing and committing are easy to undo, so `save` does not ask extra questions beyond the staging guide and the message. `--yes` skips the guide.
+Preparing and committing are easy to undo, so `save` does not ask extra questions beyond the staging guide and the message, unless it finds what looks like a password or key. `--yes` skips the guide, but not that question.
 
 ### Dry run
 
@@ -87,6 +88,7 @@ c2 --yes save -m "automated save"
 |------|------|
 | 0 | Saved, or nothing to save |
 | 2 | Unknown option, or no message without a terminal |
+| 4 | Something looks like a password or key, and it could not ask |
 | 5 | The Git commit failed |
 | 7 | Cancelled (empty message, or cancelled in the guide) |
 | 8 | Not a Git repository |

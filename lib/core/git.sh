@@ -180,7 +180,8 @@ c2_git_read() {
 #   c2_sanitize_stream.
 #
 # Args:
-#   $1 - "colour" when Git colours this output on a terminal, else "plain".
+#   $1 - "colour" when Git colours this output on a terminal, "page" for the
+#        same through Git's pager on a terminal, else "plain".
 #   $@ - Git arguments.
 #
 # Returns:
@@ -191,18 +192,20 @@ c2_git_read() {
 # ==============================================================================
 
 c2_git_read_safe() {
-    local mode="$1" keep=""
+    local mode="$1" keep="" pager=""
     shift
     local -a colour=() st=()
 
     # Git sees a pipe now, so ask it what it would have done on the terminal.
-    if [[ "$mode" == colour && -t 1 ]] &&
+    if [[ "$mode" != plain && -t 1 ]] &&
         [[ "$(git config --get-colorbool color.diff true 2>/dev/null)" == true ]]; then
         colour=(-c color.ui=always -c color.diff=always)
         keep=colour
     fi
 
-    if c2_git_read "${colour[@]+"${colour[@]}"}" "$@" | c2_sanitize_stream "$keep"; then
+    if [[ "$mode" == page && -t 1 ]]; then pager="$(_c2_git_pager "$1")"; fi
+
+    if c2_git_read "${colour[@]+"${colour[@]}"}" "$@" | _c2_git_show_safe "$keep" "$pager"; then
         return 0
     else
         st=("${PIPESTATUS[@]}")
@@ -210,6 +213,28 @@ c2_git_read_safe() {
     if ((st[0] == 141 || st[1] == 141)); then return 0; fi
     if ((st[0] != 0)); then return "${st[0]}"; fi
     return "${st[1]}"
+}
+
+# The pager Git would use for this command ("" for none).
+_c2_git_pager() {
+    local own="" pager=""
+    own="$(git config --get "pager.$1" 2>/dev/null)" || own=""
+    case "${own,,}" in
+        false | no | off | 0) return 0 ;;
+        "" | true | yes | on | 1) pager="$(git var GIT_PAGER 2>/dev/null)" || pager="" ;;
+        *) pager="$own" ;;
+    esac
+    if [[ "$pager" != cat ]]; then printf '%s' "$pager"; fi
+}
+
+# Filters stdin, then shows it in the pager $2, if any. The pager is a shell
+# command, and LESS and LV get the defaults that Git gives them.
+_c2_git_show_safe() {
+    if [[ -z "$2" ]]; then
+        c2_sanitize_stream "$1"
+    else
+        c2_sanitize_stream "$1" | LESS="${LESS-FRX}" LV="${LV--c}" sh -c "$2"
+    fi
 }
 
 
@@ -515,10 +540,39 @@ c2_git_non_interactive() {
         "Debian/Ubuntu/WSL: sudo apt install git" \
         "Windows: winget install --id Git.Git"
 
-    c2_command_run_with_env \
+    c2_git_progress_args "$@"
+    c2_run_redacted c2_command_run_with_env \
         GIT_TERMINAL_PROMPT=0 \
         -- \
-        git "$@"
+        git "${C2_GIT_ARGS[@]}"
+}
+
+# ==============================================================================
+# c2_git_progress_args
+# ==============================================================================
+#
+# What:
+#   Adds --progress to a clone, fetch, pull, push or submodule update when stderr
+#   is a terminal.
+#
+# Why:
+#   c2_run_redacted puts a pipe there, and Git then hides its progress.
+#
+# Args:
+#   $@ - Git arguments.
+#
+# Returns:
+#   0, with the arguments to use in C2_GIT_ARGS.
+# ==============================================================================
+
+C2_GIT_ARGS=()
+c2_git_progress_args() {
+    C2_GIT_ARGS=("$@")
+    if [[ ! -t 2 ]] || c2_is_dry_run; then return 0; fi
+    case "${1:-} ${2:-}" in
+        "submodule update") C2_GIT_ARGS=(submodule update --progress "${@:3}") ;;
+        "clone "* | "fetch "* | "pull "* | "push "*) C2_GIT_ARGS=("$1" --progress "${@:2}") ;;
+    esac
 }
 
 

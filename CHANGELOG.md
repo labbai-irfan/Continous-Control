@@ -27,6 +27,13 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 - `c2 undo` takes back the last step: a save, commit, amend, merge, pull, rebase,
   reset, cherry-pick, revert or branch switch. It keeps your files, and a second
   `c2 undo` brings the step back.
+- `c2 merge conflicts` goes through the conflicted files one by one: keep mine,
+  keep theirs, or edit. It also works for a rebase, cherry-pick, revert or stash.
+  `--list` only lists them.
+- `c2 save` looks for passwords and keys in what you added, and asks before saving
+  them. Without a terminal or with `--yes` it stops with exit 4;
+  `--allow-secrets` goes on.
+- Menus can be used with the arrow keys. Typing a number still works.
 - `c2 completion bash` and `c2 completion zsh` set up the Tab key.
 - Mistyped commands get a suggestion ("Did you mean: c2 status").
 
@@ -85,6 +92,7 @@ again.
 - `c2 config set` no longer refuses a valid key now and then on a busy computer.
 - Project setup finds `pip3` and `python3 -m pip` when there is no `pip`.
 - `c2 save --message` works like `-m`.
+- `c2 diff -- <file>` no longer says "No changes to show" after the changes.
 - `--help` lists short and long forms that were missing.
 
 ### Security
@@ -96,9 +104,11 @@ again.
 - Passwords and tokens in URLs are masked in every command that C2 shows or logs.
   A new log file can be read only by you.
 - Lists, history and `c2 show` print control characters in commit messages, names
-  and file contents as text, so a repository cannot send commands to your terminal
-  there. `c2 diff` is not filtered. The filter also works when you redirect the
-  output: use `git show` to save an exact patch.
+  and file contents (also in `c2 diff`) as text, so a repository cannot send
+  commands to your terminal there. The filter also works when you redirect the
+  output: use `git show` or `git diff` to save an exact patch.
+- Git's own messages from `clone`, `fetch`, `pull`, `push`, submodule and LFS
+  commands no longer show tokens or parts of a password from a remote URL.
 - `c2 security secrets` also finds secrets in files marked as binary and in staged
   changes.
 - Project setup and `c2 run` refuse symbolic links that a repository brings.

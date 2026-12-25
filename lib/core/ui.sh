@@ -241,8 +241,11 @@ c2_prompt_optional() {
 #            The "0" entry is labelled with $C2_MENU_ZERO (Back / Exit).
 #   Returns: 0 with the variable set to 1..N, or 0 for Back/Exit and on EOF.
 #            Invalid input is rejected and asked again.
-#   Runs:    read (builtin).
+#   Runs:    read (builtin); stty size on a terminal.
 #   Danger:  None.
+#   Keys:    On a terminal the up and down arrows move a mark through the list and
+#            Enter takes it. Nothing is marked at first, so Enter alone never
+#            chooses. Typing a number and Enter works everywhere.
 #   Example output:
 #     C2
 #     â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -259,10 +262,14 @@ c2_menu() {
     local -a __c2_options=("$@")
     local __c2_count=${#__c2_options[@]}
     local __c2_width=${#__c2_count}
-    local __c2_answer="" __c2_i
+    local __c2_answer="" __c2_i __c2_keys=false __c2_hint=""
+    if [[ -t 0 && -t 2 && "${TERM:-dumb}" != dumb ]]; then
+        __c2_keys=true
+        __c2_hint="  ${C_MUTED}(number or arrow keys, then Enter)${C_RESET}"
+    fi
 
     {
-        printf '\n%s%s%s\n' "$C_HEADING" "$__c2_title" "$C_RESET"
+        printf '\n%s%s%s%s\n' "$C_HEADING" "$__c2_title" "$C_RESET" "$__c2_hint"
         c2_rule
         printf '\n'
         for ((__c2_i = 0; __c2_i < __c2_count; __c2_i++)); do
@@ -271,9 +278,16 @@ c2_menu() {
         printf ' %*d. %s%s%s\n' "$__c2_width" 0 "$C_MUTED" "$C2_MENU_ZERO" "$C_RESET"
     } >&2
 
+    # Lines between the list and the prompt; an "invalid" message adds to it.
+    _C2_MENU_GAP=2
     while true; do
         printf '\n%sSelect an option:%s ' "$C_BOLD" "$C_RESET" >&2
-        if ! c2_read_line __c2_answer; then
+        if [[ "$__c2_keys" == true ]]; then
+            _c2_menu_read_keys "$__c2_width" "${__c2_options[@]}" || __c2_answer="" __c2_keys=eof
+            if [[ "$__c2_keys" != eof ]]; then __c2_answer="$_C2_MENU_TYPED"; fi
+        fi
+        if [[ "$__c2_keys" == eof ]] ||
+            { [[ "$__c2_keys" == false ]] && ! c2_read_line __c2_answer; }; then
             printf '\n' >&2
             printf -v "$__c2_var" '%s' 0
             return 0
@@ -285,7 +299,95 @@ c2_menu() {
         fi
         printf '%sInvalid choice. Enter a number from 0 to %s.%s\n' \
             "$C_WARNING" "$__c2_count" "$C_RESET" >&2
+        _C2_MENU_GAP=$((_C2_MENU_GAP + 3))
     done
+}
+
+# ------------------------------------------------------------------------------
+# _c2_menu_read_keys
+#   What:    Reads one answer for c2_menu key by key, with arrow keys.
+#   Args:    $1 - width of the numbers; $2.. - option labels
+#   Returns: 0 with the answer in _C2_MENU_TYPED; 1 at the end of the input.
+#   The mark is drawn by moving the cursor up to the two lines that change, and
+#   left out when the list does not fit the window. The number next to the prompt
+#   always follows the arrows.
+# ------------------------------------------------------------------------------
+_C2_MENU_TYPED=""
+_C2_MENU_GAP=2
+_c2_menu_read_keys() {
+    local width="$1" key="" seq="" ch="" typed="" marked=-1 before=-1 rows=0 cols=0 paint=true i
+    shift
+    local -a labels=("$@" "$C2_MENU_ZERO")
+    local count=$#
+
+    read -r rows cols < <(stty size 2>/dev/null) || true
+    if [[ ! "$rows" =~ ^[1-9][0-9]*$ ]]; then rows=24; fi
+    if [[ ! "$cols" =~ ^[1-9][0-9]*$ ]]; then cols=80; fi
+    if ((count + _C2_MENU_GAP + 1 > rows)); then paint=false; fi
+    for ((i = 0; i <= count; i++)); do
+        if ((${#labels[i]} + width + 4 > cols)); then paint=false; fi
+    done
+
+    while true; do
+        if ! IFS= read -rsn1 key; then
+            _C2_MENU_TYPED="$typed"
+            [[ -n "$typed" ]]
+            return
+        fi
+        case "$key" in
+            "" | $'\r' | $'\n')
+                printf '\n' >&2
+                typed="${typed#"${typed%%[![:space:]]*}"}"
+                _C2_MENU_TYPED="${typed%"${typed##*[![:space:]]}"}"
+                return 0
+                ;;
+            $'\004')
+                if [[ -z "$typed" ]]; then return 1; fi
+                continue
+                ;;
+            $'\e')
+                # Up is ESC [ A or ESC O A. The rest of a longer key is read too.
+                seq=""
+                while IFS= read -rsn1 -t 0.1 ch; do
+                    seq+="$ch"
+                    if [[ "$seq" != [\[O] && "$ch" == [A-Za-z~] ]]; then break; fi
+                done
+                before=$marked
+                case "$seq" in
+                    '[A' | OA) marked=$((marked < 0 ? count : (marked + count) % (count + 1))) ;;
+                    '[B' | OB) marked=$(((marked + 1) % (count + 1))) ;;
+                    *) continue ;;
+                esac
+                typed=$((marked == count ? 0 : marked + 1))
+                ;;
+            $'\177' | $'\b')
+                if ((marked >= 0)); then typed=""; else typed="${typed%?}"; fi
+                before=$marked marked=-1
+                ;;
+            [[:cntrl:]]) continue ;;
+            *)
+                if ((marked >= 0)); then typed=""; fi
+                before=$marked marked=-1
+                typed+="$key"
+                ;;
+        esac
+        if [[ "$paint" == true ]] && ((before != marked)); then
+            _c2_menu_paint "$before" " "
+            _c2_menu_paint "$marked" ">"
+        fi
+        printf '\r\033[K%sSelect an option:%s %s' "$C_BOLD" "$C_RESET" "$typed" >&2
+    done
+}
+
+# Redraws list line $1 with $2 in front, for _c2_menu_read_keys (uses its locals).
+_c2_menu_paint() {
+    local row="$1" mark="$2" up=0 style="" number=0
+    if ((row < 0)); then return 0; fi
+    up=$((count - row + _C2_MENU_GAP))
+    if ((row < count)); then number=$((row + 1)); else style="$C_MUTED"; fi
+    if [[ "$mark" == ">" ]]; then style="$C_BOLD"; fi
+    printf '\r\033[%dA\033[K%s%s%*d. %s%s\r\033[%dB' \
+        "$up" "$style" "$mark" "$width" "$number" "${labels[row]}" "$C_RESET" "$up" >&2
 }
 
 # ------------------------------------------------------------------------------
