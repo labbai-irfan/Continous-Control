@@ -1,0 +1,20 @@
+#!/bin/sh
+# Stand-in for git-lfs in tests: records each call, never uses the network.
+#   FAKE_LFS_LOG      file that receives one line per call, arguments in [brackets]
+#   FAKE_LFS_MISSING  "yes" = behave as if git-lfs is not installed
+#   FAKE_LFS_FAIL     name of a command that must fail, e.g. push
+[ "$FAKE_LFS_MISSING" != yes ] || { echo "git: 'lfs' is not a git command." >&2; exit 1; }
+[ "$1" != version ] || { echo "git-lfs/0.0.0 (fake)"; exit 0; }
+{
+    for a in "$@"; do printf '[%s]' "$a"; done
+    printf '\n'
+} >>"$FAKE_LFS_LOG"
+[ "$1" != "$FAKE_LFS_FAIL" ] || { echo "fake git-lfs: refused" >&2; exit 1; }
+case "$1" in
+    env) echo "Endpoint=https://user:secret@example.com/r.git/info/lfs (auth=none)" ;;
+    track)
+        shift
+        [ "$1" != -- ] || shift
+        for a in "$@"; do echo "$a filter=lfs diff=lfs merge=lfs -text" >>.gitattributes; done
+        ;;
+esac

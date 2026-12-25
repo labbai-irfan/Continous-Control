@@ -1,82 +1,20 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# C2 — lfs group
-# File: lib/lfs/sync.sh
+# C2 — lfs group | c2 lfs sync [--push]
+# Router: c2_lfs_sync
 #
-# USER COMMAND
-#   c2 lfs sync  (see --help for flags)
+# Downloads with git lfs pull; --push then uploads the current branch's files.
 #
-# PLAIN ENGLISH
-#   Large file storage (Git LFS). Command: sync.
-#
-# GROUP CONTEXT
-#   Large file storage (Git LFS).
-#
-# ROUTER CONTRACT
-#   Function: c2_lfs_sync "$@"
-#   Help:     c2_lfs_sync_help
-#   Loaded by: c2_load_module lfs sync
-#
-# DEPENDENCIES
-#   Git; lib/core/*; support libraries per lib/LIBRARY.md when needed.
-#
-# DANGER
-#   See BLUEPRINT.md section 5 (danger level).
-#
-# FULL FLOW (implement in c2_lfs_sync)
-#   1. Parse flags and positional args (-- ends option parsing; paths after).
-#   2. c2_require_repo (+ c2_require_branch / c2_require_no_operation as needed).
-#   3. If nothing to do -> c2_info and return 0.
-#   4. CLI args present -> run without menus; else interactive guide if TTY.
-#   5. Use c2_git / c2_git_try for mutations; c2_git_read for output.
-#   6. Destructive steps -> c2_confirm / c2_confirm_destructive / c2_confirm_force.
-#   7. Print plain-language summary and suggested next command.
-#   Details: BLUEPRINT.md section 5 — lfs / sync.
-#
-# INTERACTIVE UX (recommended for non-coders)
-#   - Default: c2 sync / c2 workflow sync for "stay up to date".
-#   - Advanced: fetch, pull, push separately (this module).
-#   - Use c2_menu; multi-pick: lib/core/picker.sh; domain lists: see lib/LIBRARY.md (e.g. changes/files.sh).
-#
-# EDGE CASES
-#   - Non-TTY without args: E_USAGE with hints (--yes, paths, --all).
-#   - --dry-run: c2_git prints [dry-run], no changes.
-#   - Merge/rebase in progress: c2_require_no_operation.
-#   - No upstream: suggest c2 push --set-upstream or c2 workflow save.
-#
-# IMPLEMENTATION STATUS
-#   PLANNED, NOT IMPLEMENTED. Only the help text exists; this action is not on
-#   the router allow-list, so c2 refuses to run it until it is built.
-#
-# RELATED COMMANDS
-#   c2 --help lfs   |   c2 workflow sync   |   c2 status
-#
-# MANUAL TESTS
-#   Playground repo; c2 --dry-run lfs
-#   See tests/lfs/ when available.
+# Exit codes: 0; 2 usage, or no terminal and no --yes; 3 git-lfs missing; 5 git
+# failed; 7 declined; 8 not a repository, LFS not set up, no remote, or --push
+# without a branch.
 # ==============================================================================
-#
-# Implementation notes:
-#   - Library guard below — never execute this file directly.
-#   - Use only lib/core helpers (MODULE-GUIDE.md).
-#
-# ------------------------------------------------------------------------------
-# c2_lfs_sync
-#   See FULL FLOW in the header above.
-# ------------------------------------------------------------------------------
-#
-# ------------------------------------------------------------------------------
-# c2_lfs_sync_help
-#   Router calls this for -h / --help.
-# ------------------------------------------------------------------------------
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     echo "ERROR: ${BASH_SOURCE[0]} is a library and must be sourced, not executed." >&2
     exit 2
 fi
 
-# ==============================================================================
-# HELP  (shown by: c2 ... --help)
-# ==============================================================================
+c2_load_module lfs common
 
 c2_lfs_sync_help() {
     cat <<'HELP'
@@ -95,6 +33,61 @@ Examples:
   c2 lfs sync --push
 
 Warnings:
-  --push asks first. Requires git-lfs.
+  Contacts the network, so it asks first. Requires git-lfs.
 HELP
+}
+
+c2_lfs_sync() {
+    local push=false
+    while (($# > 0)); do
+        case "$1" in
+            -h | --help) c2_lfs_sync_help; return 0 ;;
+            --push) push=true; shift ;;
+            -*) c2_die_unknown_option "$1" "c2 lfs sync --help" ;;
+            *) c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 lfs sync --help" ;;
+        esac
+    done
+    c2_require_repo
+    _c2_lfs_require
+    _c2_lfs_is_set_up || c2_die "$E_REPO_STATE" "Git LFS is installed but not set up yet." \
+        "" "Set it up first:  c2 lfs install"
+    c2_has_commits || c2_die "$E_REPO_STATE" "There are no commits yet, so there is nothing to sync."
+
+    # The remote that the branch tracks, else the default one.
+    local branch="" remote=""
+    branch="$(c2_current_branch)"
+    if [[ "$push" == true ]]; then c2_require_branch; fi
+    if [[ -n "$branch" ]]; then remote="$(git config --get "branch.$branch.remote" || true)"; fi
+    if [[ -z "$remote" || "$remote" == . ]]; then remote="${DEFAULT_REMOTE:-origin}"; fi
+    git remote get-url "$remote" >/dev/null 2>&1 ||
+        c2_die "$E_REPO_STATE" "There is no remote called '$remote'." "" "Add one with:  c2 remote add $remote <url>"
+
+    c2_section "Git LFS sync"
+    c2_kv "Remote" "$remote ($(c2_redact_url "$(git remote get-url "$remote")"))"
+    c2_kv "Download" "files of the current checkout"
+    if [[ "$push" == true ]]; then c2_kv "Upload" "files of $branch"; fi
+    if c2_is_dry_run; then
+        c2_info "[dry-run] Would run: git lfs pull $remote"
+        if [[ "$push" == true ]]; then c2_info "[dry-run] Would run: git lfs push $remote $branch"; fi
+        return 0
+    fi
+    if c2_interaction_may_prompt; then
+        c2_confirm_or_cancel "$([[ "$push" == true ]] && echo 'Download and upload' || echo Download) LFS files now?" "Y"
+    elif ! c2_is_true "${ASSUME_YES:-false}"; then
+        c2_die "$E_USAGE" "This contacts the network, and there is no terminal to ask." \
+            "" "Re-run allowing it (the flag goes before the command):  c2 --yes lfs sync$([[ "$push" == true ]] && echo ' --push')"
+    fi
+
+    # shellcheck disable=SC2034 # read by c2_run; Git LFS shows its own progress
+    local SHOW_SPINNER=false
+    c2_git_non_interactive lfs pull "$remote" ||
+        c2_die "$E_GIT" "The download failed (see above)." "" "Check the remote, your network, and your credentials."
+    if [[ "$push" == true ]]; then
+        c2_git_non_interactive lfs push "$remote" "$branch" ||
+            c2_die "$E_GIT" "The upload failed (see above)." "" "Check the remote, your network, and your credentials."
+        c2_success "LFS files downloaded and uploaded."
+        c2_info "This sends only the LFS files. Send the commits with:  c2 push"
+    else
+        c2_success "LFS files downloaded."
+    fi
 }

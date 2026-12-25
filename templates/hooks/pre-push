@@ -12,6 +12,7 @@
 # Refuses while a merge or rebase is unfinished. Warns, without blocking, about
 # pushes to main/master and about deletions. Then runs c2.prePushCommand, if set
 # (git config c2.prePushCommand "make test"), unless nothing but deletions is sent.
+# Last, when Git LFS is set up, uploads the LFS files, as Git LFS's own hook does.
 # ==============================================================================
 
 git_dir="$(git rev-parse --git-dir)" || exit 1
@@ -24,7 +25,10 @@ if [ -n "$operation" ]; then
 fi
 
 updates=0
-while read -r _local_ref local_sha remote_ref _remote_sha; do
+refs=''
+while read -r local_ref local_sha remote_ref remote_sha; do
+    refs="$refs$local_ref $local_sha $remote_ref $remote_sha
+"
     case "$local_sha" in
         '') continue ;;
         *[!0]*) updates=1 ;;
@@ -47,5 +51,16 @@ if [ -n "$command" ] && [ "$updates" -eq 1 ]; then
         printf 'pre-push: push blocked, this command failed: %s\n' "$command" >&2
         exit 1
     }
+fi
+
+if [ "$updates" -eq 1 ] && [ -n "$(git config --get filter.lfs.clean)" ]; then
+    if git lfs version >/dev/null 2>&1; then
+        printf '%s' "$refs" | git lfs pre-push "$@" || {
+            printf 'pre-push: push blocked, the LFS files could not be uploaded.\n' >&2
+            exit 1
+        }
+    else
+        printf 'pre-push: warning: Git LFS is set up but git-lfs is not installed; LFS files are not uploaded.\n' >&2
+    fi
 fi
 exit 0

@@ -113,6 +113,10 @@ c2_router_init() {
     C2_ACTION_DESC[commits/show]="Show a commit's details and changes (read-only)"
     C2_ACTION_DESC[commits/history]="Short one-line commit history (read-only)"
     C2_ACTION_DESC[github/auth]="Show or manage your GitHub CLI login"
+    C2_ACTION_DESC[lfs/install]="Set up Git LFS (needs git-lfs)"
+    C2_ACTION_DESC[lfs/track]="List or choose the files that LFS stores"
+    C2_ACTION_DESC[lfs/status]="Show LFS files and settings (read-only)"
+    C2_ACTION_DESC[lfs/sync]="Download LFS files; --push also uploads (confirmed)"
     C2_ACTION_DESC[github/repository]="View, create, clone or open a GitHub repository (alias: repo)"
     C2_ACTION_DESC[github/issues]="List, open, view or close issues"
     C2_ACTION_DESC[github/actions]="See, watch or rerun GitHub Actions runs"
@@ -295,6 +299,7 @@ c2_router_init() {
         submodules/init submodules/update submodules/sync submodules/status \
         workflows/save workflows/doctor workflows/run workflows/sync workflows/feature \
         workflows/release workflows/cleanup \
+        lfs/install lfs/track lfs/status lfs/sync \
         github/auth github/repository github/pull-request github/issues github/actions github/releases \
         commits/commit commits/amend commits/show commits/history \
         repository/clone repository/status repository/info repository/init \
@@ -564,15 +569,10 @@ Examples:
 USAGE
     printf '\nShortcuts (c2 <name>):\n'
     c2_router_implemented_shortcuts
-    printf '\n%sGroups (* = available, others are not built yet):%s\n' "$C_BOLD" "$C_RESET"
-    local g="" a="" mark=""
+    printf '\n%sGroups (more: c2 help <group>):%s\n' "$C_BOLD" "$C_RESET"
+    local g=""
     for g in init config git-config preferences repository staging commits branches remotes sync merge rebase stash history recovery tags worktree submodules lfs hooks security maintenance github workflows; do
-        mark=""
-        for a in $(c2_router_list_implemented_actions "$g"); do
-            mark=" *"
-            break
-        done
-        printf '  %-14s %s%s\n' "$g" "${C2_GROUP_TITLE[$g]:-}" "$mark"
+        printf '  %-14s %s\n' "$g" "${C2_GROUP_TITLE[$g]:-}"
     done
 }
 

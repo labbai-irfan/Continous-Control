@@ -67,7 +67,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 
 ¹ clone is documented via `lib/clone/README.md` + the overview table.
 
-Allow-list total: **92 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
+Allow-list total: **96 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
 
 ## 3. Interaction system (Auto / Interactive / Direct)
 
@@ -125,7 +125,7 @@ Allow-list total: **92 actions**. Global flags: `-h -V -v -q -n -y --interactive
 - [x] `security` group done (secrets/sensitive-files/security-check; heuristic, read-only, nothing uploaded)
 - [x] `github` group done, and `c2 release --draft` (tested with a fake `gh`, not yet against GitHub)
 - [x] `submodules` group done (status/init/sync/update; update asks before network)
-- [ ] Still skeleton: lfs
+- [x] `lfs` group done (install/track/status/sync)
 - [ ] Remaining doctor checks: identity, upstream, operation-state, remote, LFS, hooks, fsck, size
 
 ---

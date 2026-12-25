@@ -1,6 +1,6 @@
 # C2 commands
 
-Only commands that work today are listed. Not built yet: the `lfs` group; it says so when run.
+Every command listed here works.
 `c2 help` lists every group; `c2 <command> --help` shows the full help of one command.
 
 ## Global options
@@ -72,6 +72,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 submodule [status\|init\|sync\|update]` | Manage Git submodules | [submodules.md](commands/submodules.md); alias `c2 submodules`; update asks before network; bare `c2 submodule` = status |
 | `c2 github auth [status\|login\|logout\|setup-git]` | Show or manage your GitHub CLI login | [github.md](commands/github.md#c2-github-auth); needs `gh`; logout and setup-git confirmed |
 | `c2 pr [list\|status\|create\|view\|checkout]` | Pull requests | [github.md](commands/github.md#c2-pr); needs `gh`; create pushes the branch if needed, asks before each step |
+| `c2 lfs install\|track\|status\|sync` | Keep large files out of Git history with Git LFS | [lfs.md](commands/lfs.md); needs `git-lfs` |
 | `c2 github repo [view\|create\|clone\|browse]` | GitHub repositories | [github.md](commands/github.md#c2-github-repo); create is private by default |
 | `c2 github issues [list\|create\|view\|close]` | Issues | [github.md](commands/github.md#c2-github-issues); create and close confirmed |
 | `c2 github actions [list\|view\|watch\|rerun\|workflows]` | GitHub Actions runs | [github.md](commands/github.md#c2-github-actions); rerun confirmed |

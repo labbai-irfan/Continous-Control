@@ -1,82 +1,16 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# C2 — lfs group
-# File: lib/lfs/status.sh
+# C2 — lfs group | c2 lfs status  (read-only)
+# Router: c2_lfs_status
 #
-# USER COMMAND
-#   c2 lfs status  (see --help for flags)
-#
-# PLAIN ENGLISH
-#   Large file storage (Git LFS). Command: status.
-#
-# GROUP CONTEXT
-#   Large file storage (Git LFS).
-#
-# ROUTER CONTRACT
-#   Function: c2_lfs_status "$@"
-#   Help:     c2_lfs_status_help
-#   Loaded by: c2_load_module lfs status
-#
-# DEPENDENCIES
-#   Git; lib/core/*; support libraries per lib/LIBRARY.md when needed.
-#
-# DANGER
-#   See BLUEPRINT.md section 5 (danger level).
-#
-# FULL FLOW (implement in c2_lfs_status)
-#   1. Parse flags and positional args (-- ends option parsing; paths after).
-#   2. c2_require_repo (+ c2_require_branch / c2_require_no_operation as needed).
-#   3. If nothing to do -> c2_info and return 0.
-#   4. CLI args present -> run without menus; else interactive guide if TTY.
-#   5. Use c2_git / c2_git_try for mutations; c2_git_read for output.
-#   6. Destructive steps -> c2_confirm / c2_confirm_destructive / c2_confirm_force.
-#   7. Print plain-language summary and suggested next command.
-#   Details: BLUEPRINT.md section 5 — lfs / status.
-#
-# INTERACTIVE UX (recommended for non-coders)
-#   - Default: c2 sync / c2 workflow sync for "stay up to date".
-#   - Advanced: fetch, pull, push separately (this module).
-#   - Use c2_menu; multi-pick: lib/core/picker.sh; domain lists: see lib/LIBRARY.md (e.g. changes/files.sh).
-#
-# EDGE CASES
-#   - Non-TTY without args: E_USAGE with hints (--yes, paths, --all).
-#   - --dry-run: c2_git prints [dry-run], no changes.
-#   - Merge/rebase in progress: c2_require_no_operation.
-#   - No upstream: suggest c2 push --set-upstream or c2 workflow save.
-#
-# IMPLEMENTATION STATUS
-#   PLANNED, NOT IMPLEMENTED. Only the help text exists; this action is not on
-#   the router allow-list, so c2 refuses to run it until it is built.
-#
-# RELATED COMMANDS
-#   c2 --help lfs   |   c2 workflow sync   |   c2 status
-#
-# MANUAL TESTS
-#   Playground repo; c2 --dry-run lfs
-#   See tests/lfs/ when available.
+# Exit codes: 0; 2 usage; 3 git-lfs missing; 5 git failed; 8 not a repository.
 # ==============================================================================
-#
-# Implementation notes:
-#   - Library guard below — never execute this file directly.
-#   - Use only lib/core helpers (MODULE-GUIDE.md).
-#
-# ------------------------------------------------------------------------------
-# c2_lfs_status
-#   See FULL FLOW in the header above.
-# ------------------------------------------------------------------------------
-#
-# ------------------------------------------------------------------------------
-# c2_lfs_status_help
-#   Router calls this for -h / --help.
-# ------------------------------------------------------------------------------
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     echo "ERROR: ${BASH_SOURCE[0]} is a library and must be sourced, not executed." >&2
     exit 2
 fi
 
-# ==============================================================================
-# HELP  (shown by: c2 ... --help)
-# ==============================================================================
+c2_load_module lfs common
 
 c2_lfs_status_help() {
     cat <<'HELP'
@@ -94,4 +28,38 @@ Examples:
 Warnings:
   None (read-only). Requires git-lfs.
 HELP
+}
+
+c2_lfs_status() {
+    if (($# > 0)); then
+        case "$1" in
+            -h | --help) c2_lfs_status_help; return 0 ;;
+            -*) c2_die_unknown_option "$1" "c2 lfs status --help" ;;
+            *) c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 lfs status --help" ;;
+        esac
+    fi
+    c2_require_repo
+    _c2_lfs_require
+
+    local endpoint=""
+    endpoint="$(git lfs env 2>/dev/null | sed -n 's/^Endpoint[^=]*=//p' | head -n 1)"
+    c2_section "Git LFS"
+    c2_kv "Set up" "$(_c2_lfs_is_set_up && echo yes || echo 'no (run: c2 lfs install)')"
+    c2_kv "Endpoint" "$(c2_redact_url "${endpoint:-none}")"
+    if _c2_lfs_hook_in_the_way; then _c2_lfs_warn_hook; fi
+    if ! c2_has_commits; then
+        c2_info "There are no commits yet, so nothing is stored with LFS."
+        return 0
+    fi
+    c2_git_read lfs status || c2_die "$E_GIT" "Git LFS could not show the status (see above)."
+
+    local files=""
+    files="$(git lfs ls-files --size)" || c2_die "$E_GIT" "Git LFS could not list the files (see above)."
+    c2_section "Files stored with LFS"
+    if [[ -n "$files" ]]; then
+        printf '%s\n' "$files"
+        c2_info "* = the content is here;  - = only a pointer, get it with:  c2 lfs sync"
+    else
+        c2_info "None in the current commit."
+    fi
 }

@@ -92,7 +92,3 @@ By design. A valid `.c2/config` is kept. To replace it with fresh detection:
 ```bash
 c2 init --yes --redetect
 ```
-
-## A command says "not implemented yet"
-
-Only the commands listed in [commands.md](commands.md) work today. `c2 help <group>` marks the others "(not built yet)".

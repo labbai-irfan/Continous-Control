@@ -2,11 +2,10 @@
 
 ## Implementation status (2026-12-25)
 
-**Built:** 92 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
+**Built:** 96 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
 
 **Not built (help text only):**
 
-- the `lfs` group: install, track, status, sync
 - `c2 doctor` checks: Git identity, upstream, operation in progress, remote, LFS, hooks, fsck, size
 
 **Other open work:**
@@ -202,7 +201,7 @@ To make a conflict on purpose: edit the same line on two branches, then merge th
 
 - [x] Worktree: `create.sh`, `remove.sh`, `prune.sh`
 - [x] Submodules: `init.sh`, `update.sh`, `sync.sh`, `status.sh`
-- [ ] LFS: `install.sh`, `track.sh`, `status.sh`, `sync.sh` (check that `git-lfs` exists first)
+- [x] LFS: `install.sh`, `track.sh`, `status.sh`, `sync.sh` (check that `git-lfs` exists first)
 - [x] Maintenance: `fsck.sh`, `repository-size.sh`, `gc.sh`, `prune.sh`
 
 **Done when:** each command runs in the playground and fails politely when its dependency is missing.
@@ -314,7 +313,7 @@ Run this checklist at the end:
 | 3 | Read-only slice | Done |
 | 4 | Everyday changes | Done |
 | 5 | Destructive and history | Done |
-| 6 | Advanced Git | Done except LFS |
+| 6 | Advanced Git | Done |
 | 7 | Hooks, security, templates | Done |
 | 8 | GitHub | Done; tested with a fake `gh`, not yet tried against the real GitHub |
 | 9 | Workflows | Done |

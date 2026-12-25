@@ -8,7 +8,7 @@ runs `status`. All local. C2 ships templates for three hooks:
 |------|--------|------------|
 | `pre-commit` | credential-like file names; added lines with a private key, AWS key, GitHub token or conflict marker; files over the size limit | |
 | `commit-msg` | empty messages; non-conventional messages, when turned on | |
-| `pre-push` | pushing during an unfinished merge or rebase | pushing to `main`/`master`, deleting a remote branch or tag |
+| `pre-push` | pushing during an unfinished merge or rebase | pushing to `main`/`master`, deleting a remote branch or tag. Also uploads Git LFS files when LFS is set up |
 
 `pre-commit` prints file and line, never the matching text, and looks only at
 added lines, so old content does not block an unrelated edit. It is a safety net
