@@ -55,7 +55,7 @@ c2_tags_list() {
     fi
 
     local out=""
-    out="$(git "${refargs[@]}" 2>/dev/null || true)"
+    out="$(git "${refargs[@]}" 2>/dev/null | c2_sanitize_stream || true)"
 
     c2_section "Tags"
     if [[ -z "$out" ]]; then

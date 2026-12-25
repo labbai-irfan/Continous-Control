@@ -110,7 +110,7 @@ c2_rebase_interactive() {
     c2_section "Interactive rebase"
     c2_kv "Branch" "$current"
     c2_kv "Commits" "$total"
-    git --no-pager log --max-count=20 --format='  %h %s' "$range"
+    git --no-pager log --max-count=20 --format='  %h %s' "$range" | c2_sanitize_stream
     if ((total > 20)); then echo "  ... and $((total - 20)) more"; fi
     if [[ -n "$(git rev-list --merges --max-count=1 "$range")" ]]; then
         c2_warn "There are merge commits here. A rebase removes them and puts all commits in one line."
@@ -131,7 +131,12 @@ c2_rebase_interactive() {
 
     # shellcheck disable=SC2034 # read by c2_run; a spinner would draw over the editor
     local SHOW_SPINNER=false rc=0
-    c2_git_try "${gargs[@]}" || rc=$?
+    # On a terminal the editor needs Git's output streams, so only scripts are filtered.
+    if c2_is_interactive; then
+        c2_git_try "${gargs[@]}" || rc=$?
+    else
+        c2_run_sanitized c2_git_try "${gargs[@]}" || rc=$?
+    fi
     if _c2_rebase_in_progress; then
         _c2_rebase_stopped "$rc" "Rebase stopped on conflicts."
         return 0

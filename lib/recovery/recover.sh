@@ -63,7 +63,7 @@ c2_recovery_recover() {
     # Listing mode: show where HEAD has been and any dangling commits.
     if [[ -z "$sha" ]]; then
         c2_section "Recent HEAD positions"
-        c2_git_read --no-pager reflog "--max-count=${HISTORY_LIMIT:-20}"
+        c2_git_read_safe colour --no-pager reflog "--max-count=${HISTORY_LIMIT:-20}"
 
         c2_section "Dangling commits (possibly lost)"
         local -a dangling=()
@@ -73,7 +73,7 @@ c2_recovery_recover() {
         else
             local d=""
             for d in "${dangling[@]}"; do
-                c2_kv "$(git rev-parse --short "$d")" "$(git --no-pager log -1 --date=short --format='%ad  %s' "$d" 2>/dev/null || true)"
+                c2_kv "$(git rev-parse --short "$d")" "$(git --no-pager log -1 --date=short --format='%ad  %s' "$d" 2>/dev/null | c2_sanitize_stream || true)"
             done
         fi
         c2_info "Restore one with:  c2 recover <sha> [new-branch]"

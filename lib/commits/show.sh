@@ -61,5 +61,5 @@ c2_commits_show() {
     [[ "$stat" == true ]] && gargs+=(--stat)
     gargs+=("$ref")
 
-    c2_git_read "${gargs[@]}"
+    c2_git_read_safe colour "${gargs[@]}"
 }

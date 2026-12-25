@@ -172,6 +172,48 @@ c2_git_read() {
 
 
 # ==============================================================================
+# c2_git_read_safe
+# ==============================================================================
+#
+# What:
+#   c2_git_read for output that shows repository content, filtered through
+#   c2_sanitize_stream.
+#
+# Args:
+#   $1 - "colour" when Git colours this output on a terminal, else "plain".
+#   $@ - Git arguments.
+#
+# Returns:
+#   Git exit code; 0 when the reader stopped early (| head).
+#
+# Danger:
+#   Intended only for read-only Git operations.
+# ==============================================================================
+
+c2_git_read_safe() {
+    local mode="$1" keep=""
+    shift
+    local -a colour=() st=()
+
+    # Git sees a pipe now, so ask it what it would have done on the terminal.
+    if [[ "$mode" == colour && -t 1 ]] &&
+        [[ "$(git config --get-colorbool color.diff true 2>/dev/null)" == true ]]; then
+        colour=(-c color.ui=always -c color.diff=always)
+        keep=colour
+    fi
+
+    if c2_git_read "${colour[@]+"${colour[@]}"}" "$@" | c2_sanitize_stream "$keep"; then
+        return 0
+    else
+        st=("${PIPESTATUS[@]}")
+    fi
+    if ((st[0] == 141 || st[1] == 141)); then return 0; fi
+    if ((st[0] != 0)); then return "${st[0]}"; fi
+    return "${st[1]}"
+}
+
+
+# ==============================================================================
 # c2_git_capture
 # ==============================================================================
 #

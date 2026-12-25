@@ -50,18 +50,36 @@ c2_logger_init() {
 # ------------------------------------------------------------------------------
 # c2_redact
 #   What:    Masks credentials in a string.
-#   Why:     Command logs and error messages must never leak secrets such as
-#            https://user:token@host URLs or GitHub tokens.
+#   Why:     The one redaction for everything that is displayed or logged:
+#            https://user:token@host URLs, secret query values, GitHub tokens.
 #   Args:    $* - text to redact
 #   Returns: Prints the redacted text; returns 0.
-#   Runs:    sed (only when the text looks like it may contain a secret).
+#   Runs:    sed (only when the text looks like it has userinfo or a token).
 #   Danger:  None.
+#   Rules:
+#   - scheme://user[:password]@host  ->  scheme://***@host
+#     (everything up to the LAST "@" of the authority, as Git parses it)
+#   - ?name=value, &name=value, #name=value whose name suggests a secret
+#     (token, secret, pass, key, auth, sig, credential) -> name=***
+#   - well-known token shapes (ghp_..., github_pat_...)
 # ------------------------------------------------------------------------------
 c2_redact() {
-    local text="$*"
+    local text="$*" out="" match="" key=""
+    local re="[?&#]([^=&#?[:space:]]+)=[^&#[:space:]\"']+"
+    while [[ "$text" =~ $re ]]; do
+        match="${BASH_REMATCH[0]}"
+        key="${BASH_REMATCH[1]}"
+        out+="${text%%"$match"*}"
+        text="${text#*"$match"}"
+        if [[ "${key,,}" =~ (token|secret|pass|key|auth|sig|credential) ]]; then
+            match="${match%%=*}=***"
+        fi
+        out+="$match"
+    done
+    text="$out$text"
     if [[ "$text" == *://*@* || "$text" =~ gh[pousr]_|github_pat_ ]]; then
         printf '%s\n' "$text" | sed -E \
-            -e 's#(://)[^/@[:space:]]+@#\1***@#g' \
+            -e 's#(://)[^/?#[:space:]]*@#\1***@#g' \
             -e 's#(gh[pousr]_|github_pat_)[A-Za-z0-9_]+#\1***#g'
     else
         printf '%s\n' "$text"
@@ -70,57 +88,40 @@ c2_redact() {
 
 # ------------------------------------------------------------------------------
 # c2_redact_url
-#   What:    Makes a Git remote URL safe to show.
-#   Why:     c2_redact masks credentials after "://"; remote URLs also need
-#            query secrets hidden and the userinfo cut at the last "@".
-#   Args:    $1 - URL (or any text that may be one)
+#   What:    c2_redact for one value that is a URL (a remote, one argument).
+#   Why:     As a whole value, the authority is known even when the password has
+#            a space in it, which the free-text rule cannot tell.
+#   Args:    $1 - URL, "--option=URL", or any text that may be one
 #   Returns: Prints the safe text; returns 0.
-#   Runs:    sed (through c2_redact, only when a token shape is present).
-#   Danger:  None. The configured URL itself is never modified.
-#   Rules:
-#   - scheme://user[:password]@host/...  ->  scheme://***@host/...
-#     (everything before the LAST "@" of the authority, as Git parses it)
-#   - query values whose name suggests a secret (token, secret, pass, key,
-#     auth, sig, credential) -> name=***
-#   - well-known token shapes (ghp_..., github_pat_...) through c2_redact
+#   Runs:    Only what c2_redact runs.
+#   Danger:  None. The configured value itself is never modified.
 #   scp-style addresses (git@host:owner/repo) and local paths carry no secret
-#   and are shown unchanged. The configured value itself is never modified.
+#   and are shown unchanged.
+# ------------------------------------------------------------------------------
 c2_redact_url() {
-    local url="${1:-}" scheme="" rest="" authority="" tail=""
-    local base="" query="" fragment="" part="" key="" out="" sep=""
-    local -a parts=()
-
-    if [[ "$url" == *://* ]]; then
-        scheme="${url%%://*}://"
-        rest="${url#*://}"
+    local url="${1:-}" scheme="" rest="" authority=""
+    if [[ "$url" != *$'\n'* && "$url" =~ ^([^[:space:]]*=)?[A-Za-z][A-Za-z0-9+.-]*:// ]]; then
+        scheme="${BASH_REMATCH[0]}"
+        rest="${url#"$scheme"}"
         authority="${rest%%[/?#]*}"
-        tail="${rest#"$authority"}"
         if [[ "$authority" == *@* ]]; then
-            authority="***@${authority##*@}"
+            url="${scheme}***@${authority##*@}${rest#"$authority"}"
         fi
-        url="${scheme}${authority}${tail}"
     fi
-
-    if [[ "$url" == *\?* ]]; then
-        base="${url%%\?*}"
-        query="${url#*\?}"
-        if [[ "$query" == *\#* ]]; then
-            fragment="#${query#*\#}"
-            query="${query%%\#*}"
-        fi
-        IFS='&' read -r -a parts <<<"$query" || true
-        for part in "${parts[@]+"${parts[@]}"}"; do
-            key="${part%%=*}"
-            if [[ "$part" == *=* && "${key,,}" =~ (token|secret|pass|key|auth|sig|credential) ]]; then
-                part="${key}=***"
-            fi
-            out+="${sep}${part}"
-            sep="&"
-        done
-        url="${base}?${out}${fragment}"
-    fi
-
     c2_redact "$url"
+}
+
+# ------------------------------------------------------------------------------
+# _c2_redact_arg
+#   c2_redact_url without the subshell for arguments that cannot hold a secret.
+#   Args: $1 - argument.  Returns: sets C2_REDACTED_ARG; returns 0.
+# ------------------------------------------------------------------------------
+C2_REDACTED_ARG=""
+_c2_redact_arg() {
+    C2_REDACTED_ARG="$1"
+    if [[ "$1" == *://* || "$1" =~ [?\&#][^=]+=|gh[pousr]_|github_pat_ ]]; then
+        C2_REDACTED_ARG="$(c2_redact_url "$1")"
+    fi
 }
 
 # ------------------------------------------------------------------------------
@@ -138,6 +139,10 @@ c2_log_file_write() {
     shift
     local msg
     msg="$(c2_redact "$*")"
+    # A new log file is private; an existing one keeps the mode its owner chose.
+    if [[ ! -e "$LOG_FILE" ]]; then
+        (umask 077 && : >>"$LOG_FILE") 2>/dev/null || true
+    fi
     printf '%(%Y-%m-%d %H:%M:%S)T [%s] %s\n' -1 "$level" "$msg" >>"$LOG_FILE" 2>/dev/null || true
 }
 
@@ -194,12 +199,14 @@ c2_log_cmd() {
 #   Why:     Used for dry-run output, confirmations and error context.
 #   Args:    $@ - command and arguments
 #   Returns: Prints the redacted command line; returns 0.
-#   Runs:    Nothing external except c2_redact.
+#   Runs:    Nothing external except c2_redact_url.
 #   Danger:  None.
 # ------------------------------------------------------------------------------
 c2_format_cmd() {
     local out="" arg
     for arg in "$@"; do
+        _c2_redact_arg "$arg"
+        arg="$C2_REDACTED_ARG"
         if [[ "$arg" =~ ^[A-Za-z0-9_./:@%+=,~^-]+$ ]]; then
             out+="$arg "
         else
@@ -207,7 +214,7 @@ c2_format_cmd() {
             out+="'${arg//\'/\'\\\'\'}' "
         fi
     done
-    c2_redact "${out% }"
+    printf '%s\n' "${out% }"
 }
 
 c2_logger_init

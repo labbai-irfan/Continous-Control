@@ -67,5 +67,5 @@ c2_history_reflog() {
     [[ -n "$n" ]] && gargs+=("--max-count=$n")
     [[ -n "$ref" ]] && gargs+=("$ref")
 
-    c2_git_read "${gargs[@]}"
+    c2_git_read_safe colour "${gargs[@]}"
 }

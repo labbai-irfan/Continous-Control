@@ -88,7 +88,7 @@ c2_history_search() {
     c2_section "Search: $mode"
 
     local out="" rc=0
-    out="$(git "${gargs[@]}" 2>/dev/null)" || rc=$?
+    out="$(git "${gargs[@]}" 2>/dev/null | c2_sanitize_stream)" || rc=$?
 
     # git grep exits 1 when nothing matched; the log searches just print nothing.
     if [[ "$mode" == "content" ]]; then

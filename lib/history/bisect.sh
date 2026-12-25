@@ -62,12 +62,12 @@ _c2_bisect_next() {
     local last="" re="^# first .*commit: \[([0-9a-f]+)\]"
     last="$(tail -n 1 "$(_c2_bisect_log_file)")"
     if [[ "$last" =~ $re ]]; then
-        c2_success "Found it: $(git log -1 --format='%h %s (%an, %ad)' --date=short "${BASH_REMATCH[1]}")"
+        c2_success "Found it: $(git log -1 --format='%h %s (%an, %ad)' --date=short "${BASH_REMATCH[1]}" | c2_sanitize_stream)"
         c2_info "See the change:  git show $(git rev-parse --short "${BASH_REMATCH[1]}")"
         c2_info "Finish and go back:  c2 bisect reset"
         return 0
     fi
-    c2_info "Now test this commit: $(git log -1 --format='%h %s')"
+    c2_info "Now test this commit: $(git log -1 --format='%h %s' | c2_sanitize_stream)"
     c2_info "Then:  c2 bisect good   |   c2 bisect bad   |   c2 bisect skip"
 }
 
@@ -76,7 +76,7 @@ _c2_bisect_git() {
     local rc=0 log=""
     # shellcheck disable=SC2034 # read by c2_run; tests print their own output
     local SHOW_SPINNER=false
-    c2_git_try bisect "$@" || rc=$?
+    c2_run_sanitized c2_git_try bisect "$@" || rc=$?
     if ((rc == 0)); then return 0; fi
     log="$(_c2_bisect_log_file)"
     if [[ -f "$log" ]] && tail -n 1 "$log" | grep -q '^# possible first'; then
@@ -127,7 +127,7 @@ c2_history_bisect() {
             _c2_bisect_git run "$@"
             if ! c2_is_dry_run; then _c2_bisect_next; fi
             ;;
-        log) c2_git_read bisect log ;;
+        log) c2_git_read_safe plain bisect log ;;
         reset)
             local back=""
             back="$(cat "$(git rev-parse --git-path BISECT_START)" 2>/dev/null || true)"
@@ -155,14 +155,14 @@ _c2_bisect_start() {
     c2_require_clean_worktree --allow-untracked
 
     c2_section "Bisect"
-    c2_kv "Bad" "$(git log -1 --format='%h %s' "$bad")"
-    c2_kv "Good" "$(git log -1 --format='%h %s' "$good")"
+    c2_kv "Bad" "$(git log -1 --format='%h %s' "$bad" | c2_sanitize_stream)"
+    c2_kv "Good" "$(git log -1 --format='%h %s' "$good" | c2_sanitize_stream)"
     local rc=0
-    c2_git_try bisect start "$bad" "$good" || rc=$?
+    c2_run_sanitized c2_git_try bisect start "$bad" "$good" || rc=$?
     if c2_is_dry_run; then return 0; fi
     if ((rc != 0)); then
         # Do not leave a half-started bisect behind.
-        if [[ -f "$(_c2_bisect_log_file)" ]]; then c2_git_try bisect reset || true; fi
+        if [[ -f "$(_c2_bisect_log_file)" ]]; then c2_run_sanitized c2_git_try bisect reset || true; fi
         c2_die "$E_GIT" "Git could not start the bisect (see above)."
     fi
     _c2_bisect_next

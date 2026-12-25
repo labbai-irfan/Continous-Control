@@ -82,7 +82,7 @@ c2_recovery_revert() {
                 c2_confirm_destructive "Cancel the revert and discard any progress." \
                     "$(c2_format_cmd git revert --abort)"
                 if c2_is_dry_run; then c2_info "[dry-run] Would run: git revert --abort"; return 0; fi
-                c2_git revert --abort
+                c2_run_sanitized c2_git revert --abort || exit $?
                 c2_success "Revert aborted; back to the state before it started."
                 ;;
             continue)
@@ -92,12 +92,12 @@ c2_recovery_revert() {
                         "Edit and stage each (c2 stage), then run this again."
                 fi
                 if c2_is_dry_run; then c2_info "[dry-run] Would run: git revert --continue"; return 0; fi
-                GIT_EDITOR=true c2_git revert --continue
+                GIT_EDITOR=true c2_run_sanitized c2_git revert --continue || exit $?
                 c2_success "Revert continued."
                 ;;
             skip)
                 if c2_is_dry_run; then c2_info "[dry-run] Would run: git revert --skip"; return 0; fi
-                GIT_EDITOR=true c2_git revert --skip
+                GIT_EDITOR=true c2_run_sanitized c2_git revert --skip || exit $?
                 c2_success "Skipped the current commit."
                 ;;
         esac
@@ -129,7 +129,7 @@ c2_recovery_revert() {
     c2_kv "Undoing" "${#commits[@]} commit(s)"
     local sub=""
     for c in "${commits[@]}"; do
-        sub="$(git --no-pager log -1 --format='%h %s' "$c" 2>/dev/null || true)"
+        sub="$(git --no-pager log -1 --format='%h %s' "$c" 2>/dev/null | c2_sanitize_stream || true)"
         c2_info "  $sub"
     done
 
@@ -143,7 +143,7 @@ c2_recovery_revert() {
     fi
 
     local rc=0
-    GIT_EDITOR=true c2_git_try "${gargs[@]}" || rc=$?
+    GIT_EDITOR=true c2_run_sanitized c2_git_try "${gargs[@]}" || rc=$?
     if ((rc == 0)); then
         if [[ "$no_commit" == true ]]; then
             c2_success "Applied the undo to the staging area. Review, then:  c2 commit"

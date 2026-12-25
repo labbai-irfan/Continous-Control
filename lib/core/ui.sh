@@ -392,6 +392,60 @@ c2_display_escape() {
 }
 
 # ------------------------------------------------------------------------------
+# c2_sanitize_stream
+#   What:    Filter (stdin to stdout) for text that comes from the repository:
+#            commit messages, author and file names, file content.
+#   Why:     Such text can carry terminal escape sequences (title, clipboard,
+#            clear line). ESC becomes \x1b, a CR inside a line \r, every other
+#            C0 control, DEL and UTF-8 encoded C1 control "?". Newline, tab, a
+#            CR at the end of a line and ordinary UTF-8 text are kept.
+#   Args:    $1 - "colour" to also keep the colour codes Git uses. A colour code
+#            in the text cannot be told apart from Git's, so it gets through
+#            too (it can only colour); never on message lines of "git show".
+#   Returns: sed's status.
+#   Runs:    sed, on bytes (LC_ALL=C).
+#   Danger:  None.
+# ------------------------------------------------------------------------------
+c2_sanitize_stream() {
+    local esc=$'\033' cr=$'\r' held=$'\001' eol=$'\002'
+    local fg='(3[0-7]|9[0-7]|38;5;[0-9]{1,3}|38;2;[0-9]{1,3};[0-9]{1,3};[0-9]{1,3})'
+    local p="([012347]|2[2347]|39|41|$fg)"
+    local -a script=(
+        -e "s/[$held$eol]/?/g"
+        -e "s/$cr\$/$eol/"
+    )
+    if [[ "${1:-}" == colour ]]; then
+        script+=(-e "/^(    |Author: |Merge: )/!s/$esc\\[(($p(;$p)*)?m)/${held}[\\1/g")
+    fi
+    script+=(
+        -e "s/$esc/\\\\x1b/g"
+        -e "s/$cr/\\\\r/g"
+        -e $'s/[\003-\010\013-\037\177]/?/g'
+        -e $'s/\302[\200-\237]/?/g'
+        -e "s/$held/$esc/g"
+        -e "s/$eol/$cr/g"
+    )
+    LC_ALL=C sed -E "${script[@]}"
+}
+
+# ------------------------------------------------------------------------------
+# c2_run_sanitized
+#   What:    Runs a command with its stdout and stderr both passed through
+#            c2_sanitize_stream, each staying on its own stream.
+#   Why:     Git itself prints commit subjects (cherry-pick, revert, bisect).
+#   Args:    $@ - command or function. It runs in a subshell and must not need
+#            the terminal for its output (no editor, no pager).
+#   Returns: The command's status (needs pipefail).
+#   Danger:  Whatever the command does.
+# ------------------------------------------------------------------------------
+c2_run_sanitized() {
+    local status=0
+    { { "$@" 2>&3 3>&- 4>&- | c2_sanitize_stream >&4 3>&-; } 3>&1 |
+        c2_sanitize_stream >&2 4>&-; } 4>&1 || status=$?
+    return "$status"
+}
+
+# ------------------------------------------------------------------------------
 # c2_json_str / c2_json_bool / c2_json_num
 #   What:    Print one JSON value: a quoted string, a boolean, or a number.
 #   Why:     "Unavailable" must be null, never "" or 0, in every --json output.

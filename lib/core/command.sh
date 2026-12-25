@@ -316,9 +316,7 @@ c2_run() {
     fi
 
     if c2_is_dry_run; then
-        printf '[dry-run] would run:'
-        printf ' %q' "$@"
-        printf '\n'
+        _c2_dry_run_line "$@"
         return 0
     fi
 
@@ -482,9 +480,7 @@ c2_run_quiet() {
     fi
 
     if c2_is_dry_run; then
-        printf '[dry-run] would run:'
-        printf ' %q' "$@"
-        printf '\n'
+        _c2_dry_run_line "$@"
         return 0
     fi
 
@@ -559,7 +555,7 @@ Directory: $(pwd)"
 #   $@ - Command arguments.
 #
 # Returns:
-#   Prints a shell-escaped representation.
+#   Prints a shell-escaped representation, with credentials masked.
 #
 # Runs:
 #   Bash printf %q.
@@ -572,10 +568,22 @@ c2_command_display() {
     local arg
 
     for arg in "$@"; do
-        printf '%q ' "$arg"
+        _c2_redact_arg "$arg"
+        # A masked argument is quoted by hand: %q would turn *** into \*\*\*.
+        if [[ "$C2_REDACTED_ARG" != "$arg" && "$C2_REDACTED_ARG" != *[[:cntrl:]\']* ]]; then
+            printf "'%s' " "$C2_REDACTED_ARG"
+        else
+            printf '%q ' "$C2_REDACTED_ARG"
+        fi
     done
 
     printf '\n'
+}
+
+_c2_dry_run_line() {
+    local shown=""
+    shown="$(c2_command_display "$@")"
+    printf '[dry-run] would run: %s\n' "${shown% }"
 }
 
 
@@ -627,9 +635,7 @@ c2_command_run_with_env() {
     fi
 
     if c2_is_dry_run; then
-        printf '[dry-run] would run:'
-        printf ' %q' env "${env_args[@]}" "$@"
-        printf '\n'
+        _c2_dry_run_line env "${env_args[@]}" "$@"
         return 0
     fi
 

@@ -40,7 +40,7 @@ c2_stash_list() {
     c2_require_repo
 
     local out=""
-    out="$(git stash list 2>/dev/null || true)"
+    out="$(git stash list 2>/dev/null | c2_sanitize_stream || true)"
 
     c2_section "Stashes"
     if [[ -z "$out" ]]; then

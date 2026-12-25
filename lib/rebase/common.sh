@@ -30,7 +30,7 @@ _c2_rebase_resume() {
         local SHOW_SPINNER=false
         c2_git_try "$@"
     else
-        GIT_EDITOR=true c2_git_try "$@"
+        GIT_EDITOR=true c2_run_sanitized c2_git_try "$@"
     fi
 }
 
@@ -38,7 +38,7 @@ _c2_rebase_resume() {
 # RC 0 means that git paused at an "edit" step; that is not an error.
 _c2_rebase_stopped() {
     if (($1 == 0)); then
-        c2_info "Paused so that you can change this commit: $(git log -1 --format='%h %s')"
+        c2_info "Paused so that you can change this commit: $(git log -1 --format='%h %s' | c2_sanitize_stream)"
         c2_info "Edit the files and stage them (c2 stage), then:  c2 rebase continue"
         c2_info "Cancel everything:  c2 rebase abort"
         return 0

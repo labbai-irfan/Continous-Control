@@ -72,5 +72,8 @@ c2_history_log() {
     [[ -n "$since" ]] && gargs+=("--since=$since")
     ((${#paths[@]})) && gargs+=(-- "${paths[@]}")
 
-    c2_git_read "${gargs[@]}"
+    # Only the graph is coloured: the format itself has no colours.
+    local mode=plain
+    [[ "$graph" == true ]] && mode=colour
+    c2_git_read_safe "$mode" "${gargs[@]}"
 }

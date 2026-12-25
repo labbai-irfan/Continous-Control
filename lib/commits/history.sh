@@ -69,5 +69,5 @@ c2_commits_history() {
     [[ "$graph" == true ]] && gargs+=(--graph)
     [[ -n "$ref" ]] && gargs+=("$ref")
 
-    c2_git_read "${gargs[@]}"
+    c2_git_read_safe colour "${gargs[@]}"
 }
