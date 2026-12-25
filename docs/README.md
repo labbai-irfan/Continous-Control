@@ -17,5 +17,3 @@
 | [troubleshooting.md](troubleshooting.md) | Common messages and what to do |
 | [clone-full-reference.md](clone-full-reference.md) | How `c2 clone` works, step by step |
 | [../lib/LIBRARY.md](../lib/LIBRARY.md) | Library layout and where code belongs |
-| [architecture/audit/AUDIT.md](architecture/audit/AUDIT.md) | What the CLI actually does today, and the practices for the next changes |
-| [architecture/audit/ROADMAP.md](architecture/audit/ROADMAP.md) | Phased plan: commit, tests, fetch, pull, push, sync |

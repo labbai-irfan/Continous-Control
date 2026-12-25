@@ -100,7 +100,7 @@ Allow-list total: **99 actions**. Global flags: `-h -V -v -q -n -y --interactive
 
 - [x] `README.md`, `docs/commands.md`, `docs/configuration.md`, `docs/workflows.md`, `docs/troubleshooting.md`
 - [x] Per-command pages: init, config, git-config, preferences, status, info, doctor, stage, unstage, restore, diff, commit, save, git-init, run, fetch, pull, push, branch, remote, tag, stash, history (log/reflog/search), merge, recovery, rebase
-- [x] `MODULE-GUIDE.md`, `ROADMAP.md`, `BLUEPRINT.md`, audit (`docs/architecture/audit/`)
+- [x] `MODULE-GUIDE.md`, `ROADMAP.md`, `BLUEPRINT.md`
 - [ ] README short list could link the preferences/run pages (minor)
 
 ## 7. Known limitation
