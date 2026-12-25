@@ -124,7 +124,7 @@ c2_remotes_health() {
     local -a names=()
     local target="${positional[0]:-}"
     if [[ -n "$target" ]]; then
-        if ! git remote | grep -qx -- "$target"; then
+        if ! git remote | grep -x -- "$target" >/dev/null; then
             c2_die "$E_VALIDATION" "No remote named '$target'." "List remotes with: c2 remote list"
         fi
         names=("$target")

@@ -20,7 +20,7 @@ c2 clone git@github.com:owner/repo.git my-app --branch develop --setup
 | `--setup` / `--no-setup` | Run setup after cloning, or skip it (default for the CLI with a URL) |
 | `--depth N` | Shallow clone (not prompted interactively) |
 
-`CLONE_PROJECTS_DIR` sets the default parent folder (default `~/Projects`). With `--yes`, confirmations are accepted and nothing is prompted.
+`CLONE_PROJECTS_DIR` sets the default parent folder (default `~/Projects`); missing parent folders are created. Options may stand before or after the URL. With `--yes`, confirmations are accepted and nothing is prompted.
 
 ## Where the code is
 
@@ -37,7 +37,7 @@ c2 clone git@github.com:owner/repo.git my-app --branch develop --setup
 
 ## Flow (`c2_clone_execute_plan`)
 
-1. **Check the remote.** `c2_clone_remote_probe` runs `git ls-remote --symref URL HEAD` (cached per URL). It records the default branch and classifies failures: `auth_failed`, `not_found`, `network`, `remote_unreachable`.
+1. **Check the remote.** `c2_clone_remote_probe` runs `git ls-remote --symref URL HEAD` (cached per URL). Without `--branch`, Git itself follows the remote's HEAD, so a detached or missing HEAD works as in `git clone`. The probe records the default branch and classifies failures: `auth_failed`, `not_found`, `network`, `remote_unreachable`.
 2. **Resolve the destination.** `c2_clone_validate_directory` returns one of `ok_new`, `ok_empty`, `is_git`, `not_empty`, `not_dir`, `missing_parent`, `not_writable`. Interactively you can pick another location, or reuse an existing repository (skip the clone). Without a terminal, anything but `ok_new` / `ok_empty` is an error.
 3. **Validate the branch** against `git ls-remote --heads`.
 4. **Confirm** the summary (skipped with `--yes`).
@@ -53,7 +53,10 @@ c2 clone git@github.com:owner/repo.git my-app --branch develop --setup
 
 | Situation | Result |
 |-----------|--------|
-| Remote unreachable | `E_GIT` |
+| Remote unreachable | `E_GIT`, before anything is confirmed; Git's message is shown |
+| Missing option value, or a third argument | `E_USAGE` |
+| `--branch` starting with `-` or `+` | `E_VALIDATION` |
+| The remote has no commit on its default branch | Success, with the warning "Nothing was checked out" |
 | Destination unusable, or you cancel the destination menu | `E_CANCELLED` (after the `dest_not_empty` message when there is no terminal) |
 | Branch missing on the remote | `E_VALIDATION` |
 | Declined at the confirmation | `E_CANCELLED` |

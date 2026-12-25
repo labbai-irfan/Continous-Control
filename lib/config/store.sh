@@ -48,7 +48,9 @@ c2_config_store_editable_profile_key() {
         "" | version | initialized | timestamp) return 1 ;;
     esac
     fk="$(_c2_config_store_profile_to_file_key "$key")"
-    _c2_config_store_file_keys | grep -qx -- "$fk" || return 1
+    # Not grep -q: it stops at the first match, and the broken pipe then counts as
+    # a failure (pipefail), so a valid key was sometimes refused.
+    _c2_config_store_file_keys | grep -x -- "$fk" >/dev/null || return 1
     _c2_config_store_file_to_profile_key "$fk"
 }
 

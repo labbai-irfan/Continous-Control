@@ -95,14 +95,16 @@ _c2_health_project() {
 
     remote="$(git -C "$root" remote get-url origin 2>/dev/null || true)"
     if [[ -n "$remote" ]]; then
-        _c2_health_emit ok "Remote" "$(c2_redact_url "$remote")"
+        c2_display_escape "$(c2_redact_url "$remote")"
+        _c2_health_emit ok "Remote" "$C2_DISPLAY_OUT"
     else
         _c2_health_emit warn "Remote" "no origin" \
             "Add one with: git remote add origin <url>"
     fi
     branch="$(c2_current_branch "$root")"
     if [[ -n "$branch" ]]; then
-        _c2_health_emit ok "Branch" "$branch"
+        c2_display_escape "$branch"
+        _c2_health_emit ok "Branch" "$C2_DISPLAY_OUT"
     else
         _c2_health_emit warn "Branch" "unknown" \
             "HEAD is detached or has no commits. Check out a branch with: git switch <branch>"

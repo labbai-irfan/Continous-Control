@@ -51,7 +51,11 @@ c2_clone_validate_directory() {
     local -a entries=()
     path="$(_c2_clone_expand_path "$path")"
     if [[ ! -e "$path" ]]; then
+        # git clone creates missing parent folders, for example ~/Projects.
         parent="$(dirname -- "$path")"
+        while [[ ! -e "$parent" && ! -L "$parent" ]]; do
+            parent="$(dirname -- "$parent")"
+        done
         if [[ ! -d "$parent" ]]; then
             printf 'missing_parent'
             return 0

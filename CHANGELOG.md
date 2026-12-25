@@ -54,6 +54,9 @@ again.
 - `c2 lfs <unknown>` names the unknown action, and `--help` works for every
   group.
 - Menus and workflows run their steps with the same Bash as C2.
+- `c2 clone` works without `--branch`, accepts options in any position, creates
+  missing parent folders such as `~/Projects`, and shows Git's message when the
+  remote cannot be read. A missing option value no longer hangs it.
 - `c2 save` and `c2 commit --all` refuse files that still have conflicts. Before,
   they could commit the conflict markers.
 - `c2 reset` prints an undo command that does not discard your files.
@@ -68,6 +71,7 @@ again.
 - An invalid true/false setting falls back to its default. An invalid `DRY_RUN`
   counts as true.
 - `c2 save -m` without a message exits 2 instead of hanging.
+- `c2 config set` no longer refuses a valid key now and then on a busy computer.
 - Project setup finds `pip3` and `python3 -m pip` when there is no `pip`.
 - `--help` lists short and long forms that were missing.
 

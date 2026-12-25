@@ -398,7 +398,25 @@ test_clone_failure_not_ready() {
     rm -rf "$sandbox"
 }
 
+test_missing_parent_folders() {
+    local sandbox rc=0 out=""
+    sandbox="$(mktemp -d)"
+    git init -q -b main "$sandbox/src"
+    echo a >"$sandbox/src/a"
+    git -C "$sandbox/src" add a
+    git -C "$sandbox/src" -c user.name=t -c user.email=t@e commit -q -m a
+    out="$(CLONE_PROJECTS_DIR="$sandbox/new/Projects" "$ROOT/c2.sh" --yes clone "file://$sandbox/src" --no-setup 2>&1 </dev/null)" || rc=$?
+    [[ "$rc" == 0 && -f "$sandbox/new/Projects/src/a" ]] || { echo "$out" >&2; rc=1; }
+    assert_ok "clone creates missing parent folders" "$rc"
+    rc=0
+    out="$("$ROOT/c2.sh" --yes clone "file://$sandbox/src" "$sandbox/src/a/b/c" --no-setup 2>&1 </dev/null)" || rc=$?
+    [[ "$rc" == 7 ]] && rc=0 || rc=1
+    assert_ok "clone refuses a folder below a file" "$rc"
+    rm -rf "$sandbox"
+}
+
 test_modules_load
+test_missing_parent_folders
 test_url_validation
 test_local_clone
 test_gitignore_env_audit
