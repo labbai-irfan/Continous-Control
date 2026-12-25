@@ -1,19 +1,45 @@
 #!/bin/sh
 # managed-by: c2
 # ==============================================================================
-# C2 - templates/hooks/commit-msg  (example hook)
+# C2 - templates/hooks/commit-msg
 #
 # Installed by: c2 hooks install commit-msg
-# Must only assume git + POSIX sh (no Node/Python/Java/Flutter).
-# Users may bypass with --no-verify (their choice).
+# Needs only Git and a POSIX shell. Skip once: git commit --no-verify
 #
-# TODO: implement these checks:
-#   $1 = path of the commit message file.
-#   1. Ignore comment lines (^#) and blank lines; nothing left -> exit 1
-#      "Commit message is empty".
-#   2. If git config --bool c2.conventionalCommits is true,
-#      validate the first line against
-#      ^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(scope\))?!?: .+
-#      Allow "Merge ", "Revert ", "fixup! ", "squash! " prefixes.
-#   3. Exit 0 on success.
+# $1 = path of the file holding the commit message.
+# Rejects an empty message. With "git config c2.conventionalCommits true" the
+# first line must also look like "type(scope): text".
 # ==============================================================================
+
+# First real line: skip blank lines and Git's comments ("#" alone or followed by
+# a space or tab, so "#123 fix login" counts as text), and stop at the scissors
+# line that "git commit --verbose" puts above the diff.
+subject="$(awk '
+    /^# -+ >8 -+/ { exit }
+    /^#([ \t\r]|$)/ || /^[ \t\r]*$/ { next }
+    { print; exit }' "$1")" || {
+    echo 'commit-msg: could not read the commit message.' >&2
+    exit 1
+}
+
+if [ -z "$subject" ]; then
+    echo 'commit-msg: the commit message is empty.' >&2
+    exit 1
+fi
+
+[ "$(git config --bool --get c2.conventionalCommits)" = true ] || exit 0
+
+case "$subject" in
+    'Merge '* | 'Revert '* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\([^)]+\))?!?: .+"; then
+    {
+        echo 'commit-msg: the message does not follow Conventional Commits.'
+        echo '  Expected: type(scope): text   for example: fix(auth): handle expired tokens'
+        printf '  Types: %s\n' "$types"
+    } >&2
+    exit 1
+fi
+exit 0

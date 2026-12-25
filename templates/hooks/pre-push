@@ -1,19 +1,51 @@
 #!/bin/sh
 # managed-by: c2
 # ==============================================================================
-# C2 - templates/hooks/pre-push  (example hook)
+# C2 - templates/hooks/pre-push
 #
 # Installed by: c2 hooks install pre-push
-# Must only assume git + POSIX sh (no Node/Python/Java/Flutter).
-# Users may bypass with --no-verify (their choice).
+# Needs only Git and a POSIX shell. Skip once: git push --no-verify
 #
-# TODO: implement these checks:
-#   Args: $1 remote name, $2 remote URL.
-#   stdin lines: <local ref> <local sha> <remote ref> <remote sha>
-#   1. Refuse if a merge/rebase is in progress (check the git dir).
-#   2. Warn when pushing to main/master.
-#   3. Local sha of all zeros = branch deletion -> warn only.
-#   4. If git config c2.prePushCommand is set (e.g. tests/build),
-#      run it with sh -c; non-zero -> exit 1.
-#   5. Exit 0 otherwise.
+# $1 = remote name, $2 = remote URL
+# stdin: one "<local ref> <local sha> <remote ref> <remote sha>" line per ref
+#
+# Refuses while a merge or rebase is unfinished. Warns, without blocking, about
+# pushes to main/master and about deletions. Then runs c2.prePushCommand, if set
+# (git config c2.prePushCommand "make test"), unless nothing but deletions is sent.
 # ==============================================================================
+
+git_dir="$(git rev-parse --git-dir)" || exit 1
+operation=''
+[ ! -e "$git_dir/MERGE_HEAD" ] || operation='merge'
+if [ -d "$git_dir/rebase-merge" ] || [ -d "$git_dir/rebase-apply" ]; then operation='rebase'; fi
+if [ -n "$operation" ]; then
+    printf 'pre-push: push blocked, a %s is still in progress. Finish or abort it first.\n' "$operation" >&2
+    exit 1
+fi
+
+updates=0
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+    case "$local_sha" in
+        '') continue ;;
+        *[!0]*) updates=1 ;;
+        *)
+            # An all-zero id means the ref is being deleted.
+            printf 'pre-push: warning: this deletes %s on %s.\n' "$remote_ref" "$1" >&2
+            continue
+            ;;
+    esac
+    case "$remote_ref" in
+        refs/heads/main | refs/heads/master)
+            printf 'pre-push: warning: pushing directly to %s on %s.\n' "${remote_ref#refs/heads/}" "$1" >&2
+            ;;
+    esac
+done
+
+command="$(git config --get c2.prePushCommand)"
+if [ -n "$command" ] && [ "$updates" -eq 1 ]; then
+    sh -c "$command" || {
+        printf 'pre-push: push blocked, this command failed: %s\n' "$command" >&2
+        exit 1
+    }
+fi
+exit 0

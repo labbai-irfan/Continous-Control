@@ -1,20 +1,128 @@
 #!/bin/sh
 # managed-by: c2
 # ==============================================================================
-# C2 - templates/hooks/pre-commit  (example hook)
+# C2 - templates/hooks/pre-commit
 #
 # Installed by: c2 hooks install pre-commit
-# Must only assume git + POSIX sh (no Node/Python/Java/Flutter).
-# Users may bypass with --no-verify (their choice).
+# Needs only Git and a POSIX shell with awk. Skip once: git commit --no-verify
 #
-# TODO: implement these checks:
-#   1. Staged files: git diff --cached --name-only --diff-filter=ACM
-#   2. Block obvious sensitive files (.env, .env.*, id_rsa, *.pem, *.key,
-#      credentials.json, ...) except .env.example/.sample/.template.
-#   3. Block staged content with "BEGIN ... PRIVATE KEY" or AKIA[0-9A-Z]{16}.
-#   4. Block conflict markers (lines starting with <<<<<<< or >>>>>>>).
-#   5. Warn/block files larger than git config c2.maxFileSizeMB (default 10).
-#   6. If git config c2.preCommitCommand is set, run it with sh -c;
-#      non-zero -> exit 1.
-#   7. Exit 0 when all checks pass; print a clear reason on failure.
+# Blocks the commit when the staged changes contain:
+#   - a file whose name suggests credentials (.env, private keys, ...)
+#   - an added line with a private key, an AWS key or a GitHub token
+#   - an added line that starts with a conflict marker
+#   - a file larger than c2.maxFileSizeMB (default 10)
+# Then runs c2.preCommitCommand, if set. Settings: git config c2.<name> <value>
+# Only file and line are printed, never the matching text.
 # ==============================================================================
+
+failed=0
+
+problem() {
+    printf 'pre-commit: %s\n' "$1" >&2
+    printf '%s\n' "$2" | sed 's/^/  /' >&2
+    failed=1
+}
+
+# --no-renames: a renamed file is listed as an added one.
+staged_diff() {
+    git -c core.quotePath=false -c diff.noprefix=false -c diff.mnemonicPrefix=false \
+        diff --cached --no-renames --no-color --no-ext-diff --diff-filter=AMT "$@"
+}
+
+names="$(staged_diff --name-only)" || {
+    echo 'pre-commit: could not read the staged changes.' >&2
+    exit 1
+}
+
+# --- sensitive file names (same list as: c2 security sensitive-files) ---------
+sensitive="$(
+    printf '%s\n' "$names" | while IFS= read -r path; do
+        base="${path##*/}"
+        base="${base%\"}" # Git quotes names with special characters
+        case "$base" in
+            *.pub | *.example | *.sample | *.template) ;;
+            .env | .env.* | id_rsa | id_dsa | id_ecdsa | id_ed25519 | \
+            *.pem | *.key | *.p12 | *.pfx | *.keystore | *.jks | *.ppk | \
+            *credential*.json | *service-account*.json | *serviceaccount*.json | \
+            *secrets*.yml | *secrets*.yaml | *secrets*.json | \
+            .npmrc | .pypirc | .netrc)
+                printf '%s\n' "$path"
+                ;;
+        esac
+    done
+)"
+[ -z "$sensitive" ] || problem 'these files may hold credentials (unstage: git restore --staged <file>):' "$sensitive"
+
+# --- added lines: secrets and conflict markers --------------------------------
+# scan secret|conflict   prints file:line for each matching added line
+scan() {
+    staged_diff --unified=0 | LC_ALL=C awk -v mode="$1" '
+        function rep(s, n,   r) { r = ""; while (n-- > 0) r = r s; return r }
+        BEGIN {
+            # Repeated by hand: some awk versions do not support {n}.
+            aws = "(AKIA|ASIA)" rep("[0-9A-Z]", 16)
+            github = "gh[oprsu]_" rep("[A-Za-z0-9]", 36)
+            github_pat = "github_pat_" rep("[A-Za-z0-9_]", 22)
+            pem = "-----BEGIN [A-Z ]*PRIVATE KEY-----"
+        }
+        /^diff --git / { hunk = 0; next }
+        /^@@ / {
+            hunk = 1
+            split($3, pos, ",")
+            line = substr(pos[1], 2) + 0
+            next
+        }
+        !hunk && /^\+\+\+ / {
+            file = substr($0, 5)
+            sub(/\t$/, "", file)
+            sub(/^"b\//, "\"", file)
+            sub(/^b\//, "", file)
+            next
+        }
+        hunk && /^\+/ {
+            text = substr($0, 2)
+            if (mode == "secret")
+                hit = (text ~ aws || text ~ github || text ~ github_pat || text ~ pem)
+            else
+                hit = (text ~ /^(<<<<<<<|>>>>>>>)([ \t\r]|$)/)
+            if (hit) print file ":" line
+            line++
+        }'
+}
+
+found="$(scan secret)"
+[ -z "$found" ] || problem 'possible secrets in added lines (text not shown):' "$found"
+found="$(scan conflict)"
+[ -z "$found" ] || problem 'conflict markers left in:' "$found"
+
+# --- file size ----------------------------------------------------------------
+limit="$(git config --get c2.maxFileSizeMB)"
+case "$limit" in
+    '' | 0* | *[!0-9]*) limit=10 ;;
+esac
+# Raw lines are ":oldmode newmode oldsha newsha status<TAB>path"; 160000 is a
+# submodule, which has no file content here.
+large="$(
+    staged_diff --raw --no-abbrev | awk '$2 != "160000" { sha = $4; sub(/^[^\t]*\t/, ""); print sha " " $0 }' |
+        git cat-file --batch-check='%(objectsize) %(rest)' |
+        awk -v limit="$limit" '$1 + 0 > limit * 1048576 {
+            size = $1; sub(/^[0-9]+ /, "")
+            printf "%s (%.1f MB)\n", $0, size / 1048576
+        }'
+)"
+[ -z "$large" ] || problem "files over $limit MB (consider Git LFS, or raise c2.maxFileSizeMB):" "$large"
+
+if [ "$failed" -ne 0 ]; then
+    echo 'pre-commit: commit blocked. If this is a false alarm: git commit --no-verify' >&2
+    exit 1
+fi
+
+# --- the project's own check --------------------------------------------------
+command="$(git config --get c2.preCommitCommand)"
+if [ -n "$command" ]; then
+    sh -c "$command" || {
+        printf 'pre-commit: commit blocked, this command failed: %s\n' "$command" >&2
+        exit 1
+    }
+fi
+exit 0
