@@ -7,7 +7,6 @@
 **Other open work:**
 
 - CI on macOS and Windows has never run yet; once a system passes, make it required in [`tests.yml`](.github/workflows/tests.yml)
-- `LICENSE` still has its `<year> <copyright holders>` placeholder
 
 **Design reference, not synced to code:** [`BLUEPRINT.md`](BLUEPRINT.md), [`docs/clone-full-reference.md`](docs/clone-full-reference.md). Check `lib/` before copying from them.
 
@@ -266,7 +265,7 @@ Build them in this order:
 - [x] `docs/workflows.md`, `docs/configuration.md`, `docs/installation.md`, `docs/troubleshooting.md`
 - [x] `docs/README.md` (the index)
 - [x] Root `README.md`. The outline and the example list are in its comments.
-- [ ] `LICENSE`: fill in the year and copyright holder.
+- [x] `LICENSE`: fill in the year and copyright holder.
 
 **Done when:** you have run every example in the README and docs, and each one works.
 
@@ -313,5 +312,5 @@ Run this checklist at the end:
 | 7 | Hooks, security, templates | Done |
 | 8 | GitHub | Done; tested with a fake `gh`, not yet tried against the real GitHub |
 | 9 | Workflows | Done |
-| 10 | Documentation | Done except `LICENSE` and a changelog |
+| 10 | Documentation | Done |
 | 11 | Final validation | Open: macOS, Windows, interactive menus |
