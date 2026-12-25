@@ -78,6 +78,7 @@ again.
 
 ### Fixed
 
+- `c2 git-init --gitignore` no longer marks the new `.gitignore` as executable.
 - `c2 rebase continue` no longer reports a conflict at an edit step, opens the
   editor when a step needs it, and refuses unstaged changes.
 - A tag with the same name as the current branch no longer confuses C2.

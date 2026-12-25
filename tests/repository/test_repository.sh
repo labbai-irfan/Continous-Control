@@ -34,6 +34,7 @@ test_repository_init_with_gitignore() {
         c2_repository_init '$dir' --gitignore nodejs
         [[ -d '$dir/.git' && -f '$dir/.gitignore' ]] || exit 1
         grep -q node_modules '$dir/.gitignore' || exit 1
+        [[ ! -x '$dir/.gitignore' ]] || exit 1
     "
     assert_ok "c2 repository init with nodejs gitignore" $?
 }
