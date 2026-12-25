@@ -34,6 +34,6 @@ That is `c2 init` ([`lib/init/`](../init/README.md)).
 | Install-wide settings (`LOG_LEVEL`, `DEFAULT_REMOTE`, ...) | `lib/core/settings.sh` and `config/defaults.conf` |
 | Git settings (`user.name`, `user.email`, ...) | `c2 git-config` ([`lib/git-config/`](../git-config/README.md)). `c2 config` never reads or writes Git configuration. |
 | Creating a Git repository | `c2 git-init` |
-| Auto-initialization for `c2 save` and friends | `lib/init/bootstrap.sh` |
+| Auto-initialization for `c2 doctor` | `lib/init/bootstrap.sh` |
 
 User docs: [`docs/commands/config.md`](../../docs/commands/config.md).

@@ -22,7 +22,16 @@ declare -gA C2_GROUP_DEFAULT=()
 #   c2 sync fetch  -> sync fetch       (the group's own action)
 declare -gA C2_GROUP_DEFAULT_ROUTE=()
 declare -gA C2_GROUP_TITLE=()
+declare -gA C2_GROUP_DESC=()
 declare -gA C2_GROUP_ACTIONS=()
+# Every group, the everyday ones first: the order of the help and the menus.
+declare -gra C2_GROUP_ORDER=(
+    staging commits branches sync history recovery stash merge rebase tags remotes github
+    workflows repository worktree submodules lfs hooks security maintenance init config git-config preferences
+)
+# Groups whose default action takes no words of its own, so another word after the
+# group is a mistyped action ("c2 branch lst"), not an argument.
+declare -gr C2_GROUPS_STRICT=" branches remotes stash worktree hooks submodules maintenance security history "
 declare -gA C2_ACTION_DESC=()
 declare -gA C2_IMPLEMENTED_ACTIONS=()
 
@@ -67,6 +76,31 @@ c2_router_init() {
         C2_GROUP_TITLE[$g]="$t"
     done
 
+    C2_GROUP_DESC[init]="Set up C2 for this project"
+    C2_GROUP_DESC[config]="C2 settings of this project"
+    C2_GROUP_DESC[git-config]="Your Git name, email and other Git settings"
+    C2_GROUP_DESC[preferences]="How C2 behaves on this computer"
+    C2_GROUP_DESC[repository]="Clone, create and inspect a repository"
+    C2_GROUP_DESC[staging]="Choose what goes into the next commit"
+    C2_GROUP_DESC[commits]="Save, change and view commits"
+    C2_GROUP_DESC[branches]="List, create, switch and clean up branches"
+    C2_GROUP_DESC[remotes]="The servers this project is connected to"
+    C2_GROUP_DESC[sync]="Download and upload commits"
+    C2_GROUP_DESC[merge]="Bring another branch into this one"
+    C2_GROUP_DESC[rebase]="Move your commits on top of another branch"
+    C2_GROUP_DESC[stash]="Set unfinished work aside for later"
+    C2_GROUP_DESC[history]="Browse and search past commits"
+    C2_GROUP_DESC[recovery]="Undo mistakes and find lost work"
+    C2_GROUP_DESC[tags]="Mark versions, such as v1.0.0"
+    C2_GROUP_DESC[worktree]="Work on several branches in separate folders"
+    C2_GROUP_DESC[submodules]="Repositories inside this repository"
+    C2_GROUP_DESC[lfs]="Store large files outside normal Git history"
+    C2_GROUP_DESC[hooks]="Checks that run before a commit or push"
+    C2_GROUP_DESC[security]="Look for passwords and keys in the project"
+    C2_GROUP_DESC[maintenance]="Check, clean and measure the repository"
+    C2_GROUP_DESC[github]="Pull requests, issues, releases and CI runs"
+    C2_GROUP_DESC[workflows]="Guided steps: save, sync, feature, release"
+
     C2_GROUP_ACTIONS[init]="init"
     C2_GROUP_ACTIONS[config]="config"
     C2_GROUP_ACTIONS[git-config]="show get set unset list"
@@ -81,7 +115,7 @@ c2_router_init() {
     C2_GROUP_ACTIONS[rebase]="rebase interactive continue skip abort"
     C2_GROUP_ACTIONS[stash]="create list apply pop cleanup"
     C2_GROUP_ACTIONS[history]="log reflog bisect search"
-    C2_GROUP_ACTIONS[recovery]="recover reset revert cherry-pick"
+    C2_GROUP_ACTIONS[recovery]="undo recover reset revert cherry-pick"
     C2_GROUP_ACTIONS[tags]="create list delete push"
     C2_GROUP_ACTIONS[worktree]="list create remove prune"
     C2_GROUP_ACTIONS[submodules]="init update sync status"
@@ -122,7 +156,7 @@ c2_router_init() {
     C2_ACTION_DESC[github/actions]="See, watch or rerun GitHub Actions runs"
     C2_ACTION_DESC[github/releases]="List, view or publish GitHub releases"
     C2_ACTION_DESC[github/pull-request]="List, open, view or check out pull requests (alias: pr)"
-    C2_ACTION_DESC[workflows/save]="Initialize if needed, stage and commit"
+    C2_ACTION_DESC[workflows/save]="Stage and commit in one step"
     C2_ACTION_DESC[workflows/sync]="Pull, then push, in one flow"
     C2_ACTION_DESC[sync/fetch]="Download remote commits and branches (no working-tree change)"
     C2_ACTION_DESC[sync/pull]="Bring remote commits into the current branch (fast-forward by default)"
@@ -156,6 +190,7 @@ c2_router_init() {
     C2_ACTION_DESC[merge/conflicts]="List conflicted files (optionally open the tool)"
     C2_ACTION_DESC[merge/continue]="Finish a merge after resolving conflicts"
     C2_ACTION_DESC[merge/abort]="Cancel an in-progress merge (confirmed)"
+    C2_ACTION_DESC[recovery/undo]="Take back the last step (confirmed; files are kept)"
     C2_ACTION_DESC[recovery/recover]="List lost commits / restore one as a branch"
     C2_ACTION_DESC[recovery/reset]="Move the branch (--hard needs typed yes; prints undo)"
     C2_ACTION_DESC[recovery/revert]="Undo commits with new commits (safe for shared history)"
@@ -258,6 +293,7 @@ c2_router_init() {
         "fetch:sync fetch"
         "pull:sync pull"
         "push:sync push"
+        "undo:recovery undo"
         "reset:recovery reset"
         "revert:recovery revert"
         "cherry-pick:recovery cherry-pick"
@@ -290,7 +326,7 @@ c2_router_init() {
         stash/create stash/list stash/apply stash/pop stash/cleanup \
         history/log history/reflog history/bisect history/search \
         merge/merge merge/conflicts merge/continue merge/abort \
-        recovery/recover recovery/reset recovery/revert recovery/cherry-pick \
+        recovery/undo recovery/recover recovery/reset recovery/revert recovery/cherry-pick \
         rebase/rebase rebase/interactive rebase/continue rebase/skip rebase/abort \
         worktree/list worktree/create worktree/remove worktree/prune \
         maintenance/gc maintenance/fsck maintenance/prune maintenance/repository-size \
@@ -311,7 +347,7 @@ c2_router_init() {
 c2_router_list_implemented_groups() {
     local g="" a=""
     c2_router_init
-    for g in init config git-config preferences repository staging commits branches remotes sync merge rebase stash history recovery tags worktree submodules lfs hooks security maintenance github workflows; do
+    for g in "${C2_GROUP_ORDER[@]}"; do
         for a in $(c2_router_list_implemented_actions "$g"); do
             printf '%s\n' "$g"
             break
@@ -321,11 +357,7 @@ c2_router_list_implemented_groups() {
 
 c2_router_group_menu_label() {
     local group="${1:-}"
-    case "$group" in
-        repository) printf '%s' "Repository — clone, status, info, init" ;;
-        staging)    printf '%s' "Staging — stage, diff, unstage, restore" ;;
-        *)          printf '%s' "${C2_GROUP_TITLE[$group]:-$group}" ;;
-    esac
+    printf '%-12s %s' "${C2_GROUP_TITLE[$group]:-$group}" "${C2_GROUP_DESC[$group]:-}"
 }
 
 # Prints the shortcuts that work, wrapped and indented. Built from the routing
@@ -463,6 +495,9 @@ c2_router_resolve() {
         return 0
     fi
 
+    if [[ "$action" != -* && "$C2_GROUPS_STRICT" == *" $group "* ]]; then
+        return 1
+    fi
     if [[ -n "${C2_GROUP_DEFAULT_ROUTE[$group]:-}" ]]; then
         read -r C2_ROUTE_GROUP C2_ROUTE_ACTION <<<"${C2_GROUP_DEFAULT_ROUTE[$group]}"
         C2_ROUTE_ARGS=("${args[@]:1}")
@@ -546,6 +581,16 @@ c2_router_help() {
     cat <<'USAGE'
 Usage: c2 [global options] <command> [args]
 
+Everyday commands:
+  c2               Menu
+  c2 status        What has changed
+  c2 save          Save your work (stage and commit)
+  c2 sync          Get and send commits
+  c2 switch        Go to another branch
+  c2 undo          Take back the last step
+  c2 log           Recent commits
+  c2 doctor        Check that everything is set up
+
 Global options:
   -h, --help       Help (c2 help [group])
   -V, --version    Version
@@ -560,6 +605,7 @@ Global options:
 Built-in:
   menu             Interactive menu (same as bare `c2` on a TTY)
   help [group]     List groups or actions in a group
+  completion       Set up the Tab key for your shell
 
 Examples:
   c2 init
@@ -577,8 +623,8 @@ USAGE
     c2_router_implemented_shortcuts
     printf '\n%sGroups (more: c2 help <group>):%s\n' "$C_BOLD" "$C_RESET"
     local g=""
-    for g in init config git-config preferences repository staging commits branches remotes sync merge rebase stash history recovery tags worktree submodules lfs hooks security maintenance github workflows; do
-        printf '  %-14s %s\n' "$g" "${C2_GROUP_TITLE[$g]:-}"
+    for g in "${C2_GROUP_ORDER[@]}"; do
+        printf '  %-14s %s\n' "$g" "${C2_GROUP_DESC[$g]:-}"
     done
 }
 
@@ -589,6 +635,10 @@ c2_group_menu() {
 
     C2_MENU_ZERO="Back"
     mapfile -t actions < <(c2_router_list_implemented_actions "$group")
+    local -a labels=()
+    for a in "${actions[@]+"${actions[@]}"}"; do
+        labels+=("$(printf '%-16s %s' "$a" "${C2_ACTION_DESC[$group/$a]:-}")")
+    done
 
     if ((${#actions[@]} == 0)); then
         c2_warn "No implemented commands in this group yet."
@@ -599,46 +649,166 @@ c2_group_menu() {
 
     while true; do
         # c2_menu draws the title + numbered list (same pattern as staging menus).
-        c2_menu choice "${C2_GROUP_TITLE[$group]:-$group}" "${actions[@]}"
+        c2_menu choice "${C2_GROUP_TITLE[$group]:-$group}" "${labels[@]}"
         if [[ "$choice" -eq 0 ]]; then
             return 0
         fi
         a="${actions[$((choice - 1))]}"
-        c2_router_run_child "$group" "$a" || c2_pause
+        c2_router_run_child "$group" "$a" || true
+        c2_pause
+    done
+}
+
+# One line about the current repository, for the top of the menu.
+_c2_home_status() {
+    local branch="" op="" counts="" n=0 line=""
+    branch="$(c2_current_branch)"
+    c2_display_escape "${branch:-no branch}"
+    line="On $C2_DISPLAY_OUT"
+    op="$(c2_operation_in_progress)"
+    if [[ -n "$op" ]]; then line+="  ·  unfinished $op"; fi
+    n="$(git status --porcelain 2>/dev/null | grep -c . || true)"
+    case "$n" in
+        0) line+="  ·  nothing to save" ;;
+        1) line+="  ·  1 change to save" ;;
+        *) line+="  ·  $n changes to save" ;;
+    esac
+    counts="$(git rev-list --left-right --count '@{upstream}...HEAD' 2>/dev/null || true)"
+    if [[ "$counts" =~ ^([0-9]+)[[:space:]]+([0-9]+)$ ]]; then
+        if ((BASH_REMATCH[2] > 0)); then line+="  ·  ${BASH_REMATCH[2]} to send"; fi
+        if ((BASH_REMATCH[1] > 0)); then line+="  ·  ${BASH_REMATCH[1]} to get"; fi
+    fi
+    printf '%s\n' "$line"
+}
+
+_c2_all_commands_menu() {
+    local choice=0 g=""
+    local -a groups=() labels=()
+    mapfile -t groups < <(c2_router_list_implemented_groups)
+    for g in "${groups[@]}"; do labels+=("$(c2_router_group_menu_label "$g")"); done
+    while true; do
+        C2_MENU_ZERO="Back"
+        c2_menu choice "All commands" "${labels[@]}"
+        if [[ "$choice" -eq 0 ]]; then return 0; fi
+        c2_group_menu "${groups[$((choice - 1))]}"
     done
 }
 
 c2_interactive() {
-    local choice=0
-    local -a groups=() labels=() g=""
+    local choice=0 entry="" run=""
+    local -a entries=() labels=() words=()
     c2_router_init
-    C2_MENU_ZERO="Exit"
-
-    mapfile -t groups < <(c2_router_list_implemented_groups | sort -u)
-    labels=()
-    for g in "${groups[@]}"; do
-        labels+=("$(c2_router_group_menu_label "$g")")
-    done
-    labels+=("Help — all groups and shortcuts")
 
     while true; do
         c2_banner
-        if ((${#labels[@]} == 1)); then
-            c2_warn "No command groups are fully implemented yet."
-            c2_router_help
-            c2_pause
-            return 0
+        # "label|group action", or "label|:function" for a screen of the menu itself
+        if c2_is_git_repo; then
+            _c2_home_status
+            entries=("Save my work|workflows save"
+                "Sync: get and send commits|workflows sync"
+                "See what changed|repository status"
+                "Switch to another branch|branches switch"
+                "Start a new branch|branches create"
+                "Undo the last step|recovery undo"
+                "Recent commits|history log")
+        else
+            printf 'This folder is not a Git repository.\n'
+            entries=("Clone a repository|repository clone"
+                "Create a repository here|repository init")
         fi
+        entries+=("All commands|:_c2_all_commands_menu" "Help|:c2_router_help")
+        labels=()
+        for entry in "${entries[@]}"; do labels+=("${entry%%|*}"); done
+
+        C2_MENU_ZERO="Exit"
         c2_menu choice "What do you want to do?" "${labels[@]}"
-        if [[ "$choice" -eq 0 ]]; then
-            return 0
+        if [[ "$choice" -eq 0 ]]; then return 0; fi
+        run="${entries[$((choice - 1))]#*|}"
+        if [[ "$run" == :* ]]; then
+            "${run#:}"
+            [[ "$run" == :_c2_all_commands_menu ]] && continue
+        else
+            read -r -a words <<<"$run"
+            c2_router_run_child "${words[@]}" || true
         fi
-        if [[ "$choice" -eq ${#labels[@]} ]]; then
-            c2_router_help
-            c2_pause
-            continue
-        fi
-        g="${groups[$((choice - 1))]}"
-        c2_group_menu "$g"
+        c2_pause
     done
+}
+
+# ------------------------------------------------------------------------------
+# c2_router_suggest WORD CANDIDATES...
+#   Prints the candidate that WORD was probably meant to be, or nothing.
+#   Counts wrong, missing, extra and swapped letters: one is allowed in a short
+#   word, two in a longer one. The start of a word counts too ("stat").
+# ------------------------------------------------------------------------------
+c2_router_suggest() {
+    local word="${1:-}" cand="" best="" i=0 j=0 cost=0 v=0 limit=2 best_score=99
+    shift || true
+    local n=${#word} m=0
+    local -a prev2=() prev=() row=()
+    if ((n < 2 || n > 24)); then return 0; fi
+    if ((n < 5)); then limit=1; fi
+    for cand in "$@"; do
+        m=${#cand}
+        if ((n >= 3)) && [[ "$cand" == "$word"* ]]; then
+            v=1
+        elif ((m - n > limit || n - m > limit)); then
+            continue
+        else
+            prev=()
+            for ((j = 0; j <= m; j++)); do prev[j]=$j; done
+            for ((i = 1; i <= n; i++)); do
+                row=("$i")
+                for ((j = 1; j <= m; j++)); do
+                    cost=1
+                    if [[ "${word:i-1:1}" == "${cand:j-1:1}" ]]; then cost=0; fi
+                    v=$((prev[j - 1] + cost))
+                    if ((prev[j] + 1 < v)); then v=$((prev[j] + 1)); fi
+                    if ((row[j - 1] + 1 < v)); then v=$((row[j - 1] + 1)); fi
+                    if ((i > 1 && j > 1)) && [[ "${word:i-1:1}" == "${cand:j-2:1}" &&
+                        "${word:i-2:1}" == "${cand:j-1:1}" ]] && ((prev2[j - 2] + 1 < v)); then
+                        v=$((prev2[j - 2] + 1))
+                    fi
+                    row[j]=$v
+                done
+                prev2=("${prev[@]}")
+                prev=("${row[@]}")
+            done
+            v=${prev[m]}
+        fi
+        if ((v <= limit && v < best_score)); then
+            best="$cand"
+            best_score=$v
+        fi
+    done
+    printf '%s' "$best"
+}
+
+# Stops with "unknown command", the likely one, and where to look.
+c2_router_unknown() {
+    local word="${1:-}" sub="${2:-}" group="" guess="" key="" shown=""
+    if group="$(c2_router_normalize_group "$word")"; then
+        local -a names=()
+        read -r -a names <<<"${C2_GROUP_ACTIONS[$group]}"
+        for key in "${!C2_ACTION_ALIAS[@]}"; do
+            if [[ "$key" == "$group:"* ]]; then names+=("${key#*:}"); fi
+        done
+        guess="$(c2_router_suggest "$sub" "${names[@]}")"
+        c2_display_escape "$sub"
+        c2_die "$E_USAGE" "Unknown $word command: $C2_DISPLAY_OUT" ${guess:+"Did you mean:  c2 $word $guess"} \
+            "" "It can be: ${C2_GROUP_ACTIONS[$group]}" "Run: c2 help $word"
+    fi
+    # Words from Git and other tools that have another name here.
+    case "$word" in
+        checkout) guess=switch ;;
+        publish | upload) guess=push ;;
+        update | download) guess=pull ;;
+        *)
+            guess="$(c2_router_suggest "$word" "${C2_SHORTCUT_ORDER[@]}" "${C2_GROUP_ORDER[@]}" \
+                "${!C2_GROUP_ALIAS[@]}" menu help version completion)"
+            ;;
+    esac
+    c2_display_escape "$word"
+    shown="$C2_DISPLAY_OUT"
+    c2_die "$E_USAGE" "Unknown command: $shown" ${guess:+"Did you mean:  c2 $guess"} "Run: c2 --help"
 }

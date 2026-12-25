@@ -26,6 +26,22 @@ Make sure `~/.local/bin` is on your `PATH`. `bin/c2` follows the symlink back to
 
 Without a symlink you can run `~/c2/c2.sh` directly.
 
+## Tab completion
+
+With it, the Tab key completes commands, options, branches, tags and remotes.
+
+Bash (needs the `bash-completion` package):
+
+```bash
+mkdir -p ~/.local/share/bash-completion/completions
+c2 completion bash > ~/.local/share/bash-completion/completions/c2
+```
+
+Zsh: add `source <(c2 completion zsh)` to `~/.zshrc`, after `compinit`.
+
+Then open a new terminal. Branch and tag names with characters that a shell could
+run as code are not offered.
+
 ## Per platform
 
 **Linux.** The steps above.

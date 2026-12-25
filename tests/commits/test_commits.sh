@@ -180,7 +180,7 @@ test_save_clean_tree() {
     before="$(count "$repo")"
     c2_run "$repo" save -m "nothing to save"
     ok "save on a clean tree: exit 0" is "$RC" 0
-    ok "save on a clean tree: says so" has "$OUT$ERR" "No changes"
+    ok "save on a clean tree: says so" has "$OUT$ERR" "Nothing to save"
     ok "save on a clean tree: no commit" is "$(count "$repo")" "$before"
 }
 

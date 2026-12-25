@@ -52,6 +52,10 @@ c2_branches_create() {
         esac
     done
 
+    if [[ -z "$name" ]] && c2_interaction_may_prompt; then
+        c2_prompt name "Name of the new branch" "" || true
+        [[ -n "$name" ]] || c2_cancelled "No name given; no branch was created."
+    fi
     [[ -n "$name" ]] || c2_die "$E_USAGE" "A branch name is required." \
         "Use: c2 branch create <name> [start-point]"
 

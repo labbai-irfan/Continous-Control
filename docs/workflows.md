@@ -5,7 +5,7 @@ A workflow is a guided, multi-step command. Six are built in, and you can
 
 | Workflow | What it does |
 |----------|--------------|
-| [`c2 save`](#c2-save) | Initialize if needed, stage, commit |
+| [`c2 save`](#c2-save) | Stage and commit in one step |
 | [`c2 doctor`](#c2-doctor) | Health check of C2 and the project |
 | [`c2 sync`](#c2-sync) | Pull, then push |
 | [`c2 feature`](#c2-feature) | Start a feature branch from the base |
@@ -52,18 +52,18 @@ c2 save [-m MESSAGE]
 c2 workflow save [-m MESSAGE]
 ```
 
-"Save my work": make sure the project is initialized, prepare the changes, and commit them.
+"Save my work": prepare the changes and commit them.
 
 ### Steps
 
 1. Check that you are inside a Git repository (otherwise exit 8 with hints).
-2. **Initialize if needed.** If `.c2/config` is missing, the same workflow as [`c2 init`](commands/init.md) runs in-process and then `save` continues. An invalid, unsupported or unreadable `.c2/config` is never replaced.
-3. If there is nothing to save, say so and stop (exit 0).
-4. **Prepare the changes** (`c2 stage`):
+2. If there is nothing to save, say so and stop (exit 0).
+3. **Prepare the changes** (`c2 stage`):
    - with a terminal: the interactive guide asks what to include;
    - without a terminal, or with `--yes`: everything is prepared (`c2 stage --all`).
-5. **Commit message.** `-m` if given; otherwise you are prompted. Without a terminal and without `-m`, `save` stops with a usage error (exit 2). An empty answer cancels (exit 7).
-6. Commit the prepared changes with [`c2 commit`](commands.md) (the same code `c2 commit -m` runs). A failing Git hook exits 5 and leaves the changes staged.
+4. **Commit message.** `-m` if given; otherwise you are prompted. Without a terminal and without `-m`, `save` stops with a usage error (exit 2). An empty answer cancels (exit 7).
+5. Commit the prepared changes with [`c2 commit`](commands.md) (the same code `c2 commit -m` runs). A failing Git hook exits 5 and leaves the changes staged.
+6. Show the new commit, its files, and how to take it back (`c2 undo`).
 
 ### What gets confirmed
 
@@ -87,7 +87,6 @@ c2 --yes save -m "automated save"
 |------|------|
 | 0 | Saved, or nothing to save |
 | 2 | Unknown option, or no message without a terminal |
-| 4 | `.c2/config` is invalid and could not be used |
 | 5 | The Git commit failed |
 | 7 | Cancelled (empty message, or cancelled in the guide) |
 | 8 | Not a Git repository |
@@ -112,6 +111,8 @@ in, then **push** yours. It is a thin orchestrator — it calls `c2 pull` then
   unless you change it; `--rebase`/`--merge`/`--ff-only` override it. A diverged
   branch or a conflict **stops before push** with that operation's guidance —
   nothing is force-pushed or auto-aborted.
+- A branch that is on no remote yet: on a terminal, C2 offers to publish it.
+  Otherwise it exits 8 and shows the command.
 - Never force-pushes; `--no-push` pulls only. Never changes Git config.
 
 Exit codes mirror `pull`/`push`: 0 synced; 2 no terminal and no `--yes`; 7

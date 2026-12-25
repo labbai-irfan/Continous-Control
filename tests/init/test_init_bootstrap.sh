@@ -24,7 +24,7 @@ assert_ok() {
 c2_test_setup
 trap c2_test_teardown EXIT
 
-test_save_bootstraps_config() {
+test_save_needs_no_config() {
     local dir="$C2_TEST_SANDBOX/save-bootstrap"
     bash --norc --noprofile -c "
         set -e
@@ -39,9 +39,10 @@ test_save_bootstraps_config() {
         echo tweak >> '$dir/README.md'
         cd '$dir'
         '$ROOT/c2.sh' save -m 'bootstrap test'
-        grep -q '^initialized=true' '$dir/.c2/config'
+        test ! -e '$dir/.c2'
+        git -C '$dir' diff --quiet HEAD
     "
-    assert_ok "c2 save auto-configures and continues" $?
+    assert_ok "c2 save works without setup and adds no files" $?
 }
 
 test_save_uses_existing_config() {
@@ -65,7 +66,7 @@ test_save_uses_existing_config() {
     assert_ok "c2 save with existing config" $?
 }
 
-test_save_stops_on_invalid_config() {
+test_save_ignores_invalid_config() {
     local dir="$C2_TEST_SANDBOX/save-invalid"
     bash --norc --noprofile -c "
         set -e
@@ -80,11 +81,10 @@ test_save_stops_on_invalid_config() {
         git -C '$dir' commit -m init >/dev/null 2>&1
         echo y >> '$dir/f'
         cd '$dir'
-        if '$ROOT/c2.sh' save -m 'should not run' 2>/dev/null; then
-            exit 1
-        fi
+        '$ROOT/c2.sh' save -m 'still saves'
+        grep -qx broken '$dir/.c2/config'
     "
-    assert_ok "c2 save aborts when .c2/config is invalid" $?
+    assert_ok "c2 save works with an invalid .c2/config and leaves it alone" $?
 }
 
 test_config_no_recursion() {
@@ -169,7 +169,7 @@ _make_unconfigured() {
 
 test_dry_run_writes_nothing() {
     local dir="" cmd="" out="" rc=0 n=0
-    for cmd in "save -m x" "sync" "doctor" "init" "init --yes --setup"; do
+    for cmd in "save -m x" "doctor" "init" "init --yes --setup"; do
         n=$((n + 1))
         dir="$C2_TEST_SANDBOX/dry-$n"
         _make_unconfigured "$dir"
@@ -214,9 +214,9 @@ test_diff_escapes_stored_values() {
     assert_ok "c2 init shows stored values without raw escapes" "$rc"
 }
 
-test_save_bootstraps_config
+test_save_needs_no_config
 test_save_uses_existing_config
-test_save_stops_on_invalid_config
+test_save_ignores_invalid_config
 test_config_no_recursion
 test_status_does_not_bootstrap
 test_ensure_twice_skips_second_detect

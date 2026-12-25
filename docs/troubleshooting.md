@@ -34,8 +34,6 @@ A **bare** repository is also refused by `c2 init` (exit 8): C2 needs a working 
 c2 init
 ```
 
-`c2 save` initializes the project automatically.
-
 ## ".c2/config exists but is invalid / unsupported / not readable" (exit 4)
 
 C2 never overwrites these files on its own, because it cannot tell whether the content is yours.

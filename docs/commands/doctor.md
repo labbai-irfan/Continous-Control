@@ -117,7 +117,7 @@ The counts come from the checks that actually ran. Symbols fall back to `OK`, `!
 
 ## Configuration bootstrap
 
-`c2 doctor` needs project metadata, so the CLI runs the same setup as `c2 init` first when `.c2/config` is missing, then continues. This happens once, before `doctor` starts, in the same place as for `c2 save`.
+`c2 doctor` needs project metadata, so the CLI runs the same setup as `c2 init` first when `.c2/config` is missing, then continues. This happens once, before `doctor` starts.
 
 | Situation | What happens |
 |-----------|--------------|
@@ -162,7 +162,7 @@ The file is read as plain text. It is never run as shell code.
 c2 doctor --json > doctor.json || echo "doctor reported failures"
 ```
 
-A missing `.c2/config` is created from the detected values, as `c2 save` does. To forbid that in a pipeline, run `C2_SKIP_INIT_BOOTSTRAP=true c2 doctor`. `--yes` only answers confirmations; it does not authorize installing anything.
+A missing `.c2/config` is created from the detected values. To forbid that in a pipeline, run `C2_SKIP_INIT_BOOTSTRAP=true c2 doctor`. `--yes` only answers confirmations; it does not authorize installing anything.
 
 ## JSON output
 

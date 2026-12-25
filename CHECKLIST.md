@@ -40,7 +40,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 | `c2 diff [--staged\|--stat] [REF]` | view changes | `lib/staging/diff.sh` | [x] | [x] |
 | `c2 commit [-m\|-a]` | commit staged | `lib/commits/commit.sh` | [x] | [x] |
 | `c2 amend [-m\|--no-edit]` | change the last commit (confirmed; typed yes if pushed) | `lib/commits/amend.sh` | [x] | [x] |
-| `c2 save [-m]` | init→stage→commit | `lib/workflows/save.sh` | [x] | [x] |
+| `c2 save [-m]` | stage→commit | `lib/workflows/save.sh` | [x] | [x] |
 | `c2 doctor [--full\|--verbose\|--json]` | health check (read-only) | `lib/workflows/doctor.sh` | [x] | [x] |
 | `c2 run [NAME]` | run a user workflow | `lib/workflows/run.sh` | [x] | [x] |
 | `c2 fetch [remote] [--all\|--prune\|--tags]` | download remote refs (asks before network) | `lib/sync/fetch.sh` | [x] | [x] |
@@ -53,7 +53,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 | `c2 workflow cleanup [--base B]` | prune remotes, delete merged branches, maintain (reuses fetch --prune / branch cleanup) | `lib/workflows/cleanup.sh` | [x] | [x] |
 | `c2 log` / `c2 reflog` / `c2 search` (= `c2 history log\|reflog\|search`) | read-only history: filtered log, reflog, five-way search | `lib/history/*.sh` | [x] | [x] |
 | `c2 merge <branch>` / `c2 merge conflicts\|continue\|abort` | merge branches; stop-and-guide on conflicts; abort confirmed | `lib/merge/*.sh` | [x] | [x] |
-| `c2 recover` / `c2 reset` / `c2 revert` / `c2 cherry-pick` (recovery group) | rescue lost commits; move the branch (--hard typed-yes); undo via new commits; copy commits; conflict continue/abort/skip | `lib/recovery/*.sh` | [x] | [x] |
+| `c2 undo` / `c2 recover` / `c2 reset` / `c2 revert` / `c2 cherry-pick` (recovery group) | take back the last step; rescue lost commits; move the branch (--hard typed-yes); undo via new commits; copy commits; conflict continue/abort/skip | `lib/recovery/*.sh` | [x] | [x] |
 | `c2 rebase <upstream>` / `c2 rebase continue\|skip\|abort` | replay commits onto another branch (rewrites history; upstream-tracked needs typed-yes); stop-and-guide on conflicts | `lib/rebase/{rebase,continue,skip,abort}.sh` | [x] | [x] |
 | `c2 show [REF] [--stat]` / `c2 commits history` | read-only: show a commit; short one-line history (dated view = `c2 log`) | `lib/commits/{show,history}.sh` | [x] | [x] |
 | `c2 worktree list\|create\|remove\|prune` (+ `c2 worktree` lists) | extra working folders (several branches at once; remove/prune confirmed) | `lib/worktree/*.sh` | [x] | [x] |
@@ -67,7 +67,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 
 ¹ clone is documented via `lib/clone/README.md` + the overview table.
 
-Allow-list total: **96 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
+Allow-list total: **97 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
 
 ## 3. Interaction system (Auto / Interactive / Direct)
 

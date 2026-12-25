@@ -37,12 +37,12 @@ Put them before the command: `c2 -y clone ...`
 | `c2 diff [--staged] [--stat] [REF] [-- paths]` | View changes | [diff.md](commands/diff.md), read-only |
 | `c2 commit [-m MSG] [-a]` | Commit what is staged (`-a` stages tracked and new files first). Needs a message (prompt, or `-m` without a terminal); nothing staged exits 8; `--dry-run` commits nothing | [commit.md](commands/commit.md), the one commit implementation, used by `c2 save` |
 | `c2 amend [-m MSG \| --no-edit]` | Change the last commit: new message and/or add staged changes | [amend.md](commands/amend.md), **rewrites history**, confirmed; typed "yes" if already pushed |
-| `c2 save [-m MSG]` | Initialize if needed, stage, commit (through `c2 commit`) | [save.md](commands/save.md), also `c2 workflow save` |
+| `c2 save [-m MSG]` | Stage and commit in one step (through `c2 commit`), then show what was saved | [save.md](commands/save.md), also `c2 workflow save` |
 | `c2 doctor [--full] [--verbose] [--json]` | Check that C2 and the project are healthy | [doctor.md](commands/doctor.md), read-only, also `c2 workflow doctor` |
 | `c2 run [NAME]` | Run a user-defined workflow (a file of C2 commands); no NAME lists them | [run.md](commands/run.md), shows the steps; changes are confirmed once (default No for workflows from the repository); destructive and network steps are refused |
 | `c2 fetch [remote] [--all] [--prune] [--tags]` | Download remote commits/branches (updates remote-tracking refs; no working-tree change) | [fetch.md](commands/fetch.md), asks before the network; `c2 --yes fetch` in CI |
 | `c2 pull [remote] [branch] [--rebase\|--merge\|--ff-only]` | Bring remote commits into the current branch (fast-forward by default) | [pull.md](commands/pull.md), asks before the network; stops on divergence/conflict with guidance |
-| `c2 push [remote] [branch] [-u] [--force] [--tags]` | Publish local commits (no force by default; `--force` = force-with-lease, confirmed) | [push.md](commands/push.md), refuses without upstream; rejected push guides to pull first |
+| `c2 push [remote] [branch] [-u] [--force] [--tags]` | Publish local commits (no force by default; `--force` = force-with-lease, confirmed) | [push.md](commands/push.md), offers to publish a new branch (without a terminal it refuses and says how); rejected push guides to pull first |
 | `c2 sync [remote] [branch] [--rebase\|--merge\|--ff-only] [--no-push]` | Pull then push, in one authorized flow (reuses pull + push) | [workflows.md](workflows.md#c2-sync), also `c2 workflow sync`; never force-pushes |
 | `c2 branch [list\|create\|switch\|delete\|rename\|compare\|cleanup]` | Manage branches (delete/cleanup confirmed; compare read-only) | [branch.md](commands/branch.md); bare `c2 branch` lists |
 | `c2 switch [name]` | Switch to another branch (menu if no name) | alias of `c2 branch switch`, see [branch.md](commands/branch.md) |
@@ -58,6 +58,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 search message\|code\|content\|file\|author <text>` | Search messages, code, files or authors | [history.md](commands/history.md#c2-search), read-only, also `c2 history search` |
 | `c2 merge <branch> [--no-ff\|--ff-only\|--squash]` | Merge a branch into the current one (stops with guidance on conflicts) | [merge.md](commands/merge.md); `c2 merge conflicts\|continue\|abort` manage the rest |
 | `c2 recover [SHA [new-branch]]` | List lost commits / restore one as a branch | [recovery.md](commands/recovery.md#c2-recover), read-only unless restoring |
+| `c2 undo` | Take back the last step: commit, amend, merge, pull, rebase, reset, cherry-pick, revert or switch | [recovery.md](commands/recovery.md#c2-undo); asks first, keeps your files, run twice to go back |
 | `c2 reset [--soft\|--mixed\|--hard] [TARGET]` | Move the current branch (--hard needs typed "yes"; prints an undo command) | [recovery.md](commands/recovery.md#c2-reset), **destructive** |
 | `c2 revert <commit...> [--no-commit] [--mainline N]` | Undo commits with new commits (safe for shared history) | [recovery.md](commands/recovery.md#c2-revert); `--continue\|--abort\|--skip` on conflict |
 | `c2 cherry-pick <commit...> [-x] [--no-commit]` | Copy commits onto the current branch | [recovery.md](commands/recovery.md#c2-cherry-pick); `--continue\|--abort\|--skip` on conflict |
@@ -81,6 +82,15 @@ Put them before the command: `c2 -y clone ...`
 `c2 init` and `c2 config` are separate on purpose: **init** creates the file, **config** works with it.
 `c2 config init` is rejected.
 
+## The menu, typing mistakes and the Tab key
+
+- `c2` alone opens a menu with the everyday tasks and one line about the
+  repository. **All commands** leads to every group.
+- A mistyped command stops with exit 2 and a suggestion: `c2 statsu` answers
+  "Did you mean: c2 status". Nothing runs by itself.
+- `c2 completion bash` and `c2 completion zsh` print a script for the Tab key. See
+  [Installation](installation.md#tab-completion).
+
 ## Which command answers which question?
 
 | Command | Question | Reads / writes | Needs `.c2/config` |
@@ -98,7 +108,7 @@ Put them before the command: `c2 -y clone ...`
 
 ## Commands that need `.c2/config`
 
-`c2 save`, `c2 sync` and `c2 doctor` initialize the project automatically when `.c2/config` is missing, then continue. Invalid, unsupported or unreadable files are never overwritten: `save` and `sync` stop with an error, while `doctor` runs and reports the problem. Everything else works with Git only.
+Only `c2 config` and `c2 doctor`. `c2 doctor` creates the file when it is missing, then continues; an invalid or unreadable file is never overwritten, and `doctor` reports it. Everything else, including `save` and `sync`, works with Git only.
 
 ## Exit codes
 

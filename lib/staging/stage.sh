@@ -188,6 +188,7 @@ _c2_staging_stage_pathspecs() {
         fi
         return 0
     fi
+    if [[ "${C2_PART_OF_SAVE:-false}" == true ]]; then return 0; fi
     if [[ "$whole_repo" == "true" ]]; then
         c2_success "Prepared all changes ($count $files) for the next save."
     else
@@ -199,6 +200,7 @@ _c2_staging_stage_pathspecs() {
 # _c2_staging_stage_show_summary
 # ------------------------------------------------------------------------------
 _c2_staging_stage_show_summary() {
+    if [[ "${C2_PART_OF_SAVE:-false}" == true ]]; then return 0; fi
     c2_staging_print_summary "Ready for the next save" \
         "1 file is ready. Next step: c2 commit" \
         "%s files are ready. Next step: c2 commit" || true

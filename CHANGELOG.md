@@ -24,9 +24,20 @@ No version has been released yet. `c2 --version` reports 0.1.0.
 - `c2 doctor` also checks your Git identity, upstream, unfinished operations,
   remotes, Git LFS, hooks and repository size. `--full` adds remote
   reachability, `git fsck` and large files in history.
+- `c2 undo` takes back the last step: a save, commit, amend, merge, pull, rebase,
+  reset, cherry-pick, revert or branch switch. It keeps your files, and a second
+  `c2 undo` brings the step back.
+- `c2 completion bash` and `c2 completion zsh` set up the Tab key.
+- Mistyped commands get a suggestion ("Did you mean: c2 status").
 
 ### Changed
 
+- The menu opens with everyday tasks and one line about the repository. The full
+  list is under "All commands", with a short description of each command.
+- `c2 save` and `c2 sync` no longer run the project setup, and no longer create
+  `.c2/config`. `c2 save` prints one result with the files it saved.
+- `c2 push` and `c2 sync` offer to publish a new branch.
+- `c2 branch create` asks for a name when you give none.
 - C2 needs Bash 4.4 or newer.
 - `c2 sync` uses the `SYNC_STRATEGY` setting when you give no strategy flag.
   The default is `ff-only`.
@@ -73,6 +84,7 @@ again.
 - `c2 save -m` without a message exits 2 instead of hanging.
 - `c2 config set` no longer refuses a valid key now and then on a busy computer.
 - Project setup finds `pip3` and `python3 -m pip` when there is no `pip`.
+- `c2 save --message` works like `-m`.
 - `--help` lists short and long forms that were missing.
 
 ### Security

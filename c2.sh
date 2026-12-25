@@ -131,6 +131,18 @@ c2_main() {
         return 0
     fi
 
+    if [[ "${1:-}" == "completion" || "${1:-}" == "__complete" ]]; then
+        # shellcheck source=lib/core/completion.sh
+        source "$C2_ROOT/lib/core/completion.sh"
+        if [[ "$1" == "completion" ]]; then
+            c2_completion_script "${2:-}"
+        else
+            shift
+            c2_completion_words "$@"
+        fi
+        return 0
+    fi
+
     if [[ "${1:-}" == "version" ]]; then
         printf 'C2 %s\n' "${C2_VERSION:-?}"
         return 0
@@ -139,13 +151,12 @@ c2_main() {
     if ! c2_router_resolve "$@"; then
         local group=""
         if group="$(c2_router_normalize_group "$1")"; then
-            if [[ "${2:-}" == "-h" || "${2:-}" == "--help" ]]; then
+            if [[ "${2:-}" == "-h" || "${2:-}" == "--help" || "${2:-}" == "help" ]]; then
                 c2_router_group_help "$group"
                 return 0
             fi
-            c2_die "$E_USAGE" "Unknown $1 command: ${2:-}" "Run: c2 help $1"
         fi
-        c2_die "$E_USAGE" "Unknown command: ${1:-}" "Run: c2 --help"
+        c2_router_unknown "$@"
     fi
 
     set -- "${C2_ROUTE_ARGS[@]}"

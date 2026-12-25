@@ -29,7 +29,10 @@ that could do so is gated.
   terminal and no `--yes`, a force push **refuses** (exit 7) and changes nothing.
 - **A rejected normal push STOPS** — C2 never force-pushes on your behalf. It
   tells you to `c2 pull --rebase` first, then push.
-- **No upstream → refuses** (exit 8) and shows how to set one with `-u`.
+- **A branch that is on no remote yet:** on a terminal, C2 offers to publish it and
+  sets the upstream. Without a terminal, or with `--yes`, it exits 8 and shows the
+  command (`-u`), so a script never publishes a branch by accident. With no remote
+  at all it exits 8 and shows how to add one.
 - **Network authorization** (normal push): confirm with a terminal; otherwise
   pass `--yes` **before** the command (`c2 --yes push`), or it exits 2 without
   contacting the remote. `--dry-run` pushes nothing.

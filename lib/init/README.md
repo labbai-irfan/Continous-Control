@@ -24,7 +24,7 @@ Creating the Git repository is `c2 git-init`. Working with the saved file afterw
 
 ## Automatic bootstrap
 
-`c2 save`, `c2 sync` and `c2 doctor` need project metadata. When `.c2/config` is missing, `c2_init_router_bootstrap` runs the init workflow in-process, then the command continues.
+`c2 doctor` needs project metadata. When `.c2/config` is missing, `c2_init_router_bootstrap` runs the init workflow in-process, then the command continues.
 
 - Invalid, unsupported or unreadable files are **never** overwritten.
 - `C2_INIT_BOOTSTRAP_DEPTH` and `C2_SKIP_INIT_BOOTSTRAP` prevent recursion.

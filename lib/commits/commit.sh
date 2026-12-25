@@ -80,6 +80,7 @@ _c2_commits_check_message() {
 # Git or a hook refuses.
 _c2_commits_git() {
     local rc=0
+    if [[ "${C2_PART_OF_SAVE:-false}" == true ]]; then set -- --quiet "$@"; fi
     # Git repeats the subject on stdout. Hooks use stderr, which stays as it is.
     c2_git_try commit "$@" | c2_sanitize_stream || rc=$?
     if ((rc != 0)); then
@@ -174,6 +175,7 @@ c2_commits_commit() {
         c2_die "$E_GIT" "Git reported success but no new commit was created."
     fi
 
+    if [[ "${C2_PART_OF_SAVE:-false}" == true ]]; then return 0; fi
     c2_success "Committed $(git rev-parse --short HEAD 2>/dev/null): $(git log -1 --format=%s 2>/dev/null | c2_sanitize_stream)"
     return 0
 }

@@ -6,7 +6,7 @@ Three layers — do not mix them.
 
 Loaded once at startup. **No command-specific business logic.**
 
-Router tables and menus: `lib/core/router.sh` (loaded from `c2.sh` only).
+Router tables, menus and suggestions for mistyped commands: `lib/core/router.sh` (loaded from `c2.sh` only). Tab completion: `lib/core/completion.sh`.
 
 ### UI building blocks (what exists today)
 

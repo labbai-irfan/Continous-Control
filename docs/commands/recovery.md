@@ -1,9 +1,32 @@
 # C2 recovery
 
 The `recovery` group undoes mistakes and rescues lost work. Shipped:
-**recover**, **reset**, **revert**, **cherry-pick** — each with a top-level
-shortcut (`c2 recover`, `c2 reset`, `c2 revert`, `c2 cherry-pick`). All local —
+**undo**, **recover**, **reset**, **revert**, **cherry-pick** — each with a top-level
+shortcut (`c2 undo`, `c2 recover`, `c2 reset`, `c2 revert`, `c2 cherry-pick`). All local —
 no network.
+
+## c2 undo
+
+```bash
+c2 undo
+```
+
+Takes back the last step that Git recorded: a commit (or save), amend, merge, pull,
+rebase, reset, cherry-pick, revert or branch switch. It shows the step and what will
+happen, and asks first; without a terminal, pass `--yes` before the command. **Run
+it again to bring the step back.**
+
+- Undoing a commit or an amend keeps the changes in your files, staged.
+- It never discards unsaved work. When an edit is in the way Git refuses (exit 5),
+  and staged changes that could be lost stop it (exit 8).
+- A commit that is already on a remote is not undone (exit 8): use
+  [`c2 revert`](#c2-revert). A pull that only moved the branch can be undone.
+- It covers only the last step, and not staging, stashes, tags or deleted branches.
+  To go back further, use `c2 log` and [`c2 reset`](#c2-reset).
+
+Exit: 0, 2 (no terminal and no `--yes`), 5 (Git refused, nothing changed), 7
+(declined), 8 (nothing that can be undone, or an operation in progress). Tests:
+`tests/recovery/test_undo.sh`.
 
 ## c2 recover
 

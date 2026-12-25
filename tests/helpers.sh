@@ -18,6 +18,10 @@ c2_test_setup() {
     git config --global user.email "c2-test@example.com"
     git config --global user.name "C2 Test"
     git config --global init.defaultBranch main
+    # Git tidies up after a commit in a background process, which can still be busy
+    # when the next test command starts. Let it finish first.
+    git config --global maintenance.autoDetach false
+    git config --global gc.autoDetach false
 }
 
 c2_test_teardown() {

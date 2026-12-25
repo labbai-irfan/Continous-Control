@@ -12,6 +12,7 @@ C2 is a Bash CLI for Git projects: clone, configure, inspect, stage, and save wo
 ./c2.sh git-config
 ./c2.sh git-config set user.email me@example.com
 ./c2.sh save -m "WIP: login form"
+./c2.sh undo
 ./c2.sh git-init my-app --gitignore nodejs
 ./c2.sh clone https://github.com/owner/repo.git my-app --no-setup
 ./c2.sh status
@@ -23,7 +24,7 @@ C2 is a Bash CLI for Git projects: clone, configure, inspect, stage, and save wo
 
 `c2 init` initializes a Git project: it detects the stack and writes `.c2/config`. `c2 config` shows and edits that stored file. It does not initialize a project, and `c2 config init` is not a command.
 
-`c2 save` and `c2 sync` initialize the project automatically when `.c2/config` is missing, then continue. `c2 doctor` does the same, then runs a read-only health check of C2 and the project; it never repairs anything and never replaces an invalid `.c2/config`. `c2 clone` does not need a local configuration before cloning; it writes `.c2/config` after a successful clone. `c2 git-init` only creates the Git repository.
+`c2 save` saves your work in one step and `c2 undo` takes back the last step; both need Git only. `c2 doctor` initializes the project when `.c2/config` is missing, then runs a read-only health check of C2 and the project; it never repairs anything and never replaces an invalid `.c2/config`. `c2 clone` does not need a local configuration before cloning; it writes `.c2/config` after a successful clone. `c2 git-init` only creates the Git repository.
 
 `c2 status` shows what is happening in the repository right now (changed files, ahead/behind). `c2 info` shows what the repository is (location, revision, latest commit, remotes with credentials hidden, commit/tag/stash counts). Both are read-only; `info` never uses the network and needs no `.c2/config`. `c2 doctor` checks the environment.
 

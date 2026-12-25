@@ -93,9 +93,14 @@ c2_workflows_sync() {
 
     if [[ -z "$remote" ]]; then
         if ! c2_upstream_parts; then
-            c2_die "$E_REPO_STATE" "No upstream is set for '$current'." \
-                "" "Publish and set it:  c2 push -u origin $current" \
-                "Or name them:        c2 sync <remote> <branch>"
+            if [[ "$no_push" == true ]]; then
+                c2_die "$E_REPO_STATE" "'$current' is on no remote yet, so there is nothing to pull." \
+                    "" "Publish it:  c2 push"
+            fi
+            # Nothing to pull yet: syncing a new branch means publishing it.
+            _c2_sync_offer_publish "$current" sync
+            (export ASSUME_YES=true; c2_sync_push -u "$C2_PUBLISH_REMOTE" "$current")
+            return $?
         fi
         remote="$C2_UPSTREAM_REMOTE"
         branch="$C2_UPSTREAM_BRANCH"

@@ -52,8 +52,32 @@ Warnings:
 HELP
 }
 
+# _c2_sync_offer_publish BRANCH COMMAND: BRANCH is on no remote yet. On a terminal,
+# offer to publish it and set C2_PUBLISH_REMOTE; otherwise stop and say how.
+C2_PUBLISH_REMOTE=""
+_c2_sync_offer_publish() {
+    local branch="$1" command="$2" remote="${DEFAULT_REMOTE:-origin}" names=""
+    C2_PUBLISH_REMOTE=""
+    names="$(git remote)"
+    if [[ -z "$names" ]]; then
+        c2_die "$E_REPO_STATE" "This repository has no remote, so there is nowhere to send '$branch'." \
+            "" "Create an empty repository on GitHub or elsewhere, then connect it:" \
+            "  c2 remote add $remote <url>" "  c2 push -u $remote $branch"
+    fi
+    if ! git remote get-url "$remote" >/dev/null 2>&1 && [[ "$names" != *$'\n'* ]]; then remote="$names"; fi
+    if git remote get-url "$remote" >/dev/null 2>&1 && c2_interaction_may_prompt &&
+        ! c2_is_dry_run && ! c2_is_true "${ASSUME_YES:-false}"; then
+        c2_confirm_or_cancel "'$branch' is not on $remote yet. Publish it now?" "Y"
+        C2_PUBLISH_REMOTE="$remote"
+        return 0
+    fi
+    c2_die "$E_REPO_STATE" "No upstream on a remote is set for '$branch'." \
+        "" "Publish and set it:  c2 push -u $remote $branch" \
+        "Or name them:        c2 $command <remote> <branch>"
+}
+
 c2_sync_push() {
-    local force=false setup=false tags=false remote="" branch=""
+    local force=false publish=false setup=false tags=false remote="" branch=""
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -93,9 +117,11 @@ c2_sync_push() {
             remote="${DEFAULT_REMOTE:-origin}"
             branch="$current"
         else
-            c2_die "$E_REPO_STATE" "No upstream on a remote is set for '$current'." \
-                "" "Publish and set it:  c2 push -u origin $current" \
-                "Or name them:        c2 push <remote> <branch>"
+            _c2_sync_offer_publish "$current" push
+            remote="$C2_PUBLISH_REMOTE"
+            branch="$current"
+            setup=true
+            publish=true
         fi
     else
         [[ -n "$branch" ]] || branch="$current"
@@ -154,6 +180,8 @@ c2_sync_push() {
         local warn="Force-pushing rewrites $remote/$branch and can discard commits other people rely on."
         [[ "$protected" == true ]] && warn="$warn  '$branch' is a PROTECTED branch."
         c2_confirm_force "$warn" "$(c2_format_cmd git "${gargs[@]}")" "$branch"
+    elif [[ "$publish" == true ]]; then
+        : # already asked above
     elif c2_interaction_may_prompt; then
         c2_confirm_or_cancel "Push $current to $remote/$branch now?" "Y"
     elif ! c2_is_true "${ASSUME_YES:-false}"; then

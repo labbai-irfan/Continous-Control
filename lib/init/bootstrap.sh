@@ -20,12 +20,12 @@ C2_INIT_BOOTSTRAP_RAN=false
 _C2_INIT_DRY_RUN_NOTED=false
 
 # Commands that need project metadata. Everything else (init, config,
-# git-config, clone, git-init, status, info, Git-only commands) never
+# git-config, clone, git-init, status, info, save, sync, Git-only commands) never
 # auto-initializes.
 c2_init_command_requires_bootstrap() {
     local group="${1:-}" action="${2:-}"
     case "${group}/${action}" in
-        workflows/save | workflows/sync | workflows/doctor)
+        workflows/doctor)
             return 0
             ;;
         *)
