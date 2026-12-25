@@ -311,6 +311,8 @@ make_healthy_project() {
     printf '{"name":"t"}\n' >"$dir/package.json"
     mkdir -p "$dir/node_modules"
     git -C "$dir" remote add origin https://example.com/team/app.git
+    git -C "$dir" update-ref refs/remotes/origin/main HEAD
+    git -C "$dir" branch -q --set-upstream-to=origin/main
     printf '%s' "$dir"
 }
 
@@ -677,6 +679,249 @@ test_e2e_read_only() {
     expect ".env and .gitignore are unchanged (part of the snapshot)" contains "$after" ".env"
 }
 
+# ==============================================================================
+# REPOSITORY CHECKS
+# ==============================================================================
+
+# repo_checks <dir> [full] [script before the checks]; prints "id=status|detail|remedy"
+repo_checks() {
+    inproc "$1" "${3:-}"'
+        c2_doctor_reset
+        _c2_doctor_check_repository
+        _c2_doctor_check_repository_state "$C2_DOCTOR_ROOT" '"${2:-false}"'
+        for i in "${!_C2_DOCTOR_ID[@]}"; do
+            printf "%s=%s|%s|%s\n" "${_C2_DOCTOR_ID[$i]}" "${_C2_DOCTOR_STATUS[$i]}" \
+                "${_C2_DOCTOR_DETAIL[$i]}" "${_C2_DOCTOR_REMEDY[$i]}"
+        done
+    '
+}
+
+with_remote() {
+    local dir=""
+    dir="$(mkproj "$1")"
+    git init -q --bare "$dir.git"
+    git -C "$dir" remote add origin "$dir.git"
+    git -C "$dir" push -q -u origin main 2>/dev/null
+    printf '%s' "$dir"
+}
+
+test_identity() {
+    local out="" script='
+        c2_doctor_reset; _c2_doctor_check_identity
+        printf "%s|%s|%s\n" "$(doctor_status_of identity)" "$(doctor_detail_of identity)" "${_C2_DOCTOR_REMEDY[0]}"'
+    out="$(inproc "$C2_TEST_SANDBOX" "$script")" || true
+    expect "identity set" contains "$out" "ok|user.name and user.email are set|"
+    expect "the name and email are not printed" eq "${out/c2-test@/}" "$out"
+    : >"$C2_TEST_SANDBOX/empty.gitconfig"
+    out="$(inproc "$C2_TEST_SANDBOX" '
+        export GIT_CONFIG_GLOBAL="$D/empty.gitconfig"
+        unset EMAIL GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL'"$script")" || true
+    expect "missing identity warns and names both keys" contains "$out" "warn|not set: user.name user.email|"
+    expect "missing identity suggests the command" contains "$out" "c2 git-config set --global user.email"
+}
+
+test_upstream() {
+    local dir="" out=""
+    dir="$(with_remote up)"
+    git -C "$dir" commit -q --allow-empty -m two
+    out="$(repo_checks "$dir")" || true
+    expect "upstream ok with counts" contains "$out" "upstream=ok|origin/main (ahead 1, behind 0)|"
+    git -C "$dir" switch -q -c feature
+    out="$(repo_checks "$dir")" || true
+    expect "no upstream warns with the push command" \
+        contains "$out" "upstream=warn|feature has no upstream|Run: c2 push -u origin feature"
+    git -C "$dir" push -q -u origin feature 2>/dev/null
+    git -C "$dir" update-ref -d refs/remotes/origin/feature
+    out="$(repo_checks "$dir")" || true
+    expect "gone upstream warns" contains "$out" "upstream=warn|the upstream of feature is gone"
+    git -C "$dir" switch -q --detach
+    out="$(repo_checks "$dir")" || true
+    expect "detached HEAD skips upstream" contains "$out" "upstream=skip|HEAD is detached|"
+    out="$(repo_checks "$(mkproj up-none)")" || true
+    expect "no remote skips upstream" contains "$out" "upstream=skip|no remote is configured|"
+    git init -q "$C2_TEST_SANDBOX/up-empty"
+    out="$(repo_checks "$C2_TEST_SANDBOX/up-empty")" || true
+    expect "no commits skips upstream" contains "$out" "upstream=skip|there are no commits yet|"
+}
+
+test_operation() {
+    local dir="" out=""
+    dir="$(mkproj op)"
+    out="$(repo_checks "$dir")" || true
+    expect "no operation" contains "$out" "operation=ok|none|"
+    git -C "$dir" switch -q -c other
+    printf 'a\n' >"$dir/README.md"
+    git -C "$dir" commit -q -am a
+    git -C "$dir" switch -q main
+    printf 'b\n' >"$dir/README.md"
+    git -C "$dir" commit -q -am b
+    git -C "$dir" merge other >/dev/null 2>&1 || true
+    out="$(repo_checks "$dir")" || true
+    expect "a conflicted merge warns" \
+        contains "$out" "operation=warn|merge; 1 conflicted file(s)|Run: c2 merge continue (or: c2 merge abort)"
+    git -C "$dir" merge --abort
+    git -C "$dir" bisect start >/dev/null 2>&1
+    out="$(repo_checks "$dir")" || true
+    expect "a bisect warns" contains "$out" "operation=warn|bisect|Run: c2 bisect reset"
+}
+
+test_remote_configured() {
+    local dir="" out=""
+    dir="$(mkproj rem-none)"
+    out="$(repo_checks "$dir")" || true
+    expect "no remote warns" contains "$out" "remote=warn|no remote|Run: c2 remote add origin <url>"
+    write_config "$dir" "$VALID_CONFIG"
+    out="$(inproc "$dir" 'doctor_run_all
+        echo "h=$(doctor_status_of health_remote) r=$(doctor_status_of remote)"')" || true
+    expect "a missing remote is warned about once" contains "$out" "h=warn r=skip"
+    git -C "$dir" remote add upstream "$dir"
+    out="$(repo_checks "$dir")" || true
+    expect "a remote is listed by name" contains "$out" "remote=ok|upstream|"
+}
+
+test_remote_reachable() {
+    local dir="" out=""
+    dir="$(with_remote reach)"
+    out="$(repo_checks "$dir")" || true
+    expect "no network without --full" contains "$out" "remote_reachable=skip|needs c2 doctor --full|"
+    out="$(repo_checks "$dir" true)" || true
+    expect "local remote is reachable" contains "$out" "remote_reachable=ok|1 of 1|"
+    git -C "$dir" remote add gone "file://user:s3cr3t@/no/such/repo"
+    out="$(repo_checks "$dir" true)" || true
+    expect "unreachable remote warns by name" \
+        contains "$out" "remote_reachable=warn|unreachable: gone|Check the URL, your network and your access. Run: c2 remote health gone"
+    expect "the URL and its password are not printed" eq "${out/s3cr3t/}" "$out"
+}
+
+test_remote_probe_never_hangs() {
+    local dir="" out="" fake="$C2_TEST_SANDBOX/slow-ssh"
+    dir="$(mkproj reach-slow)"
+    git -C "$dir" remote add origin ssh://example.invalid/repo.git
+    cat >"$fake" <<'SH'
+#!/bin/sh
+echo "$$ prompt=$GIT_TERMINAL_PROMPT args=$*" >>"$FAKE_SSH_LOG"
+exec sleep 60
+SH
+    chmod +x "$fake"
+    local start=$SECONDS
+    out="$(FAKE_SSH_LOG="$C2_TEST_SANDBOX/ssh.log" GIT_SSH_COMMAND="$fake" \
+        repo_checks "$dir" true 'C2_DOCTOR_NET_TIMEOUT=2
+')" || true
+    expect "a remote that does not answer is stopped" contains "$out" "unreachable: origin (no answer in 2s)"
+    expect "the time limit is applied" test $((SECONDS - start)) -lt 30
+    out="$(<"$C2_TEST_SANDBOX/ssh.log")"
+    expect "ssh cannot prompt" contains "$out" "-oBatchMode=yes"
+    expect "git cannot prompt" contains "$out" "prompt=0"
+    sleep 1
+    local pid="${out%% *}" alive=no
+    if kill -0 "$pid" 2>/dev/null; then alive=yes; fi
+    expect "the ssh process is stopped too" eq "$alive" "no"
+}
+
+test_lfs_check() {
+    local dir="" out="" fake="$C2_TEST_SANDBOX/fakebin"
+    mkdir -p "$fake"
+    cp "$ROOT/tests/lfs/fake-lfs" "$fake/git-lfs"
+    chmod +x "$fake/git-lfs"
+    dir="$(mkproj lfs)"
+    export FAKE_LFS_LOG="$C2_TEST_SANDBOX/lfs.log" FAKE_LFS_MISSING=""
+    out="$(repo_checks "$dir")" || true
+    expect "LFS not used is fine" contains "$out" "lfs=ok|not used by this repository|"
+    mkdir "$dir/assets"
+    printf '# *.x filter=lfs\n*.bin filter=lfs diff=lfs merge=lfs -text\n' >"$dir/assets/.gitattributes"
+    git -C "$dir" add assets
+    out="$(PATH="$fake:$PATH" FAKE_LFS_MISSING=yes repo_checks "$dir")" || true
+    expect "LFS used but not installed fails" contains "$out" "lfs=fail|used by this repository, but git-lfs is not installed|"
+    out="$(PATH="$fake:$PATH" repo_checks "$dir")" || true
+    expect "LFS not set up warns" contains "$out" "lfs=warn|installed but not set up, so large files go into Git|Run: c2 lfs install"
+    git -C "$dir" config filter.lfs.clean "git-lfs clean -- %f"
+    out="$(PATH="$fake:$PATH" repo_checks "$dir")" || true
+    expect "no pre-push hook warns" contains "$out" "lfs=warn|no pre-push hook"
+    printf '#!/bin/sh\nexit 0\n' >"$dir/.git/hooks/pre-push"
+    chmod +x "$dir/.git/hooks/pre-push"
+    out="$(PATH="$fake:$PATH" repo_checks "$dir")" || true
+    expect "a hook that does not upload warns" contains "$out" "lfs=warn|the pre-push hook does not upload LFS files|"
+    expect "somebody else's hook: the upload command is offered" contains "$out" "c2 lfs sync --push"
+    mkdir "$dir/.githooks"
+    cp "$ROOT/templates/hooks/pre-push" "$dir/.githooks/pre-push"
+    chmod +x "$dir/.githooks/pre-push"
+    git -C "$dir" config core.hooksPath .githooks
+    out="$(PATH="$fake:$PATH" repo_checks "$dir/assets")" || true
+    expect "C2's hook in core.hooksPath uploads (from a subfolder)" contains "$out" "lfs=ok|set up, pre-push hook uploads files|"
+}
+
+test_hooks_check() {
+    local dir="" out=""
+    dir="$(mkproj hooks)"
+    out="$(repo_checks "$dir")" || true
+    expect "no hooks is fine" contains "$out" "hooks=ok|none installed|Optional: c2 hooks install --all"
+    cp "$ROOT/templates/hooks/pre-commit" "$dir/.git/hooks/pre-commit"
+    chmod +x "$dir/.git/hooks/pre-commit"
+    printf '#!/bin/sh\n' >"$dir/.git/hooks/commit-msg.disabled"
+    out="$(repo_checks "$dir")" || true
+    expect "C2 hooks and disabled hooks are listed" contains "$out" "hooks=ok|pre-commit (c2); disabled: commit-msg|"
+    chmod -x "$dir/.git/hooks/pre-commit"
+    out="$(repo_checks "$dir")" || true
+    expect "a hook that is not executable warns" contains "$out" "hooks=warn|not executable, so Git ignores: pre-commit|Run: chmod +x "
+}
+
+test_integrity_size_and_large_files() {
+    local dir="" out="" blob=""
+    dir="$(mkproj health)"
+    out="$(repo_checks "$dir")" || true
+    expect "fsck only with --full" contains "$out" "integrity=skip|needs c2 doctor --full|"
+    expect "large file scan only with --full" contains "$out" "large_files=skip|needs c2 doctor --full|"
+    expect "size is always checked" contains "$out" "size=ok|"
+    out="$(repo_checks "$dir" false 'C2_DOCTOR_MAX_REPO_KIB=0
+')" || true
+    expect "a repository over the limit warns" contains "$out" "size=warn|"
+    expect "the size warning names real commands" contains "$out" "c2 maintenance repository-size"
+    out="$(repo_checks "$dir" true)" || true
+    expect "healthy repository passes fsck" contains "$out" "integrity=ok|"
+    expect "no large files" contains "$out" "large_files=ok|none over 10 MB|"
+
+    head -c 2000000 /dev/zero >"$dir/big file.bin"
+    git -C "$dir" add -A
+    git -C "$dir" commit -q -m big
+    git -C "$dir" rm -q "big file.bin"
+    git -C "$dir" commit -q -m gone
+    git -C "$dir" config c2.maxFileSizeMB 1
+    out="$(repo_checks "$dir" true)" || true
+    expect "a large file in history warns" \
+        contains "$out" "large_files=warn|1 over 1 MB in history, largest: big file.bin (1.9 MB)|"
+    git -C "$dir" config remote.origin.promisor true
+    out="$(repo_checks "$dir" true)" || true
+    expect "a partial clone is not scanned" contains "$out" "large_files=skip|this is a partial clone|"
+
+    blob="$(git -C "$dir" rev-parse HEAD:README.md)"
+    rm -f "$dir/.git/objects/${blob:0:2}/${blob:2}"
+    out="$(repo_checks "$dir" true)" || true
+    expect "a missing object fails" contains "$out" "integrity=fail|git fsck reported problems|Run: c2 maintenance fsck --full"
+}
+
+test_e2e_full_read_only() {
+    local dir="" plain="$C2_TEST_SANDBOX/full-plain" before="" after=""
+    dir="$(with_remote e2e-full)"
+    write_config "$dir" "$FULL_CONFIG"
+    printf '*.bin filter=lfs diff=lfs merge=lfs -text\n' >"$dir/.gitattributes"
+    all_files() { find "$dir" "$dir.git" "$C2_TEST_SANDBOX/gitconfig" -type f -print | LC_ALL=C sort | while IFS= read -r f; do cksum "$f"; done; }
+    before="$(all_files)"
+    run_c2_in "$dir" doctor
+    expect "default doctor does not contact the remote" contains "$OUT" "needs c2 doctor --full"
+    run_c2_in "$dir" doctor --full
+    expect "--full checks the remote" contains "$OUT" "1 of 1"
+    run_c2_in "$dir" doctor --full --json
+    expect "--full JSON is valid" json_valid "$OUT"
+    expect "JSON lists the new checks" contains "$OUT" "\"id\": \"integrity\", \"section\": \"REPOSITORY\""
+    after="$(all_files)"
+    expect "nothing in the repository, remote or Git config is modified" eq "$before" "$after"
+
+    mkdir -p "$plain"
+    run_c2_in "$plain" doctor --full
+    expect "outside a repository the repository checks are skipped" contains "$OUT" "Repository checks"
+    expect "outside a repository nothing new fails" contains "$OUT" "Failed               1"
+}
+
 # --- run ---------------------------------------------------------------------
 # C2_TEST_ONLY=json runs only the tests whose name contains "json".
 run_test() {
@@ -711,6 +956,16 @@ run_test test_e2e_json
 run_test test_e2e_verbose_and_secrets
 run_test test_e2e_github_required_exit
 run_test test_e2e_read_only
+run_test test_identity
+run_test test_upstream
+run_test test_operation
+run_test test_remote_configured
+run_test test_remote_reachable
+run_test test_remote_probe_never_hangs
+run_test test_lfs_check
+run_test test_hooks_check
+run_test test_integrity_size_and_large_files
+run_test test_e2e_full_read_only
 
 echo "Passed: $_pass  Failed: $_fail"
 [[ "$_fail" -eq 0 ]]

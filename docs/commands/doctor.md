@@ -3,8 +3,8 @@
 ## Command
 
 ```bash
-c2 doctor [--verbose] [--json]
-c2 workflow doctor [--verbose] [--json]
+c2 doctor [--full] [--verbose] [--json]
+c2 workflow doctor [--full] [--verbose] [--json]
 ```
 
 **`c2 doctor`** answers one question: *is C2 and this project healthy, and if not, what needs attention?*
@@ -16,6 +16,7 @@ It is different from [`c2 status`](../commands.md): `status` shows where your wo
 
 | Flag | Purpose |
 |------|---------|
+| `--full` | Also run the slow checks and contact the remotes: reachability, `git fsck`, large files in history |
 | `-v`, `--verbose` | Explain every check and show every suggestion. `c2 -v doctor` does the same |
 | `--json` | Print the report as JSON on stdout (see below) |
 | `-h`, `--help` | Usage |
@@ -31,6 +32,7 @@ Anything else is rejected with exit status 2 and does not start the setup descri
 | | Git version | yes | older than 2.23 (`c2 unstage` and `c2 restore` use `git restore`) |
 | | Required utilities | yes | `awk`, `sed`, `grep`, `sort` or `mktemp` is missing |
 | | GitHub CLI (`gh`) | only if `GITHUB_CLI_REQUIRED=true` | missing and required. Otherwise a **warning** |
+| | Git identity | no | warns when `user.name` or `user.email` is not set. The values are never printed |
 | Project configuration | Git repository | yes | not inside a Git work tree |
 | | Configuration exists | yes | no `.c2/config` |
 | | Configuration is valid | yes | cannot be parsed, unsupported version, `version` or `initialized` missing, unknown key, bad value |
@@ -44,7 +46,23 @@ Anything else is rejected with exit status 2 and does not start the setup descri
 
 The project health checks are the ones `c2 init` and `c2 clone` already use (`lib/project/health.sh`). They read files and Git metadata. They never install, start or run project code.
 
-GitHub login is **not** checked. `doctor` only checks that `gh` is installed, and never contacts GitHub.
+### Repository
+
+| Check | Fails or warns when |
+|-------|---------------------|
+| Upstream branch | warns when the branch has no upstream, or the upstream is gone. Shows ahead/behind as of the last fetch. Skipped on a detached HEAD, with no commits, or with no remote |
+| Operation in progress | warns on an unfinished merge, rebase, `am`, cherry-pick, revert or bisect, and on conflicted files |
+| Remote configured | warns when there is no remote (skipped when Project health already warned) |
+| Git LFS | only when a `.gitattributes` uses `filter=lfs`. **Fails** when `git-lfs` is not installed; warns when it is not set up, or the `pre-push` hook is missing, does not upload LFS files or is not executable |
+| Git hooks | warns when a hook is not executable. Lists installed, C2-managed and disabled hooks; having none is fine |
+| Repository size | warns when the Git database is over 1 GB |
+| Remote reachable (`--full`) | warns when a remote does not answer `git ls-remote`. No password prompt (terminal, askpass or SSH), and each remote is stopped after 15 seconds. Only remote names are shown |
+| Repository integrity (`--full`) | **fails** when `git fsck --connectivity-only` reports problems |
+| Large files (`--full`) | warns about files in history over `c2.maxFileSizeMB` (default 10, as in the `pre-commit` hook). Skipped in a partial clone |
+
+Without `--full`, the last three are shown as `skip`. Outside a repository the whole section is one `skip`.
+
+GitHub login is **not** checked. `doctor` only checks that `gh` is installed. Without `--full` it uses no network.
 
 ## Results
 
@@ -173,7 +191,8 @@ There is no automatic repair. Every problem comes with a suggestion you run your
 
 ## Limits of this version
 
-- It does not check Git identity (`user.name`, `user.email`), upstream tracking, an operation in progress, Git LFS, hooks, repository size or remote reachability. Some of these are listed in `BLUEPRINT.md` for a later, larger doctor.
+- Upstream ahead/behind is not refreshed; `doctor` never fetches.
+- `--full` does not check every object's content (`c2 maintenance fsck --full` does).
 - "Project profile" means the saved profile loads from `.c2/config`. It is not compared with a fresh detection; use `c2 init` to see changes.
 - Authentication with GitHub is not checked.
 
@@ -188,6 +207,10 @@ There is no automatic repair. Every problem comes with a suggestion you run your
 | Not inside a Git repository | `cd` into the project, or `c2 git-init`, or `c2 clone` |
 | No `.c2/config` | `c2 init` |
 | Configuration invalid | Fix the line the report names, or move the file aside and run `c2 init` |
-| Remote missing | `git remote add origin <url>` |
+| Remote missing | `c2 remote add origin <url>` |
+| Git identity not set | `c2 git-config set --global user.name "..."`, and the same for `user.email` |
+| No upstream | `c2 push -u <remote> <branch>` |
+| Operation in progress | `c2 merge continue` or `c2 merge abort` (likewise `rebase`), `c2 cherry-pick --abort`, `c2 bisect reset` |
+| Git LFS | `c2 lfs install`, `c2 hooks install pre-push` |
 | Dependencies not installed | `npm install`, or `pip install -r requirements.txt` |
 | `.env` not ignored | Add `.env` to `.gitignore` |

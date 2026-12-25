@@ -17,9 +17,13 @@
 #   _c2_doctor_check_repository        sets C2_DOCTOR_ROOT / C2_DOCTOR_ROOT_REASON
 #   _c2_doctor_check_config <root>     sets C2_DOCTOR_CONFIG_USABLE
 #   _c2_doctor_check_project_health <root>
+#   _c2_doctor_check_identity
+#   _c2_doctor_check_repository_state <root> <full>   upstream, operation,
+#       remotes, Git LFS, hooks, size; with full=true also reachability, fsck
+#       and large files
 #
 # READ-ONLY: nothing here writes a file, changes Git settings, installs
-# anything, contacts a remote or runs project code. A check that finds a problem
+# anything or runs project code. Only full=true contacts a remote. A check that finds a problem
 # says what to do; it never does it.
 #
 # Presence tests go through c2_has_command (and c2_git_version) so tests can
@@ -36,12 +40,15 @@ c2_load_module doctor results
 c2_load_module config state
 c2_load_module project profile
 c2_load_module project health
+c2_load_module lfs common
 # Minimum versions (docs/installation.md): Bash 4.2 is enforced at startup by
 # lib/core/common.sh; Git 2.23 is where `git restore` appeared.
 C2_DOCTOR_MIN_BASH_MAJOR=4
 C2_DOCTOR_MIN_BASH_MINOR=2
 C2_DOCTOR_MIN_GIT_MAJOR=2
 C2_DOCTOR_MIN_GIT_MINOR=23
+C2_DOCTOR_NET_TIMEOUT=15
+C2_DOCTOR_MAX_REPO_KIB=1048576
 
 # ==============================================================================
 # ENVIRONMENT CHECKS
@@ -304,4 +311,377 @@ _c2_doctor_check_project_health() {
         return 0
     fi
     C2_HEALTH_REPORTER=_c2_doctor_health_reporter c2_project_health_run "$root" project || true
+}
+
+# ==============================================================================
+# REPOSITORY CHECKS
+# ==============================================================================
+
+# Only "set or not" is reported: the name and email are never printed.
+_c2_doctor_check_identity() {
+    local explain="Git records your name and email in every commit."
+    local -a missing=()
+    local remedy="" key=""
+    if ! c2_has_command git; then
+        c2_doctor_record "$C2_DOCTOR_SEC_ENV" identity skip "Git identity" "Git is not installed" "$explain"
+        return 0
+    fi
+    if [[ -z "$(git config --get user.name 2>/dev/null || true)" ]] \
+        && [[ -z "${GIT_AUTHOR_NAME:-}" || -z "${GIT_COMMITTER_NAME:-}" ]]; then
+        missing+=(user.name)
+    fi
+    if [[ -z "$(git config --get user.email 2>/dev/null || true)" && -z "${EMAIL:-}" ]] \
+        && [[ -z "${GIT_AUTHOR_EMAIL:-}" || -z "${GIT_COMMITTER_EMAIL:-}" ]]; then
+        missing+=(user.email)
+    fi
+    if ((${#missing[@]} == 0)); then
+        c2_doctor_record "$C2_DOCTOR_SEC_ENV" identity ok "Git identity" "user.name and user.email are set" "$explain"
+        return 0
+    fi
+    for key in "${missing[@]}"; do
+        remedy+="${remedy:+ ; }c2 git-config set --global ${key} \"<your ${key#user.}>\""
+    done
+    c2_doctor_record "$C2_DOCTOR_SEC_ENV" identity warn "Git identity" "not set: ${missing[*]}" \
+        "$explain" "Run: $remedy"
+}
+
+# _c2_doctor_repo_record <id> <status> <name> [detail] [explain] [remedy]
+_c2_doctor_repo_record() {
+    c2_doctor_record "$C2_DOCTOR_SEC_REPO" "$@"
+}
+
+# The remote to suggest: origin when it exists, otherwise the first one.
+_c2_doctor_default_remote() {
+    local first=""
+    if git remote get-url origin >/dev/null 2>&1; then
+        printf 'origin'
+        return 0
+    fi
+    first="$(git remote 2>/dev/null)"
+    printf '%s' "${first%%$'\n'*}"
+}
+
+_c2_doctor_check_upstream() {
+    local explain="The upstream is the remote branch that pull and push use."
+    local branch="" upstream="" ahead="" behind="" remote=""
+    branch="$(c2_current_branch)"
+    if ! c2_has_commits; then
+        _c2_doctor_repo_record upstream skip "Upstream branch" "there are no commits yet" "$explain"
+        return 0
+    fi
+    if [[ -z "$branch" || "$branch" == HEAD ]]; then
+        _c2_doctor_repo_record upstream skip "Upstream branch" "HEAD is detached" "$explain"
+        return 0
+    fi
+    upstream="$(c2_upstream)"
+    # A failed rev-parse can still echo its argument.
+    if [[ -n "$upstream" && "$upstream" != *'@{'* ]]; then
+        read -r ahead behind <<<"$(c2_ahead_behind)" || true
+        _c2_doctor_repo_record upstream ok "Upstream branch" \
+            "$upstream (ahead ${ahead:-?}, behind ${behind:-?})" "$explain"
+        return 0
+    fi
+    remote="$(_c2_doctor_default_remote)"
+    if [[ -n "$(git config --get "branch.${branch}.merge" 2>/dev/null || true)" ]]; then
+        _c2_doctor_repo_record upstream warn "Upstream branch" \
+            "the upstream of ${branch} is gone or was never fetched" "$explain" \
+            "Run: c2 fetch. If it was deleted on the remote: git branch --unset-upstream"
+    elif [[ -z "$remote" ]]; then
+        _c2_doctor_repo_record upstream skip "Upstream branch" "no remote is configured" "$explain"
+    else
+        _c2_doctor_repo_record upstream warn "Upstream branch" "${branch} has no upstream" "$explain" \
+            "Run: c2 push -u $(printf '%q %q' "$remote" "$branch")"
+    fi
+}
+
+_c2_doctor_check_operation() {
+    local explain="An unfinished merge, rebase or similar blocks other commands."
+    local op="" names="" remedy="" fix="" detail="" conflicts=""
+    local -a files=()
+    while IFS= read -r op; do
+        [[ -n "$op" ]] || continue
+        case "$op" in
+            merge | rebase) fix="c2 $op continue (or: c2 $op abort)" ;;
+            cherry-pick | revert) fix="c2 $op --continue (or: c2 $op --abort)" ;;
+            am) fix="git am --continue (or: git am --abort)" ;;
+            bisect) fix="c2 bisect reset" ;;
+            *) fix="git status" ;;
+        esac
+        names+="${names:+, }$op"
+        remedy+="${remedy:+ ; }$fix"
+    done < <(c2_operations_in_progress)
+
+    conflicts="$(c2_conflicted_files)"
+    if [[ -n "$conflicts" ]]; then
+        mapfile -t files <<<"$conflicts"
+    fi
+    if [[ -z "$names" ]] && ((${#files[@]} == 0)); then
+        _c2_doctor_repo_record operation ok "Operation in progress" "none" "$explain"
+        return 0
+    fi
+    detail="$names"
+    if ((${#files[@]} > 0)); then
+        detail+="${detail:+; }${#files[@]} conflicted file(s)"
+        [[ -n "$remedy" ]] || remedy="c2 merge conflicts"
+    fi
+    _c2_doctor_repo_record operation warn "Operation in progress" "$detail" "$explain" "Run: $remedy"
+}
+
+_c2_doctor_check_remote() {
+    local explain="A remote is where the project is pushed to and pulled from."
+    local names="" i=0
+    names="$(git remote 2>/dev/null)"
+    if [[ -n "$names" ]]; then
+        _c2_doctor_repo_record remote ok "Remote configured" "${names//$'\n'/, }" "$explain"
+        return 0
+    fi
+    # Project health already warns about a missing origin; report it once.
+    for i in "${!_C2_DOCTOR_ID[@]}"; do
+        if [[ "${_C2_DOCTOR_ID[$i]}" == health_remote && "${_C2_DOCTOR_STATUS[$i]}" == warn ]]; then
+            _c2_doctor_repo_record remote skip "Remote configured" "none (see Remote above)" "$explain"
+            return 0
+        fi
+    done
+    _c2_doctor_repo_record remote warn "Remote configured" "no remote" "$explain" \
+        "Run: c2 remote add origin <url>"
+}
+
+# _c2_doctor_run_bounded <seconds> <command...>
+#   Runs a command silently with a time limit (macOS has no `timeout`). Returns
+#   124 when it was stopped. The command gets its own process group, so that
+#   helpers it started (ssh, git-remote-https) are stopped with it.
+_c2_doctor_run_bounded() (
+    limit="$1"
+    shift
+    set -m
+    "$@" </dev/null >/dev/null 2>&1 &
+    pid=$!
+    set +m
+    trap 'kill -KILL -- "-$pid" 2>/dev/null; exit 130' INT TERM
+    SECONDS=0
+    while kill -0 "$pid" 2>/dev/null; do
+        if ((SECONDS >= limit)); then
+            kill -KILL -- "-$pid" 2>/dev/null
+            wait "$pid" 2>/dev/null
+            exit 124
+        fi
+        sleep 0.2
+    done
+    wait "$pid"
+)
+
+# ls-remote that can neither prompt nor hang.
+_c2_doctor_probe_remote() {
+    local ssh_cmd="${GIT_SSH_COMMAND:-}"
+    local -a vars=(GIT_TERMINAL_PROMPT=0 GIT_ASKPASS= SSH_ASKPASS= SSH_ASKPASS_REQUIRE=never GCM_INTERACTIVE=never)
+    [[ -n "$ssh_cmd" ]] || ssh_cmd="$(git config --get core.sshCommand 2>/dev/null || true)"
+    # A GIT_SSH program may not accept OpenSSH options; the time limit covers it.
+    [[ -n "$ssh_cmd" || -n "${GIT_SSH:-}" ]] || ssh_cmd=ssh
+    if [[ -n "$ssh_cmd" ]]; then
+        vars+=("GIT_SSH_COMMAND=$ssh_cmd -oBatchMode=yes -oConnectTimeout=10")
+    fi
+    _c2_doctor_run_bounded "$C2_DOCTOR_NET_TIMEOUT" env "${vars[@]}" git ls-remote --quiet --heads "$1"
+}
+
+# Only remote names are printed, never URLs.
+_c2_doctor_check_remote_reachable() {
+    local full="${1:-false}" explain="Contacts each remote read-only (git ls-remote), without asking for a password."
+    local name="" bad="" remedy="" rc=0 count=0
+    local -a names=()
+    if [[ "$full" != true ]]; then
+        _c2_doctor_repo_record remote_reachable skip "Remote reachable" "needs c2 doctor --full" "$explain"
+        return 0
+    fi
+    mapfile -t names < <(git remote 2>/dev/null)
+    for name in ${names[@]+"${names[@]}"}; do
+        [[ -n "$name" ]] || continue
+        count=$((count + 1))
+        rc=0
+        _c2_doctor_probe_remote "$name" || rc=$?
+        ((rc == 0)) && continue
+        bad+="${bad:+, }$name"
+        ((rc == 124)) && bad+=" (no answer in ${C2_DOCTOR_NET_TIMEOUT}s)"
+        remedy+="${remedy:+ ; }c2 remote health $(printf '%q' "$name")"
+    done
+    if ((count == 0)); then
+        _c2_doctor_repo_record remote_reachable skip "Remote reachable" "no remote is configured" "$explain"
+    elif [[ -z "$bad" ]]; then
+        _c2_doctor_repo_record remote_reachable ok "Remote reachable" "$count of $count" "$explain"
+    else
+        _c2_doctor_repo_record remote_reachable warn "Remote reachable" "unreachable: $bad" "$explain" \
+            "Check the URL, your network and your access. Run: $remedy"
+    fi
+}
+
+# The hooks directory as Git uses it (core.hooksPath is relative to the root).
+_c2_doctor_hooks_dir() {
+    local root="$1" dir=""
+    dir="$(git -C "$root" rev-parse --git-path hooks 2>/dev/null)"
+    [[ "$dir" == /* || "$dir" == [A-Za-z]:* ]] || dir="$root/$dir"
+    printf '%s' "$dir"
+}
+
+_c2_doctor_uses_lfs() {
+    local root="$1" info="" file=""
+    local pattern='^[[:space:]]*[^#[:space:]].*[[:space:]]filter=lfs([[:space:]]|$)'
+    info="$(git -C "$root" rev-parse --git-path info/attributes 2>/dev/null)"
+    [[ "$info" == /* || "$info" == [A-Za-z]:* ]] || info="$root/$info"
+    for file in "$root/.gitattributes" "$info"; do
+        if [[ -f "$file" ]] && grep -Eq "$pattern" "$file" 2>/dev/null; then
+            return 0
+        fi
+    done
+    GIT_NO_LAZY_FETCH=1 git -C "$root" grep -q -E "$pattern" -- ':(top,glob)**/.gitattributes' 2>/dev/null
+}
+
+_c2_doctor_check_lfs() {
+    local root="$1" hook="" remedy=""
+    local explain="Git LFS keeps large files outside the repository; a pre-push hook uploads them."
+    if ! _c2_doctor_uses_lfs "$root"; then
+        _c2_doctor_repo_record lfs ok "Git LFS" "not used by this repository" "$explain"
+        return 0
+    fi
+    if ! git lfs version >/dev/null 2>&1; then
+        _c2_doctor_repo_record lfs fail "Git LFS" "used by this repository, but git-lfs is not installed" "$explain" \
+            "Install git-lfs (macOS: brew install git-lfs; Debian/Ubuntu/WSL: sudo apt install git-lfs), then run: c2 lfs install"
+        return 0
+    fi
+    if ! _c2_lfs_is_set_up; then
+        _c2_doctor_repo_record lfs warn "Git LFS" "installed but not set up, so large files go into Git" "$explain" \
+            "Run: c2 lfs install"
+        return 0
+    fi
+    hook="$(_c2_doctor_hooks_dir "$root")/pre-push"
+    if [[ ! -f "$hook" ]]; then
+        _c2_doctor_repo_record lfs warn "Git LFS" "no pre-push hook, so a push leaves LFS files out" "$explain" \
+            "Run: c2 hooks install pre-push"
+    elif ! grep -q 'git lfs pre-push' "$hook" 2>/dev/null; then
+        remedy="Run: c2 hooks install pre-push"
+        if ! grep -q 'managed-by: c2' "$hook" 2>/dev/null; then
+            remedy="Upload before each push: c2 lfs sync --push. Or replace the hook (asks, keeps a backup): c2 hooks install pre-push"
+        fi
+        _c2_doctor_repo_record lfs warn "Git LFS" "the pre-push hook does not upload LFS files" "$explain" "$remedy"
+    elif [[ ! -x "$hook" ]]; then
+        _c2_doctor_repo_record lfs warn "Git LFS" "the pre-push hook is not executable" "$explain" \
+            "Run: chmod +x $(printf '%q' "$hook")"
+    else
+        _c2_doctor_repo_record lfs ok "Git LFS" "set up, pre-push hook uploads files" "$explain"
+    fi
+}
+
+_c2_doctor_check_hooks() {
+    local root="$1" dir="" name="" installed="" disabled="" broken="" paths="" detail="" custom=""
+    local explain="Hooks are scripts Git runs before or after its commands."
+    dir="$(_c2_doctor_hooks_dir "$root")"
+    for name in applypatch-msg pre-applypatch post-applypatch pre-commit pre-merge-commit \
+        prepare-commit-msg commit-msg post-commit pre-rebase post-checkout post-merge pre-push \
+        post-rewrite pre-auto-gc; do
+        if [[ -f "$dir/$name" ]]; then
+            installed+="${installed:+, }$name"
+            if grep -q 'managed-by: c2' "$dir/$name" 2>/dev/null; then
+                installed+=" (c2)"
+            fi
+            if [[ ! -x "$dir/$name" ]]; then
+                broken+="${broken:+, }$name"
+                paths+=" $(printf '%q' "$dir/$name")"
+            fi
+        elif [[ -f "$dir/$name.disabled" ]]; then
+            disabled+="${disabled:+, }$name"
+        fi
+    done
+    custom="$(git -C "$root" config --get core.hooksPath 2>/dev/null || true)"
+    detail="${installed:-none installed}"
+    [[ -z "$disabled" ]] || detail+="; disabled: $disabled"
+    [[ -z "$custom" ]] || detail+="; core.hooksPath: $custom"
+    if [[ -n "$broken" ]]; then
+        _c2_doctor_repo_record hooks warn "Git hooks" "not executable, so Git ignores: $broken" "$explain" \
+            "Run: chmod +x$paths"
+    else
+        _c2_doctor_repo_record hooks ok "Git hooks" "$detail" "$explain" \
+            "$([[ -n "$installed" ]] || printf 'Optional: c2 hooks install --all')"
+    fi
+}
+
+_c2_doctor_check_integrity() {
+    local root="$1" full="${2:-false}" explain="git fsck looks for missing or broken objects."
+    if [[ "$full" != true ]]; then
+        _c2_doctor_repo_record integrity skip "Repository integrity" "needs c2 doctor --full" "$explain"
+        return 0
+    fi
+    if GIT_NO_LAZY_FETCH=1 git -C "$root" fsck --connectivity-only --no-progress --no-dangling >/dev/null 2>&1; then
+        _c2_doctor_repo_record integrity ok "Repository integrity" "git fsck found no problems" "$explain"
+    else
+        _c2_doctor_repo_record integrity fail "Repository integrity" "git fsck reported problems" "$explain" \
+            "Run: c2 maintenance fsck --full"
+    fi
+}
+
+_c2_doctor_check_size() {
+    local explain="Disk space used by the Git database (git count-objects)."
+    local kib="" text=""
+    kib="$(git count-objects -v 2>/dev/null | awk '$1 == "size:" || $1 == "size-pack:" { n += $2 } END { printf "%.0f", n }')" || kib=""
+    if [[ -z "$kib" ]]; then
+        _c2_doctor_repo_record size skip "Repository size" "git count-objects failed" "$explain"
+        return 0
+    fi
+    text="$(awk -v k="$kib" 'BEGIN { if (k >= 1048576) printf "%.1f GB", k / 1048576; else printf "%.1f MB", k / 1024 }')"
+    if ((kib > C2_DOCTOR_MAX_REPO_KIB)); then
+        _c2_doctor_repo_record size warn "Repository size" "$text" "$explain" \
+            "Run: c2 maintenance repository-size (largest files), and c2 maintenance gc (compact)"
+    else
+        _c2_doctor_repo_record size ok "Repository size" "$text" "$explain"
+    fi
+}
+
+# Same limit as C2's pre-commit hook: c2.maxFileSizeMB, default 10.
+_c2_doctor_check_large_files() {
+    local root="$1" full="${2:-false}" limit="" out=""
+    local explain="Scans history for files over c2.maxFileSizeMB (default 10)."
+    if [[ "$full" != true ]]; then
+        _c2_doctor_repo_record large_files skip "Large files" "needs c2 doctor --full" "$explain"
+        return 0
+    fi
+    # Reading sizes in a partial clone would download the missing files.
+    if [[ -n "$(git config --get-regexp '^remote\..*\.promisor$' 2>/dev/null || true)" ]]; then
+        _c2_doctor_repo_record large_files skip "Large files" "this is a partial clone" "$explain"
+        return 0
+    fi
+    limit="$(git config --get c2.maxFileSizeMB 2>/dev/null || true)"
+    case "$limit" in
+        '' | 0* | *[!0-9]*) limit=10 ;;
+    esac
+    if ! out="$(set -o pipefail
+        git -C "$root" rev-list --objects --all 2>/dev/null \
+            | git -C "$root" cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' 2>/dev/null \
+            | awk -v limit="$limit" '$1 == "blob" && $2 + 0 > limit * 1048576 {
+                  n++
+                  if ($2 + 0 > max) { max = $2 + 0; sub(/^[^ ]+ [0-9]+ ?/, ""); path = $0 }
+              }
+              END { if (n) printf "%d over %d MB in history, largest: %s (%.1f MB)", n, limit, path, max / 1048576 }')"; then
+        _c2_doctor_repo_record large_files skip "Large files" "the history could not be read" "$explain"
+    elif [[ -n "$out" ]]; then
+        _c2_doctor_repo_record large_files warn "Large files" "${out//[[:cntrl:]]/?}" "$explain" \
+            "Run: c2 maintenance repository-size. Store such files with LFS from now on: c2 lfs track \"*.<ext>\""
+    else
+        _c2_doctor_repo_record large_files ok "Large files" "none over ${limit} MB" "$explain"
+    fi
+}
+
+# _c2_doctor_check_repository_state <root> <full>
+_c2_doctor_check_repository_state() {
+    local root="${1:-}" full="${2:-false}"
+    if [[ -z "$root" ]]; then
+        _c2_doctor_repo_record repository_state skip "Repository checks" "$C2_DOCTOR_ROOT_REASON" \
+            "Upstream, operation, remote, Git LFS, hooks, integrity and size checks."
+        return 0
+    fi
+    _c2_doctor_check_upstream
+    _c2_doctor_check_operation
+    _c2_doctor_check_remote
+    _c2_doctor_check_remote_reachable "$full"
+    _c2_doctor_check_lfs "$root"
+    _c2_doctor_check_hooks "$root"
+    _c2_doctor_check_integrity "$root" "$full"
+    _c2_doctor_check_size
+    _c2_doctor_check_large_files "$root" "$full"
 }

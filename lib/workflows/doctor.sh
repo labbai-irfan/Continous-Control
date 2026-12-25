@@ -4,7 +4,7 @@
 # Load: c2_load_module workflows doctor
 #
 # USER COMMAND
-#   c2 doctor [--verbose] [--json]      (also: c2 workflow doctor)
+#   c2 doctor [--full] [--verbose] [--json]      (also: c2 workflow doctor)
 #
 # WHAT IT DOES
 #   Answers "is C2 and this project healthy, and if not, what needs attention?"
@@ -38,6 +38,7 @@ c2_load_module doctor checks
 
 C2_DOCTOR_OPT_VERBOSE=false
 C2_DOCTOR_OPT_JSON=false
+C2_DOCTOR_OPT_FULL=false
 C2_DOCTOR_OPT_HELP=false
 C2_DOCTOR_OPT_BAD_ARG=""
 
@@ -50,11 +51,15 @@ Check that C2 and the current project are healthy. Prints what is fine, what
 deserves attention, and what to do about it. It never changes anything.
 
 Checks:
-  Environment    Bash, Git (installed and version), required tools, GitHub CLI
+  Environment    Bash, Git (installed and version), required tools, GitHub CLI,
+                 Git identity
   Configuration  .c2/config: exists, valid, supported version, project profile
   Project health Runtime, remote, branch, dependencies, environment file
+  Repository     Upstream, operation in progress, remotes, Git LFS, hooks, size
+  With --full    Remote reachability, git fsck, large files in history
 
 Options:
+  --full         Also run the slow checks and contact the remotes
   -v, --verbose  Explain every check and show all suggestions
   --json         Print the report as JSON (for scripts and CI)
   -h, --help     Show this help
@@ -72,6 +77,7 @@ c2 init), then continues. An invalid .c2/config is reported and never replaced.
 
 Examples:
   c2 doctor
+  c2 doctor --full
   c2 doctor --verbose
   c2 doctor --json
 HELP
@@ -84,12 +90,14 @@ c2_workflows_doctor_parse_args() {
     local arg=""
     C2_DOCTOR_OPT_VERBOSE=false
     C2_DOCTOR_OPT_JSON=false
+    C2_DOCTOR_OPT_FULL=false
     C2_DOCTOR_OPT_HELP=false
     C2_DOCTOR_OPT_BAD_ARG=""
     for arg in "$@"; do
         case "$arg" in
             -v | --verbose) C2_DOCTOR_OPT_VERBOSE=true ;;
             --json) C2_DOCTOR_OPT_JSON=true ;;
+            --full) C2_DOCTOR_OPT_FULL=true ;;
             -h | --help) C2_DOCTOR_OPT_HELP=true ;;
             *)
                 C2_DOCTOR_OPT_BAD_ARG="$arg"
@@ -124,9 +132,11 @@ _c2_workflows_doctor_run_checks() {
     _c2_workflows_doctor_guard _c2_doctor_check_git
     _c2_workflows_doctor_guard _c2_doctor_check_utilities
     _c2_workflows_doctor_guard _c2_doctor_check_github_cli
+    _c2_workflows_doctor_guard _c2_doctor_check_identity
     _c2_workflows_doctor_guard _c2_doctor_check_repository
     _c2_workflows_doctor_guard _c2_doctor_check_config "$C2_DOCTOR_ROOT"
     _c2_workflows_doctor_guard _c2_doctor_check_project_health "$C2_DOCTOR_ROOT"
+    _c2_workflows_doctor_guard _c2_doctor_check_repository_state "$C2_DOCTOR_ROOT" "$C2_DOCTOR_OPT_FULL"
 }
 
 # ------------------------------------------------------------------------------
