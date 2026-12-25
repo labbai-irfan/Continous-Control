@@ -87,7 +87,6 @@ Sections
 ```text
 Version (ONE place only, lib/core/common.sh):
   C2_VERSION="0.1.0"
-  C2_PROG="c2"          (name shown in help text)
 
 Paths (common.sh, derived from C2_ROOT, never machine-specific):
   C2_LIB_DIR=$C2_ROOT/lib   C2_CORE_DIR=$C2_LIB_DIR/core
@@ -141,12 +140,6 @@ Config parser rules (never `source` the file):
 
 Booleans accepted everywhere: true|yes|1|on|y   (case-insensitive)
 
-Platform detection (C2_OS):
-  MSYSTEM env set            -> gitbash
-  uname -s Linux + (WSL_DISTRO_NAME set or /proc/version has
-           "microsoft")      -> wsl
-  Linux -> linux   Darwin -> macos   CYGWIN* -> cygwin   else unknown
-
 Required commands (doctor/dependency check): git awk sed grep sort mktemp
 Optional: gh, git-lfs, shellcheck (dev only), du
 
@@ -163,14 +156,12 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
 ---- errors.sh (written) ------------------------------------------------------
   c2_die <code> <message> [detail lines...]  -> "ERROR: message" + details
   c2_cancelled [message]                      -> exit 7
-  c2_register_cleanup <function-name>         (names only, no eval)
   c2_mktemp <varname> [-d]                    (auto-deleted on exit)
   c2_errors_init                              installs ERR/EXIT/INT/TERM traps
 
 ---- colors.sh (written) ------------------------------------------------------
   c2_colors_init; C_SUCCESS C_ERROR C_WARNING C_INFO C_MUTED C_HEADING
   C_BOLD C_RESET; C2_SYM_OK/FAIL/WARN/INFO/ARROW/BULLET/RULE/SKIP
-  c2_paint <role> <text>   (role: success|error|warning|info|muted|heading|bold)
 
 ---- logger.sh (written) ------------------------------------------------------
   c2_debug c2_info c2_success c2_warn c2_error  (all to stderr)
@@ -178,9 +169,8 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
   c2_logger_init  c2_log_file_write <level> <msg>
 
 ---- common.sh ----------------------------------------------------------------
-  c2_bootstrap                 platform, config, traps, colors, logger
+  c2_bootstrap                 config, traps, colors, logger
   c2_load_settings               see section 2
-  c2_detect_platform           sets C2_OS
   c2_is_true <value>
   c2_has_command <name>        command -v
   c2_missing_dependencies      prints missing required commands
@@ -197,8 +187,6 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
                                  -> "ahead behind"
   c2_is_dirty [--no-untracked] git status --porcelain [--untracked-files=no]
   c2_branch_exists <name>      git show-ref --verify -q refs/heads/<name>
-  c2_remote_branch_exists <remote> <name>   refs/remotes/<remote>/<name>
-  c2_tag_exists <name>         refs/tags/<name>
   c2_operation_in_progress     prints merge|rebase|am|cherry-pick|revert|
                                bisect|"" by checking in the git dir:
                                  rebase-merge/ or rebase-apply/ -> rebase
@@ -208,9 +196,6 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
                                  REVERT_HEAD -> revert
                                  BISECT_LOG -> bisect
   c2_conflicted_files          git diff --name-only --diff-filter=U
-  c2_is_protected_branch <name>  word match in PROTECTED_BRANCHES
-  c2_default_base_branch       DEFAULT_BASE_BRANCH, else remote HEAD
-                                 (git symbolic-ref refs/remotes/origin/HEAD)
 
 ---- ui.sh --------------------------------------------------------------------
   c2_banner                    "C2 v0.1.0" + rule (SHOW_BANNER)
@@ -219,7 +204,6 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
   c2_kv <key> <value>          "  %-20s %s"
   c2_status <ok|warn|fail|info|skip> <label> [detail]   doctor-style line
   c2_step <n> <total> <text>   "[n/total] text" progress
-  c2_table <header> <rows...>  fields separated by TAB; pad to widest
   c2_menu <var> <title> <options...>   numbered 1..N, 0 = C2_MENU_ZERO
                                ("Back"/"Exit"); re-ask on bad input;
                                EOF -> 0; result via printf -v
@@ -235,7 +219,6 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
 ---- picker.sh ----------------------------------------------------------------
   Multi-select numbered lists (items + optional labels). Callers set arrays,
   then print/pick. Result in _C2_PICKER_SELECTED.
-  c2_picker_reset
   c2_print_numbered_list [empty-msg] [max-rows]  truncates at C2_PICKER_LIST_MAX (40)
   c2_pick_by_numbers [prompt]          Enter or "all" = all items; else 1 3 ...
   c2_pick_one_interactive [title]      fzf, else Up/Down+Enter, else type one number
@@ -253,15 +236,13 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
   c2_spinner_enabled  c2_spinner_message_for "$@"
   c2_spinner_start <msg>  c2_spinner_stop [code]
   c2_spinner_run <msg> -- <cmd> ...   |   c2_loader_run (alias)
-  Wired into c2_run, c2_run_read, c2_capture via _c2_run_exec_with_spinner.
+  Wired into c2_run, c2_run_read via _c2_run_exec_with_spinner.
   Static workflow steps: c2_step in ui.sh (not a spinner).
 
 ---- progress.sh --------------------------------------------------------------
-  Determinate bars and indeterminate bar loader (stderr).
+  Sliding bar loader (stderr).
   PROGRESS_STYLE=bar uses c2_progress_bar_run in _c2_run_exec_with_spinner.
   c2_activity_ui_enabled (same as c2_spinner_enabled)
-  c2_progress_bar <cur> <total> [label] [width]
-  c2_progress_bar_line / c2_progress_step (with c2_step)
   c2_progress_bar_start | stop | run  |  c2_loader_bar_run
 
 ---- validation.sh ------------------------------------------------------------
@@ -273,10 +254,8 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
     c2_is_valid_url <u>           ^(https?|ssh|git|file)://  or
                                   scp-like ^[^@]+@[^:]+:.+  or existing dir
     c2_is_positive_int <n>        ^[1-9][0-9]*$
-    c2_is_valid_semver <v>        ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$
   Enforcers (die with E_VALIDATION unless noted):
-    c2_validate_branch_name, c2_validate_tag_name, c2_validate_url,
-    c2_validate_repo_path (dir exists or parent exists)
+    c2_validate_branch_name, c2_validate_url
     c2_require_arg <label> <value>        -> E_USAGE
     c2_require_command <cmd> [hint]       -> E_DEPENDENCY
     c2_require_repo                       -> E_REPO_STATE, message:
@@ -319,9 +298,6 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
                          "[dry-run] would run: <cmd>" and return 0;
                          else run and return the real exit status.
   c2_run_read <cmd...>   READ-ONLY. always runs (even in dry-run).
-  c2_capture <cmd...>    always runs; sets C2_CMD_STDOUT, C2_CMD_STDERR,
-                         C2_CMD_STATUS via temp files; returns status.
-                         Do not call inside $(...).
   c2_git <args...>       mutating git; on failure die E_GIT with:
                            Command / Exit code / Directory lines
   c2_git_try <args...>   mutating git; returns status (caller handles,
@@ -330,7 +306,6 @@ c2_require_*/c2_validate_* print a readable error and EXIT.
   c2_git_version_ge <maj> <min>   parse `git --version`
   c2_git_switch [-c] <branch> [start]  uses `git switch` if git >= 2.23,
                          else `git checkout [-b]`
-  c2_gh <args...>        mutating gh; failure -> die E_GITHUB
   c2_gh_read <args...>   read-only gh
   c2_gh_require [--no-auth]
       GITHUB_ENABLED=false -> die E_GITHUB "GitHub integration disabled"
@@ -527,7 +502,7 @@ show [REF=HEAD] [--stat]
 list [--all|--remote] [--merged [B]|--no-merged [B]]
   git branch -vv [--all|-r] [--merged B]
   or git for-each-ref --format='%(refname:short)%09%(upstream:short)%09
-    %(upstream:track)%09%(committerdate:relative)' refs/heads -> c2_table
+    %(upstream:track)%09%(committerdate:relative)' refs/heads
 create <name> [start-point] [--no-switch]
   validate; exists -> E_VALIDATION
   c2_git_switch -c name [start]  | --no-switch: git branch name [start] low
@@ -564,7 +539,7 @@ update <name> <new-url> -> git remote set-url               confirm
 update [name]   (no url) -> git remote update [name] --prune        low
 health [name]
   per remote: url (redacted), protocol, credentials-in-URL -> WARN,
-  GIT_TERMINAL_PROMPT=0 git ls-remote --heads <remote> via c2_capture
+  GIT_TERMINAL_PROMPT=0 git ls-remote --heads <remote>
   -> reachable / unreachable, remote HEAD branch                    none
 
 ---- sync ---------------------------------------------------------------------
@@ -818,8 +793,7 @@ final summary. All confirmations/commands via core. Honour --dry-run/--yes.
    document that it executes); fail -> die E_VALIDATION
  6 last tag: git describe --tags --abbrev=0 (empty ok)
    suggest next patch: vX.Y.Z -> vX.Y.(Z+1); first release -> v0.1.0
-   prompt version (default = suggestion); c2_is_valid_semver warn-only;
-   c2_validate_tag_name ; tag exists -> E_VALIDATION
+   prompt version (default = suggestion); tag exists -> E_VALIDATION
  7 notes: git log --oneline <last>..HEAD  (shown + used as tag message)
  8 confirm -> git tag -a <v> -m "Release <v>" (+ changelog lines)
  9 confirm "Push tag?" -> git push <remote> refs/tags/<v>
@@ -863,7 +837,7 @@ Original design:
 Output: one c2_status line per check, then totals "N ok, N warnings,
 N failures"; exit 0 if no failures else E_GENERAL (report never aborts
 mid-way - run each check even if an earlier one failed).
-  Environment:  bash version, OS (C2_OS), required commands
+  Environment:  bash version, OS, required commands
   Git:          installed, version (warn < 2.23: no switch/restore)
   Identity:     git config user.name / user.email (fail if missing)
   Repository:   inside repo? root, git dir
@@ -1002,7 +976,7 @@ Runner: find tests -name 'test_*.sh', run each in its own bash, count
 core/        colors off when piped; NO_COLOR; c2_is_valid_branch_name
              (good: feature/x ; bad: "a b", "-x", "a..b", "x.lock");
              tag names; urls; c2_run dry-run prints and does not run;
-             c2_capture stdout/stderr/status; exit codes of c2_die;
+             exit codes of c2_die;
              config parser (quotes, comments, CRLF, unknown key ignored)
 repository/  c2_is_git_repo inside/outside; require_repo message + exit 8;
              init creates repo + .gitignore; status runs

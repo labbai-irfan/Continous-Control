@@ -68,11 +68,10 @@ c2_colors_init() {
         C_GREEN=$'\033[32m'
         C_YELLOW=$'\033[33m'
         C_BLUE=$'\033[34m'
-        C_MAGENTA=$'\033[35m'
         C_CYAN=$'\033[36m'
     else
         C_RESET="" C_BOLD="" C_DIM="" C_RED="" C_GREEN=""
-        C_YELLOW="" C_BLUE="" C_MAGENTA="" C_CYAN=""
+        C_YELLOW="" C_BLUE="" C_CYAN=""
     fi
 
     # Semantic roles: modules use these, never raw colors.
@@ -94,31 +93,6 @@ c2_colors_init() {
             C2_SYM_ARROW=">" C2_SYM_BULLET="-" C2_SYM_RULE="-" C2_SYM_SKIP="o"
             ;;
     esac
-}
-
-# ------------------------------------------------------------------------------
-# c2_paint
-#   What:    Prints text wrapped in the color for a semantic role.
-#   Why:     Convenience for building colored strings, e.g. in tables.
-#   Args:    $1 - role: success|error|warning|info|muted|heading|bold
-#            $2.. - text
-#   Returns: Prints without a trailing newline; returns 0.
-#   Runs:    Nothing external.
-#   Danger:  None.
-# ------------------------------------------------------------------------------
-c2_paint() {
-    local role="$1" color=""
-    shift
-    case "$role" in
-        success) color="$C_SUCCESS" ;;
-        error) color="$C_ERROR" ;;
-        warning) color="$C_WARNING" ;;
-        info) color="$C_INFO" ;;
-        muted) color="$C_MUTED" ;;
-        heading) color="$C_HEADING" ;;
-        bold) color="$C_BOLD" ;;
-    esac
-    printf '%s%s%s' "$color" "$*" "$C_RESET"
 }
 
 # Initialize once at load time so early errors are still formatted.

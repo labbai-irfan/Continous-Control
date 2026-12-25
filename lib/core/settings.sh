@@ -42,9 +42,6 @@ readonly -a C2_BOOLEAN_KEYS=(
     GITHUB_CLI_REQUIRED HOOKS_ENABLED CONVENTIONAL_COMMITS SHOW_BANNER SHOW_SPINNER
 )
 
-# Config files that were actually read (for doctor / --verbose).
-C2_CONFIG_FILES_LOADED=()
-
 # ==============================================================================
 # SETTINGS LOADING
 # ==============================================================================
@@ -282,7 +279,7 @@ c2_settings_validate() {
 #            cloned repository could otherwise set RELEASE_CHECK_COMMAND and
 #            run arbitrary code.
 #   Args:    None.
-#   Returns: 0. Records the files read in C2_CONFIG_FILES_LOADED.
+#   Returns: 0.
 #   Runs:    Nothing external.
 #   Danger:  None.
 # ------------------------------------------------------------------------------
@@ -291,12 +288,10 @@ c2_load_settings() {
     user_config="${XDG_CONFIG_HOME:-${HOME:-}/.config}/c2/config"
 
     c2_settings_defaults
-    C2_CONFIG_FILES_LOADED=()
 
     for file in "$C2_CONFIG_DIR/defaults.conf" "$user_config" "${C2_CONFIG:-}"; do
         if [[ -n "$file" && -f "$file" ]]; then
             c2_settings_parse_file "$file"
-            C2_CONFIG_FILES_LOADED+=("$file")
         fi
     done
 

@@ -4,16 +4,16 @@
 # File: lib/core/git.sh
 #
 # PURPOSE
-#   Git execution wrappers: c2_git (mutations), c2_git_read, c2_git_capture,
-#   c2_git_try, version checks, c2_git_switch, c2_git_non_interactive.
+#   Git execution wrappers: c2_git (mutations), c2_git_read, c2_git_try,
+#   version checks, c2_git_switch, c2_git_non_interactive.
 #
 # SPLIT FROM
-#   lib/core/command.sh (generic runner: c2_run, c2_run_read, c2_capture, ...).
+#   lib/core/command.sh (generic runner: c2_run, c2_run_read, ...).
 #   These wrappers build on that runner and are loaded right after it by
 #   lib/core/common.sh.
 #
 # WHEN EDITING CORE
-#   - Mutations: c2_git. Reads: c2_git_read / c2_git_capture.
+#   - Mutations: c2_git. Reads: c2_git_read.
 #   - Never add command-specific logic here.
 # ==============================================================================
 
@@ -235,46 +235,6 @@ _c2_git_show_safe() {
     else
         c2_sanitize_stream "$1" | LESS="${LESS-FRX}" LV="${LV--c}" sh -c "$2"
     fi
-}
-
-
-# ==============================================================================
-# c2_git_capture
-# ==============================================================================
-#
-# What:
-#   Executes a read-only Git command and returns its stdout through
-#   C2_CMD_STDOUT.
-#
-# Why:
-#   Provides a clear Git-specific interface for data retrieval.
-#
-# Args:
-#   $@ - Git arguments.
-#
-# Returns:
-#   Git exit code.
-#
-# Runs:
-#   git <arguments>
-#
-# Danger:
-#   Intended for read-only commands.
-#
-# Example:
-#
-#   c2_git_capture branch --show-current
-#   branch="$C2_CMD_STDOUT"
-#
-# ==============================================================================
-
-c2_git_capture() {
-    c2_require_command git \
-        "macOS: brew install git" \
-        "Debian/Ubuntu/WSL: sudo apt install git" \
-        "Windows: winget install --id Git.Git"
-
-    c2_capture git "$@"
 }
 
 

@@ -38,8 +38,7 @@ readonly E_GITHUB=6         # a GitHub CLI command failed
 readonly E_CANCELLED=7      # the user declined a confirmation
 readonly E_REPO_STATE=8     # repository is in the wrong state for the operation
 
-# Registered cleanup hooks (function names) and temporary paths.
-_C2_CLEANUP_HOOKS=()
+# Temporary paths, deleted on exit.
 _C2_TEMP_PATHS=()
 
 # ------------------------------------------------------------------------------
@@ -145,23 +144,6 @@ c2_cancelled() {
 }
 
 # ------------------------------------------------------------------------------
-# c2_register_cleanup
-#   What:    Registers a function to run when the program exits.
-#   Why:     Lets modules restore state (e.g. temp branches) even on failure.
-#   Args:    $1 - name of an already-defined function (never a command string;
-#                 this avoids eval entirely)
-#   Returns: 0, or exits E_GENERAL if the function does not exist.
-#   Runs:    Nothing external.
-#   Danger:  None.
-# ------------------------------------------------------------------------------
-c2_register_cleanup() {
-    if ! declare -F "${1:-}" >/dev/null; then
-        c2_die "$E_GENERAL" "Internal error: cleanup hook '${1:-}' is not a function."
-    fi
-    _C2_CLEANUP_HOOKS+=("$1")
-}
-
-# ------------------------------------------------------------------------------
 # c2_mktemp
 #   What:    Creates a temporary file and stores its path in a variable.
 #   Why:     Temp files are removed automatically by the EXIT trap.
@@ -189,7 +171,7 @@ c2_mktemp() {
 
 # ------------------------------------------------------------------------------
 # _c2_on_exit (EXIT trap)
-#   What:    Runs cleanup hooks and deletes managed temp paths.
+#   What:    Deletes managed temp paths.
 #   Why:     Guarantees cleanup on success, failure and Ctrl+C alike.
 #   Args:    None.
 #   Returns: Preserves the original exit status.
@@ -198,14 +180,9 @@ c2_mktemp() {
 # ------------------------------------------------------------------------------
 _c2_on_exit() {
     local status=$?
-    local hook
     # The program is already exiting: disable the ERR trap so that returning
     # a non-zero status from this handler is not reported as a new failure.
     trap - ERR
-    for hook in "${_C2_CLEANUP_HOOKS[@]+"${_C2_CLEANUP_HOOKS[@]}"}"; do
-        # A failing cleanup hook must never mask the real exit status.
-        "$hook" || true
-    done
     if ((${#_C2_TEMP_PATHS[@]} > 0)); then
         rm -rf -- "${_C2_TEMP_PATHS[@]}" 2>/dev/null || true
     fi

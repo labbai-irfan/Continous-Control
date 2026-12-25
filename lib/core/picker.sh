@@ -26,12 +26,6 @@ _C2_PICKER_ITEMS=()
 _C2_PICKER_LABELS=()
 _C2_PICKER_SELECTED=()
 
-c2_picker_reset() {
-    _C2_PICKER_ITEMS=()
-    _C2_PICKER_LABELS=()
-    _C2_PICKER_SELECTED=()
-}
-
 # ------------------------------------------------------------------------------
 # _c2_picker_use_labels
 # ------------------------------------------------------------------------------

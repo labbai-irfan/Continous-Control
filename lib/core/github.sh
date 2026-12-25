@@ -4,8 +4,8 @@
 # File: lib/core/github.sh
 #
 # PURPOSE
-#   GitHub CLI (gh) execution wrappers: c2_gh, c2_gh_read, c2_gh_capture,
-#   c2_gh_try, c2_gh_require, c2_gh_non_interactive.
+#   GitHub CLI (gh) execution wrappers: c2_gh_read, c2_gh_try,
+#   c2_gh_require, c2_gh_non_interactive.
 #
 # SPLIT FROM
 #   lib/core/command.sh (generic runner). Loaded right after it by
@@ -22,62 +22,6 @@ if [[ "${_C2_CORE_GITHUB_LOADED:-false}" == "true" ]]; then
     return 0
 fi
 _C2_CORE_GITHUB_LOADED="true"
-
-
-# ==============================================================================
-# c2_gh
-# ==============================================================================
-#
-# What:
-#   Executes a MUTATING GitHub CLI command.
-#
-# Why:
-#   Provides centralized GitHub CLI execution and failure handling.
-#
-# Args:
-#   $@ - gh arguments.
-#
-# Returns:
-#   0 - Success.
-#   On failure, normally exits through c2_die.
-#
-# Runs:
-#   gh <arguments>
-#
-# Danger:
-#   May create/modify/delete GitHub resources.
-#
-# Examples:
-#
-#   c2_gh repo create
-#   c2_gh pr create
-#   c2_gh issue create
-#   c2_gh release create
-#
-# ==============================================================================
-
-c2_gh() {
-    c2_gh_require
-
-    # `|| status=$?` keeps errexit from stopping the shell on this line, so the
-    # friendly E_GITHUB message below is reachable.
-    local status=0
-    c2_run gh "$@" || status=$?
-
-    if [[ "$status" -eq 0 ]]; then
-        return 0
-    fi
-
-    if c2_command_require_function c2_die; then
-        c2_die E_GITHUB \
-            "GitHub CLI command failed.
-Command: $(c2_command_display gh "$@")
-Exit code: $status
-Directory: $(pwd)"
-    fi
-
-    return "$status"
-}
 
 
 # ==============================================================================
@@ -143,37 +87,6 @@ c2_gh_try() {
 c2_gh_read() {
     c2_gh_require
     c2_run_read gh "$@"
-}
-
-
-# ==============================================================================
-# c2_gh_capture
-# ==============================================================================
-#
-# What:
-#   Executes a read-only GitHub CLI command and stores output in the standard
-#   capture variables.
-#
-# Why:
-#   GitHub workflows frequently need structured command output.
-#
-# Args:
-#   $@ - gh arguments.
-#
-# Returns:
-#   Actual gh exit status.
-#
-# Runs:
-#   gh <arguments>.
-#
-# Danger:
-#   Intended for read-only operations.
-#
-# ==============================================================================
-
-c2_gh_capture() {
-    c2_gh_require
-    c2_capture gh "$@"
 }
 
 
@@ -323,5 +236,3 @@ c2_gh_non_interactive() {
         -- \
         gh "$@"
 }
-
-

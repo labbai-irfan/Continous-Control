@@ -80,7 +80,6 @@ Everything below is already loaded when your function runs.
 | `echo "✗ Failed"` (not fatal) | `c2_error "..."` | Red ✖ |
 | aligned `Key: value` lines | `c2_kv "Branch" "$branch"` | `  Branch      main` |
 | progress | `c2_step 2 5 "Staging"` | `[2/5] Staging` |
-| a table | `c2_table $'NAME\tSIZE' $'a.txt\t3 KB'` | Aligned columns |
 | check lines in reports | `c2_status ok "Git installed" "2.55"` | ✔ / ⚠ / ✖ line |
 
 ### Input (`ui.sh`, `confirmation.sh`)
@@ -102,7 +101,6 @@ Everything below is already loaded when your function runs.
 | `git add .` then `if [ $? -eq 0 ]` | `c2_git add -A` | **Changes** something. Dies with a clear error if git fails. Prints instead of running in `--dry-run`. |
 | `git merge x` where failure is normal (conflicts) | `if ! c2_git_try merge x; then ...` | Changes something; **you** handle the failure |
 | `git status --short` | `c2_git_read status --short` | **Only reads**: always runs, even in `--dry-run` |
-| capture output | `c2_git_capture diff --cached --stat`, then `$C2_CMD_STDOUT` | Read-only, output in variables |
 
 > **Rule of thumb:** does it change the repo? Use `c2_git`. Does it only look? Use `c2_git_read`.
 
@@ -424,6 +422,6 @@ local status=0
 c2_run git "$@" || status=$?
 ```
 
-`c2_git`, `c2_gh` and `c2_run_or_die` already do this. Copy the pattern if you add another wrapper that reports its own error.
+`c2_git` already does this. Copy the pattern if you add another wrapper that reports its own error.
 
-Where the wrappers live: `command.sh` (generic: `c2_run`, `c2_run_read`, `c2_capture`), `git.sh` (`c2_git*`), `github.sh` (`c2_gh*`).
+Where the wrappers live: `command.sh` (generic: `c2_run`, `c2_run_read`), `git.sh` (`c2_git*`), `github.sh` (`c2_gh*`).

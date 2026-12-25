@@ -18,10 +18,6 @@ readonly _C2_DETECTOR_ORDER=(
     database cloud cicd
 )
 
-readonly _C2_DETECTOR_SKIP_DIRS=(
-    node_modules .git dist build target vendor .venv venv .terraform .next .nuxt
-)
-
 _c2_detector_set_root() {
     local root="${1:-}" abs=""
     [[ -d "$root" ]] || return 1
@@ -64,14 +60,6 @@ _c2_detector_has_any_file() {
     return 1
 }
 
-_c2_detector_read_file() {
-    local rel="${1:-}"
-    local path=""
-    path="$(_c2_detector_path "$rel")"
-    [[ -f "$path" ]] || return 1
-    cat -- "$path"
-}
-
 _c2_detector_find_file() {
     local name="${1:-}" maxdepth="${2:-4}" root=""
     root="$(_c2_detector_root)"
@@ -81,18 +69,6 @@ _c2_detector_find_file() {
         \( -name node_modules -o -name .git -o -name dist -o -name build \
         -o -name target -o -name vendor -o -name .venv -o -name .terraform \) -prune \
         -o -name "$name" -print -quit 2>/dev/null | grep -q .
-}
-
-_c2_detector_json_has_key() {
-    local file="${1:-}" key="${2:-}" path=""
-    path="$(_c2_detector_path "$file")"
-    [[ -f "$path" ]] || return 1
-    if command -v jq >/dev/null 2>&1; then
-        jq -e --arg k "$key" '
-            .. | objects | select(has($k)) | .[$k]
-        ' "$path" >/dev/null 2>&1 && return 0
-    fi
-    grep -qE "\"${key}\"[[:space:]]*:" "$path" 2>/dev/null
 }
 
 _c2_detector_json_dep() {

@@ -59,15 +59,10 @@ ok "a failing git command reports itself" has "$OUT" "Command: git push"
 ok "failing git command: password hidden" lacks "$OUT" "FAKEPW4"
 ok "failing git command: query token hidden" lacks "$OUT" "FAKEQUERY"
 
-lib "c2_run_or_die false 'https://u:FAKEPW@h/x'"
-ok "c2_run_or_die hides the password" lacks "$OUT" "FAKEPW"
-
 lib "DRY_RUN=true; c2_run git push 'https://u:FAKEPW@h/x'
-     c2_run_quiet git push 'https://h/x?token=FAKEQUERY'
      c2_command_run_with_env A=1 -- git fetch 'https://u:FAKEENV@h/x'"
 ok "dry-run still shows the command" has "$OUT" "[dry-run] would run: git push 'https://***@h/x'"
 ok "dry-run c2_run hides the password" lacks "$OUT" "FAKEPW"
-ok "dry-run c2_run_quiet hides the token" lacks "$OUT" "FAKEQUERY"
 ok "dry-run with env hides the password" lacks "$OUT" "FAKEENV"
 
 lib "c2_run printf '%s' 'https://u:FAKEPW@h/x'"

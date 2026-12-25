@@ -29,7 +29,6 @@ readonly C2_GIT_CONFIG_MIN_GIT_MINOR=26
 C2_GC_HELP=false
 C2_GC_SCOPE=""      # "" | local | global | system  (what the user asked for)
 C2_GC_DIR="."       # repository directory (--path); "." = current directory
-C2_GC_PATH_GIVEN=false
 C2_GC_ORIGIN=false  # --origin: also show the file each value comes from
 C2_GC_ALL=false     # --all: every value of a multi-valued setting
 C2_GC_ARGS=()       # positional arguments (key, value)
@@ -65,7 +64,6 @@ c2_git_config_parse_args() {
     C2_GC_HELP=false
     C2_GC_SCOPE=""
     C2_GC_DIR="."
-    C2_GC_PATH_GIVEN=false
     C2_GC_ORIGIN=false
     C2_GC_ALL=false
     C2_GC_ARGS=()
@@ -89,7 +87,6 @@ c2_git_config_parse_args() {
                 [[ "$allowed" == *" path "* ]] || c2_die_unknown_option "$1" "$help_cmd"
                 c2_require_option_value --path "${2:-}" "$help_cmd"
                 C2_GC_DIR="$2"
-                C2_GC_PATH_GIVEN=true
                 shift 2
                 ;;
             -y | --yes)

@@ -23,7 +23,6 @@ if [[ -n "${_C2_SPINNER_LOADED:-}" ]]; then return 0; fi
 _C2_SPINNER_LOADED=1
 
 _C2_SPINNER_PID=""
-_C2_SPINNER_MSG=""
 
 # ------------------------------------------------------------------------------
 # c2_spinner_enabled
@@ -116,7 +115,6 @@ _c2_spinner_loop() {
 # ------------------------------------------------------------------------------
 c2_spinner_start() {
     local msg="${1:-Working…}"
-    _C2_SPINNER_MSG="$msg"
     if [[ -n "${_C2_SPINNER_PID:-}" ]]; then
         c2_spinner_stop 0
     fi

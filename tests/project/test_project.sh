@@ -138,22 +138,8 @@ test_setup_pip3() {
     assert_ok "pip3 is used when there is no pip" "$rc"
 }
 
-test_capture() {
-    local out=""
-    out="$(bash --norc --noprofile -c "
-        source '$ROOT/lib/core/common.sh'
-        c2_bootstrap
-        rc=0
-        c2_capture bash -c 'echo out; echo err >&2; exit 3' || rc=\$?
-        echo \"\$rc/\$C2_CMD_STDOUT/\$C2_CMD_STDERR\"
-    " 2>&1 </dev/null)" || true
-    [[ "$out" == "3/out/err" ]] && assert_ok "c2_capture returns output, errors and status" 0 ||
-        { echo "$out" >&2; assert_ok "c2_capture returns output, errors and status" 1; }
-}
-
 test_setup_gitignore_failure
 test_setup_pip3
-test_capture
 test_health_warn_not_fail
 test_health_blocking
 test_profile_add_is_unique

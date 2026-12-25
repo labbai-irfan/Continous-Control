@@ -61,7 +61,7 @@ Why this order:
 | 5 | `ui.sh` | done | `c2_section`, `c2_kv`, `c2_status`, `c2_menu`, `c2_prompt_required` |
 | 6 | `validation.sh` | done | `c2_is_valid_branch_name`, `c2_require_repo`, ... |
 | 7 | `confirmation.sh` | done | `c2_confirm`, `c2_confirm_destructive`, `c2_confirm_force` |
-| 8 | `command.sh`, `git.sh`, `github.sh` | done | `c2_run`, `c2_capture` (command); `c2_git`, `c2_git_read` (git); `c2_gh_require` (github) |
+| 8 | `command.sh`, `git.sh`, `github.sh` | done | `c2_run`, `c2_run_read` (command); `c2_git`, `c2_git_read` (git); `c2_gh_require` (github) |
 
 Reference: BLUEPRINT sections 2 (constants and config) and 3 (API).
 

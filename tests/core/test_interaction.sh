@@ -3,13 +3,12 @@
 # C2 - tests/core/test_interaction.sh
 #
 # The shared interaction-mode resolver (lib/core/ui.sh): c2_interaction_mode,
-# c2_interaction_may_prompt, c2_interaction_prefer_menu, c2_interaction_is_direct.
+# c2_interaction_may_prompt.
 #
 # A real terminal cannot exist in the test runner, so c2_is_interactive is
 # stubbed per case to simulate "terminal present" / "no terminal". The resolver
-# must: let a per-invocation override beat the stored setting beat the default;
-# never allow a prompt in direct mode or without a terminal (no hangs); and only
-# proactively open a menu in interactive mode with a terminal.
+# must: let a per-invocation override beat the stored setting beat the default,
+# and never allow a prompt in direct mode or without a terminal (no hangs).
 # ==============================================================================
 set -euo pipefail
 
@@ -64,23 +63,6 @@ tty_off
 INTERACTION_MODE="auto";        truth "may_prompt: auto, no tty = no"        1 c2_interaction_may_prompt
 INTERACTION_MODE="interactive"; truth "may_prompt: interactive, no tty = no" 1 c2_interaction_may_prompt
 INTERACTION_MODE="direct";      truth "may_prompt: direct, no tty = no"       1 c2_interaction_may_prompt
-
-# --- prefer_menu: only interactive + terminal --------------------------------
-tty_on
-INTERACTION_MODE="interactive"; truth "prefer_menu: interactive+tty"      0 c2_interaction_prefer_menu
-INTERACTION_MODE="auto";        truth "prefer_menu: auto+tty = no"        1 c2_interaction_prefer_menu
-INTERACTION_MODE="direct";      truth "prefer_menu: direct+tty = no"      1 c2_interaction_prefer_menu
-tty_off
-INTERACTION_MODE="interactive"; truth "prefer_menu: interactive, no tty = no" 1 c2_interaction_prefer_menu
-
-# --- is_direct: direct mode, or no terminal ----------------------------------
-tty_on
-INTERACTION_MODE="direct";      truth "is_direct: direct+tty"          0 c2_interaction_is_direct
-INTERACTION_MODE="auto";        truth "is_direct: auto+tty = no"       1 c2_interaction_is_direct
-INTERACTION_MODE="interactive"; truth "is_direct: interactive+tty = no" 1 c2_interaction_is_direct
-tty_off
-INTERACTION_MODE="auto";        truth "is_direct: auto, no tty"        0 c2_interaction_is_direct
-INTERACTION_MODE="interactive"; truth "is_direct: interactive, no tty" 0 c2_interaction_is_direct
 
 # --- override via the flag path (C2_INTERACTION_OVERRIDE) --------------------
 tty_on

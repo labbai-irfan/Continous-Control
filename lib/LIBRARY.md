@@ -12,15 +12,13 @@ Router tables, menus and suggestions for mistyped commands: `lib/core/router.sh`
 
 | Area | File / API | Use |
 |------|------------|-----|
-| **Layout** | `ui.sh`: `c2_banner`, `c2_section`, `c2_rule`, `c2_kv`, `c2_table` | Headers, summaries, tables |
+| **Layout** | `ui.sh`: `c2_banner`, `c2_section`, `c2_rule`, `c2_kv` | Headers, summaries |
 | **Status lines** | `ui.sh`: `c2_status`, `c2_success`, `c2_info`, `c2_warn`, `c2_error` | Doctor, reports, feedback |
 | **Input** | `ui.sh`: `c2_menu`, `c2_prompt`, `c2_pause` | Menus and questions |
 | **File lists** | `picker.sh` + `changes/files.sh` | Numbered lists, multi-pick, arrows/fzf for one file |
 | **Step progress** | `ui.sh`: `c2_step` | `[2/7] Phase name` in workflows. Use this by default. |
-| **Step + bar** | `progress.sh`: `c2_progress_step` | `c2_step` plus a `[==== ] 28%` bar. A wrapper, not a second implementation; use it only for long flows that want the bar. |
-| **Determinate bar** | `progress.sh`: `c2_progress_bar` / `_line` | When you know `current/total` (loops, file counts) |
 | **Indeterminate loader** | `spinner.sh` (`\|/-\`) or `progress.sh` (sliding bar) | While `git` runs; pick via `PROGRESS_STYLE` |
-| **Auto loader on commands** | `command.sh` → `_c2_run_exec_with_spinner` | All `c2_run` / `c2_run_read` / `c2_capture` |
+| **Auto loader on commands** | `command.sh` → `_c2_run_exec_with_spinner` | All `c2_run` / `c2_run_read` |
 | **Git and GitHub wrappers** | `git.sh` (`c2_git*`), `github.sh` (`c2_gh*`) | Built on `command.sh`; loaded right after it |
 | **Settings** | `settings.sh` | Install-wide settings, not the project's `.c2/config` |
 | **Confirm / validate** | `confirmation.sh`, `validation.sh` | Safety and input checks |
@@ -36,8 +34,6 @@ Router tables, menus and suggestions for mistyped commands: `lib/core/router.sh`
 ```bash
 c2_loader_run "Fetching…" -- git fetch origin
 c2_loader_bar_run "Cloning…" -- git clone "$url" "$dir"
-c2_progress_bar_line 3 10 "Importing branches"
-c2_progress_step 2 5 "Staging changes"
 ```
 
 ### UI not in core (add only when a real command needs it)

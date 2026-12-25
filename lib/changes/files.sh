@@ -14,7 +14,7 @@
 # PIPELINE (each step is its own function; commands never parse Git themselves)
 #   1. collect   _c2_changes_collect     ONE `git status --porcelain=v1 -z --branch`
 #   2. parse     _c2_changes_parse_stream  NUL-separated records -> arrays below
-#   3. classify  _c2_changes_kind_from_xy, _c2_changes_is_unmerged, ...
+#   3. classify  _c2_changes_kind_set, _c2_changes_is_unmerged, ...
 #   4. count     _C2_CHANGES_N_* (filled while parsing)
 #   5. list      _c2_changes_refresh_worktree|staged|unstaged -> FILES/KINDS
 #   Rendering (text, short, JSON) is NOT here: see lib/repository/status.sh.
@@ -73,7 +73,6 @@
 #   _c2_changes_has_index <XY>            predicate
 #   _c2_changes_has_worktree <XY>         predicate
 #   _c2_changes_print_numbered_list [empty-message]
-#   _c2_changes_pick_files_by_numbers [prompt]
 #   _c2_changes_pick_one_file [title]
 #   _c2_changes_pick_files_interactive [menu-title]
 #
@@ -228,12 +227,6 @@ _c2_changes_kind_set() {
             *) _C2_CHANGES_KIND_OUT='changed' ;;
         esac
     fi
-}
-
-# Printing form of _c2_changes_kind_set (for callers that want a $(...) value).
-_c2_changes_kind_from_xy() {
-    _c2_changes_kind_set "${1:-}"
-    printf '%s' "$_C2_CHANGES_KIND_OUT"
 }
 
 # ==============================================================================
@@ -518,17 +511,6 @@ _c2_changes_print_numbered_list() {
     _C2_PICKER_ITEMS=("${_C2_CHANGES_FILES[@]+"${_C2_CHANGES_FILES[@]}"}")
     _C2_PICKER_LABELS=("${_C2_CHANGES_KINDS[@]+"${_C2_CHANGES_KINDS[@]}"}")
     c2_print_numbered_list "${1:-No files in the list.}"
-}
-
-_c2_changes_pick_files_by_numbers() {
-    _C2_PICKER_ITEMS=("${_C2_CHANGES_FILES[@]+"${_C2_CHANGES_FILES[@]}"}")
-    _C2_PICKER_LABELS=("${_C2_CHANGES_KINDS[@]+"${_C2_CHANGES_KINDS[@]}"}")
-    if ! c2_pick_by_numbers "${1:-Press Enter for all, or type numbers (example: 1 3)}"; then
-        _C2_CHANGES_PICKED=()
-        return 1
-    fi
-    _C2_CHANGES_PICKED=("${_C2_PICKER_SELECTED[@]}")
-    return 0
 }
 
 _c2_changes_pick_one_file() {

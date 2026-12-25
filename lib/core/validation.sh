@@ -66,18 +66,6 @@ c2_is_valid_tag_name() {
 }
 
 # ------------------------------------------------------------------------------
-# c2_is_valid_remote_name
-#   What:    Checks that a string is a sensible remote name (origin, upstream).
-#   Args:    $1 - candidate name
-#   Returns: 0 if it matches ^[A-Za-z0-9][A-Za-z0-9._-]*$, 1 otherwise.
-#   Runs:    Nothing external.
-#   Danger:  None.
-# ------------------------------------------------------------------------------
-c2_is_valid_remote_name() {
-    [[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
-}
-
-# ------------------------------------------------------------------------------
 # c2_is_valid_url
 #   What:    Checks that a string is a usable Git remote location.
 #   Why:     Reject garbage early, and reject values starting with "-" which
@@ -111,20 +99,6 @@ c2_is_valid_url() {
 # ------------------------------------------------------------------------------
 c2_is_positive_int() {
     [[ "${1:-}" =~ ^[1-9][0-9]*$ ]]
-}
-
-# ------------------------------------------------------------------------------
-# c2_is_valid_semver
-#   What:    Checks for a semantic version, optionally prefixed with "v".
-#   Why:     Release workflow suggests and checks version tags.
-#   Args:    $1 - candidate, e.g. v1.2.3 or 1.2.3-rc.1
-#   Returns: 0 if it matches v?MAJOR.MINOR.PATCH[-PRERELEASE], 1 otherwise.
-#   Runs:    Nothing external.
-#   Danger:  None.
-# ------------------------------------------------------------------------------
-c2_is_valid_semver() {
-    local re='^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
-    [[ "${1:-}" =~ $re ]]
 }
 
 # ==============================================================================
@@ -186,37 +160,6 @@ c2_validate_branch_name() {
 }
 
 # ------------------------------------------------------------------------------
-# c2_validate_tag_name
-#   What:    Exits with an explanation if a tag name is invalid.
-#   Args:    $1 - name
-#   Returns: 0 if valid; otherwise exits E_VALIDATION.
-#   Runs:    git check-ref-format
-#   Danger:  Terminates the command on failure.
-# ------------------------------------------------------------------------------
-c2_validate_tag_name() {
-    if ! c2_is_valid_tag_name "${1:-}"; then
-        c2_die "$E_VALIDATION" "Invalid tag name: '${1:-}'" \
-            "" "Tag names follow the same rules as branch names." \
-            "Example: v1.2.0"
-    fi
-}
-
-# ------------------------------------------------------------------------------
-# c2_validate_remote_name
-#   What:    Exits if a remote name is invalid.
-#   Args:    $1 - name
-#   Returns: 0 if valid; otherwise exits E_VALIDATION.
-#   Runs:    Nothing external.
-#   Danger:  Terminates the command on failure.
-# ------------------------------------------------------------------------------
-c2_validate_remote_name() {
-    if ! c2_is_valid_remote_name "${1:-}"; then
-        c2_die "$E_VALIDATION" "Invalid remote name: '${1:-}'" \
-            "" "Use letters, digits, '.', '_' or '-' (for example: origin, upstream)."
-    fi
-}
-
-# ------------------------------------------------------------------------------
 # c2_validate_url
 #   What:    Exits with the accepted formats if a URL is invalid.
 #   Args:    $1 - URL or path
@@ -247,53 +190,6 @@ c2_validate_url() {
 c2_validate_positive_int() {
     if ! c2_is_positive_int "${2:-}"; then
         c2_die "$E_VALIDATION" "${1:-Value} must be a positive whole number (got '${2:-}')."
-    fi
-}
-
-# ------------------------------------------------------------------------------
-# c2_validate_repo_path
-#   What:    Validates a directory path for a repository.
-#   Why:     init/clone/worktree must not write into the wrong place.
-#   Args:    $1 - path
-#            $2 - optional "--new": the path will be created, so it must NOT
-#                 exist (or be an empty directory) and its parent must exist
-#                 and be writable. Without --new the directory must exist.
-#   Returns: 0 if acceptable; otherwise exits E_VALIDATION.
-#   Runs:    Nothing external (file tests and a glob only).
-#   Danger:  Terminates the command on failure.
-# ------------------------------------------------------------------------------
-c2_validate_repo_path() {
-    local path="${1:-}" mode="${2:-}" parent
-    local -a entries=()
-
-    c2_require_arg "Path" "$path"
-
-    if [[ "$mode" != "--new" ]]; then
-        if [[ ! -d "$path" ]]; then
-            c2_die "$E_VALIDATION" "Directory does not exist: $path"
-        fi
-        return 0
-    fi
-
-    if [[ -e "$path" && ! -d "$path" ]]; then
-        c2_die "$E_VALIDATION" "Path exists and is not a directory: $path"
-    fi
-    if [[ -d "$path" ]]; then
-        # Glob including hidden files; nullglob/dotglob scoped to a subshell.
-        mapfile -t entries < <(shopt -s nullglob dotglob; for e in "$path"/*; do printf '%s\n' "$e"; done)
-        if ((${#entries[@]} > 0)); then
-            c2_die "$E_VALIDATION" "Directory is not empty: $path" \
-                "" "Choose a new or empty directory."
-        fi
-        return 0
-    fi
-
-    parent="$(dirname -- "$path")"
-    if [[ ! -d "$parent" ]]; then
-        c2_die "$E_VALIDATION" "Parent directory does not exist: $parent"
-    fi
-    if [[ ! -w "$parent" ]]; then
-        c2_die "$E_VALIDATION" "Parent directory is not writable: $parent"
     fi
 }
 

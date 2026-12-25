@@ -73,10 +73,10 @@ Allow-list total: **99 actions**. Global flags: `-h -V -v -q -n -y --interactive
 
 - [x] `INTERACTION_MODE` setting (`auto` default) in the existing store
 - [x] Per-run flags `--interactive`, `--direct` (alias `--no-interactive`), distinct from `--yes`
-- [x] Shared resolver: `c2_interaction_mode`, `c2_interaction_may_prompt`, `c2_interaction_prefer_menu`, `c2_interaction_is_direct`
+- [x] Shared resolver: `c2_interaction_mode`, `c2_interaction_may_prompt`
 - [x] `c2 preferences` reads/writes the mode (atomic upsert; interactive picker on a TTY)
 - [x] Resolver wired into reference set: `stage`, `commit`, `save`, main menu, `restore`
-- [x] Tests: `tests/core/test_interaction.sh` (23), `tests/preferences/test_preferences.sh` (21)
+- [x] Tests: `tests/core/test_interaction.sh` (14), `tests/preferences/test_preferences.sh` (21)
 - [ ] Mode-awareness extended to remaining commands (clone, git-config prompts) — reference-set scope only for now
 
 ## 4. Workflow system

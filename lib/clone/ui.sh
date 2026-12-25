@@ -8,11 +8,8 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then exit 2; fi
 if [[ -n "${_C2_CLONE_UI_LOADED:-}" ]]; then return 0; fi
 _C2_CLONE_UI_LOADED=1
 
-C2_CLONE_LAST_ERROR=""
-
 c2_clone_error() {
     local kind="${1:-general}" detail="${2:-}"
-    C2_CLONE_LAST_ERROR="$kind"
     case "$kind" in
         invalid_url|empty_url)
             c2_error "C2 could not use that repository URL."

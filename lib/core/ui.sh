@@ -32,9 +32,6 @@ readonly C2_RULE_WIDTH=36
 # menu and leaves "Back" for sub-menus.
 C2_MENU_ZERO="${C2_MENU_ZERO:-Back}"
 
-# Scratch array used by c2_table (shared, so no nameref is needed).
-_C2_TABLE_FIELDS=()
-
 # ==============================================================================
 # INPUT
 # ==============================================================================
@@ -101,27 +98,6 @@ c2_interaction_mode() {
 # ------------------------------------------------------------------------------
 c2_interaction_may_prompt() {
     [[ "$(c2_interaction_mode)" != "direct" ]] && c2_is_interactive
-}
-
-# ------------------------------------------------------------------------------
-# c2_interaction_prefer_menu
-#   0 when the command should proactively open a guided menu even if a choice is
-#   not strictly required: only interactive mode with a terminal. In auto, a
-#   command prompts only when a required value is missing (decide with
-#   c2_interaction_may_prompt), so auto stays out of the way when given args.
-# ------------------------------------------------------------------------------
-c2_interaction_prefer_menu() {
-    [[ "$(c2_interaction_mode)" == "interactive" ]] && c2_is_interactive
-}
-
-# ------------------------------------------------------------------------------
-# c2_interaction_is_direct
-#   0 for a strictly non-interactive run: direct mode, or no terminal at all.
-#   Use it to decide whether a missing required value is an error (print the
-#   flag to pass) instead of a prompt.
-# ------------------------------------------------------------------------------
-c2_interaction_is_direct() {
-    [[ "$(c2_interaction_mode)" == "direct" ]] || ! c2_is_interactive
 }
 
 # ------------------------------------------------------------------------------
@@ -210,24 +186,6 @@ c2_prompt_required() {
         c2_die "$E_USAGE" "Missing required argument: $__c2_label" \
             "" "Pass it on the command line, or run the command interactively."
     fi
-    printf -v "$__c2_var" '%s' "$__c2_value"
-}
-
-# ------------------------------------------------------------------------------
-# c2_prompt_optional
-#   What:    Like c2_prompt_required but empty answer is allowed (uses default).
-#   Why:     Clone branch/dest prompts where Enter accepts a default.
-#   Args:    $1 - variable name, $2 - label, $3 - current/default value
-# ------------------------------------------------------------------------------
-c2_prompt_optional() {
-    local __c2_var="$1" __c2_label="$2" __c2_current="${3:-}" __c2_value=""
-
-    if [[ -n "$__c2_current" ]]; then
-        printf -v "$__c2_var" '%s' "$__c2_current"
-        return 0
-    fi
-
-    c2_prompt __c2_value "$__c2_label" "$__c2_current"
     printf -v "$__c2_var" '%s' "$__c2_value"
 }
 
@@ -682,9 +640,8 @@ c2_status() {
 # ------------------------------------------------------------------------------
 # c2_step
 #   What:    Prints a progress step: "[2/7] Staging changes".
-#   Why:     Multi-step workflows show where they are. This is the default
-#            step printer; c2_progress_step (progress.sh) wraps it and adds
-#            a bar, so never reimplement the "[n/total]" line elsewhere.
+#   Why:     Multi-step workflows show where they are. This is the one
+#            step printer: never write the "[n/total]" line elsewhere.
 #   Args:    $1 - step number, $2 - total steps, $3 - description
 #   Returns: 0.
 #   Runs:    Nothing external.
@@ -693,75 +650,4 @@ c2_status() {
 c2_step() {
     printf '\n%s[%s/%s]%s %s%s%s\n' "$C_INFO" "${1:-?}" "${2:-?}" "$C_RESET" \
         "$C_BOLD" "${3:-}" "$C_RESET"
-}
-
-# ------------------------------------------------------------------------------
-# _c2_split_tabs
-#   What:    Splits a string on TAB characters into _C2_TABLE_FIELDS.
-#   Why:     `IFS=$'\t' read -a` merges consecutive tabs (TAB counts as
-#            whitespace), which would drop empty cells and shift columns.
-#   Args:    $1 - text
-#   Returns: 0.
-# ------------------------------------------------------------------------------
-_c2_split_tabs() {
-    local rest="$1"
-    _C2_TABLE_FIELDS=()
-    while [[ "$rest" == *$'\t'* ]]; do
-        _C2_TABLE_FIELDS+=("${rest%%$'\t'*}")
-        rest="${rest#*$'\t'}"
-    done
-    _C2_TABLE_FIELDS+=("$rest")
-}
-
-# ------------------------------------------------------------------------------
-# c2_table
-#   What:    Prints rows as an aligned table with a bold header.
-#   Why:     Branch lists, tag lists, stash lists, summaries.
-#   Args:    $1 - header row, $2.. - data rows; cells separated by TAB
-#            Example: c2_table $'NAME\tUPSTREAM' $'main\torigin/main'
-#   Returns: 0. Prints nothing when called without arguments.
-#   Runs:    Nothing external.
-#   Danger:  None.
-#   Note:    Cells should not contain color codes (they break alignment).
-# ------------------------------------------------------------------------------
-c2_table() {
-    if (($# == 0)); then return 0; fi
-    local -a widths=()
-    local row i cell line total=0 is_header=1 last
-
-    # Pass 1: width of every column.
-    for row in "$@"; do
-        _c2_split_tabs "$row"
-        for i in "${!_C2_TABLE_FIELDS[@]}"; do
-            if ((${#_C2_TABLE_FIELDS[i]} > ${widths[i]:-0})); then
-                widths[i]=${#_C2_TABLE_FIELDS[i]}
-            fi
-        done
-    done
-    for i in "${!widths[@]}"; do
-        total=$((total + widths[i] + 2))
-    done
-    total=$((total - 2))
-
-    # Pass 2: print, padding every column except the last.
-    for row in "$@"; do
-        _c2_split_tabs "$row"
-        last=$((${#_C2_TABLE_FIELDS[@]} - 1))
-        line=""
-        for i in "${!_C2_TABLE_FIELDS[@]}"; do
-            if ((i < last)); then
-                printf -v cell '%-*s  ' "${widths[i]}" "${_C2_TABLE_FIELDS[i]}"
-            else
-                cell="${_C2_TABLE_FIELDS[i]}"
-            fi
-            line+="$cell"
-        done
-        if ((is_header)); then
-            printf '%s%s%s\n' "$C_BOLD" "$line" "$C_RESET"
-            c2_rule "$total"
-            is_header=0
-        else
-            printf '%s\n' "$line"
-        fi
-    done
 }

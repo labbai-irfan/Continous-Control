@@ -39,7 +39,6 @@ _C2_COMMON_LOADED=1
 # VERSION AND IDENTITY (single source of truth)
 # ==============================================================================
 readonly C2_VERSION="0.1.0"
-readonly C2_PROG="c2"
 
 # ==============================================================================
 # PROJECT PATHS
@@ -65,9 +64,6 @@ readonly -a C2_REQUIRED_COMMANDS=(git awk sed grep sort mktemp)
 
 # Modules already sourced by c2_load_module ("group/action" -> 1).
 declare -gA _C2_LOADED_MODULES=()
-
-# Platform name, set by c2_detect_platform.
-C2_OS="unknown"
 
 # ==============================================================================
 # LOAD CORE LIBRARIES (dependency order)
@@ -208,52 +204,16 @@ c2_abs_dir() {
 }
 
 # ------------------------------------------------------------------------------
-# c2_detect_platform
-#   What:    Sets C2_OS to gitbash | wsl | linux | macos | cygwin | unknown.
-#   Why:     A few behaviours (install hints, path handling) differ per OS.
-#   Args:    None.
-#   Returns: 0. Result in the global C2_OS.
-#   Runs:    uname -s; reads /proc/version on Linux (WSL detection).
-#   Danger:  None.
-# ------------------------------------------------------------------------------
-c2_detect_platform() {
-    local kernel
-    kernel="$(uname -s 2>/dev/null || echo unknown)"
-
-    # Git for Windows always exports MSYSTEM (MINGW64, UCRT64, ...).
-    if [[ -n "${MSYSTEM:-}" ]]; then
-        C2_OS="gitbash"
-        return 0
-    fi
-
-    case "$kernel" in
-        Linux*)
-            if [[ -n "${WSL_DISTRO_NAME:-}" ]] ||
-                grep -qi microsoft /proc/version 2>/dev/null; then
-                C2_OS="wsl"
-            else
-                C2_OS="linux"
-            fi
-            ;;
-        Darwin*) C2_OS="macos" ;;
-        MINGW* | MSYS*) C2_OS="gitbash" ;;
-        CYGWIN*) C2_OS="cygwin" ;;
-        *) C2_OS="unknown" ;;
-    esac
-}
-
-# ------------------------------------------------------------------------------
 # c2_bootstrap
-#   What:    Initialises the application: platform, config, traps, colors,
+#   What:    Initialises the application: config, traps, colors,
 #            logger (in that order).
 #   Why:     Single start-up call for c2.sh and for tests.
 #   Args:    None.
 #   Returns: 0.
-#   Runs:    uname (via c2_detect_platform).
+#   Runs:    Nothing external.
 #   Danger:  Installs ERR/EXIT/INT/TERM traps in the calling shell.
 # ------------------------------------------------------------------------------
 c2_bootstrap() {
-    c2_detect_platform
     c2_load_settings
     c2_errors_init
     c2_colors_init
@@ -539,35 +499,16 @@ c2_is_dirty() {
 }
 
 # ------------------------------------------------------------------------------
-# c2_branch_exists / c2_remote_branch_exists / c2_tag_exists / c2_remote_exists
-#   What:    Existence checks for a local branch, remote-tracking branch,
-#            tag or remote.
-#   Args:    c2_branch_exists <name>
-#            c2_remote_branch_exists <remote> <name>
-#            c2_tag_exists <name>
-#            c2_remote_exists <remote>
+# c2_branch_exists
+#   What:    Checks whether a local branch exists.
+#   Args:    $1 - branch name
 #   Returns: 0 if it exists, 1 otherwise.
-#   Runs:    git show-ref --verify --quiet <full ref> | git remote get-url
+#   Runs:    git show-ref --verify --quiet refs/heads/<name>
 #   Danger:  None.
 # ------------------------------------------------------------------------------
 c2_branch_exists() {
     if [[ -z "${1:-}" ]]; then return 1; fi
     git show-ref --verify --quiet "refs/heads/$1" 2>/dev/null
-}
-
-c2_remote_branch_exists() {
-    if [[ -z "${1:-}" || -z "${2:-}" ]]; then return 1; fi
-    git show-ref --verify --quiet "refs/remotes/$1/$2" 2>/dev/null
-}
-
-c2_tag_exists() {
-    if [[ -z "${1:-}" ]]; then return 1; fi
-    git show-ref --verify --quiet "refs/tags/$1" 2>/dev/null
-}
-
-c2_remote_exists() {
-    if [[ -z "${1:-}" ]]; then return 1; fi
-    git remote get-url "$1" >/dev/null 2>&1
 }
 
 # ------------------------------------------------------------------------------
@@ -635,58 +576,4 @@ c2_operations_in_progress() {
 # ------------------------------------------------------------------------------
 c2_conflicted_files() {
     git diff --name-only --diff-filter=U 2>/dev/null || true
-}
-
-# ------------------------------------------------------------------------------
-# c2_is_protected_branch
-#   What:    Checks whether a branch is listed in PROTECTED_BRANCHES.
-#   Why:     Protected branches are never auto-deleted and get extra warnings
-#            for force pushes and history rewrites.
-#   Args:    $1 - branch name
-#   Returns: 0 if protected, 1 otherwise.
-#   Runs:    Nothing external.
-#   Danger:  None.
-# ------------------------------------------------------------------------------
-c2_is_protected_branch() {
-    local -a protected=()
-    local name
-    # read -a splits on whitespace without glob expansion.
-    read -r -a protected <<<"${PROTECTED_BRANCHES:-}"
-    for name in "${protected[@]+"${protected[@]}"}"; do
-        if [[ "$name" == "${1:-}" ]]; then return 0; fi
-    done
-    return 1
-}
-
-# ------------------------------------------------------------------------------
-# c2_default_base_branch
-#   What:    Determines the base branch for features, comparisons, cleanup
-#            and releases.
-#   Why:     Repositories differ (main, master, develop); guessing wrong
-#            silently would be worse than a clear fallback order.
-#   Args:    None.
-#   Returns: Prints a branch name; returns 0. Order:
-#              1. DEFAULT_BASE_BRANCH if it exists locally or on DEFAULT_REMOTE
-#              2. the remote's default branch (refs/remotes/<remote>/HEAD)
-#              3. DEFAULT_BASE_BRANCH as configured (even if missing)
-#   Runs:    git show-ref; git symbolic-ref refs/remotes/<remote>/HEAD
-#   Danger:  None.
-# ------------------------------------------------------------------------------
-c2_default_base_branch() {
-    local configured="${DEFAULT_BASE_BRANCH:-main}"
-    local remote="${DEFAULT_REMOTE:-origin}"
-    local remote_head
-
-    if c2_branch_exists "$configured" || c2_remote_branch_exists "$remote" "$configured"; then
-        printf '%s\n' "$configured"
-        return 0
-    fi
-
-    remote_head="$(git symbolic-ref --quiet --short "refs/remotes/$remote/HEAD" 2>/dev/null || true)"
-    if [[ -n "$remote_head" ]]; then
-        printf '%s\n' "${remote_head#"$remote"/}"
-        return 0
-    fi
-
-    printf '%s\n' "$configured"
 }

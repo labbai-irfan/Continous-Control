@@ -9,7 +9,6 @@ if [[ -n "${_C2_CLONE_REMOTE_LOADED:-}" ]]; then return 0; fi
 _C2_CLONE_REMOTE_LOADED=1
 
 C2_CLONE_REMOTE_BRANCH=""
-C2_CLONE_REMOTE_HEAD=""
 C2_CLONE_REMOTE_ERROR=""
 C2_CLONE_REMOTE_ERROR_TEXT=""
 C2_CLONE_REMOTE_PROBE_CACHED_URL=""
@@ -21,7 +20,6 @@ c2_clone_remote_reset_cache() {
     C2_CLONE_REMOTE_HEADS_CACHE_URL=""
     C2_CLONE_REMOTE_HEADS_LIST=""
     C2_CLONE_REMOTE_BRANCH=""
-    C2_CLONE_REMOTE_HEAD=""
     C2_CLONE_REMOTE_ERROR=""
     C2_CLONE_REMOTE_ERROR_TEXT=""
 }
@@ -90,7 +88,6 @@ _c2_clone_remote_classify_err() {
 _c2_clone_remote_apply_symref_output() {
     local out="${1:-}"
     C2_CLONE_REMOTE_BRANCH="$(awk '$1=="ref:" && $3=="HEAD" && sub(/^refs\/heads\//, "", $2) { print $2; exit }' <<<"$out")"
-    C2_CLONE_REMOTE_HEAD="$(awk '$1!="ref:" && $2=="HEAD" { print $1; exit }' <<<"$out")"
 }
 
 c2_clone_remote_probe() {
@@ -101,7 +98,6 @@ c2_clone_remote_probe() {
         return 0
     fi
     C2_CLONE_REMOTE_BRANCH=""
-    C2_CLONE_REMOTE_HEAD=""
     C2_CLONE_REMOTE_ERROR=""
     C2_CLONE_REMOTE_ERROR_TEXT=""
     c2_require_arg "URL" "$norm"
