@@ -25,7 +25,7 @@ c2 reflog [-n N] [ref]
 ```
 
 Every position `HEAD` (or a named branch) has been at — including commits that
-look lost, which is how you undo mistakes (see `c2 recover`, planned). `-n`
+look lost, which is how you undo mistakes (see [`c2 recover`](recovery.md)). `-n`
 limits the entries. Exit: 0, 2 (bad `-n`), 4 (no such ref), 8 (not a repo).
 
 ## c2 search

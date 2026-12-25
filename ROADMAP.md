@@ -1,19 +1,33 @@
 # C2: Roadmap
 
-## Implementation status (living)
+## Implementation status (2026-12-25)
 
-**Shipped in code today:** `lib/core/*`, `c2 clone` ([`lib/clone/`](lib/clone/) + [`lib/repository/clone.sh`](lib/repository/clone.sh)), `c2 init` ([`lib/init/init.sh`](lib/init/init.sh)), `c2 config` ([`lib/config/`](lib/config/)), `c2 git-config` ([`lib/git-config/`](lib/git-config/)), `c2 git-init` / `c2 repository init` ([`lib/repository/init.sh`](lib/repository/init.sh) + [`templates/gitignore/`](templates/gitignore/)), project helpers ([`lib/project/`](lib/project/)), detectors ([`lib/detectors/`](lib/detectors/)), staging (`stage`, `unstage`, `restore`, `diff`), `repository status`, `c2 save`, `c2 doctor` ([`lib/workflows/doctor.sh`](lib/workflows/doctor.sh) + the checks in [`lib/doctor/checks.sh`](lib/doctor/checks.sh), read-only first version, see [`docs/commands/doctor.md`](docs/commands/doctor.md)), router menus/help scoped to implemented commands.
+**Built:** 83 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
 
-**Skeleton only (help text, no `c2_*` handler):** most other `lib/*` groups listed in [`lib/core/router.sh`](lib/core/router.sh) — calling them exits with “not implemented yet.”
+**Not built (help text only):**
 
-**Specification / not synced to code:** [`BLUEPRINT.md`](BLUEPRINT.md), [`docs/clone-full-reference.md`](docs/clone-full-reference.md) — treat as design reference; verify against `lib/` before copying.
+- `c2 commits amend`
+- `c2 history bisect`, `c2 rebase interactive`
+- the `github` group: auth, repository, pull-request, issues, actions, releases (and so `c2 release --draft`)
+- the `lfs` group: install, track, status, sync
+- `c2 doctor` checks: Git identity, upstream, operation in progress, remote, LFS, hooks, fsck, size
+
+**Other open work:**
+
+- connect or remove the settings `AUTO_FETCH` and `SYNC_STRATEGY`, which nothing reads
+- CI: add ShellCheck, macOS and Windows
+- `LICENSE` still has its `<year> <copyright holders>` placeholder; there is no `CHANGELOG.md`
+
+**Design reference, not synced to code:** [`BLUEPRINT.md`](BLUEPRINT.md), [`docs/clone-full-reference.md`](docs/clone-full-reference.md). Check `lib/` before copying from them.
+
+The phases below are the original build guide. A ticked box is built, or covered by the test suite; an unticked one is not built or has not been checked.
 
 ---
 
 Where to start, what to build in which order, and how to know each phase is done.
 
 - **What** each file should do is in the comments inside that file.
-- **How** (exact commands, patterns, constants) is in `BLUEPRINT.txt`. Section numbers below refer to it.
+- **How** (exact commands, patterns, constants) is in `BLUEPRINT.md`. Section numbers below refer to it.
 
 ---
 
@@ -34,11 +48,11 @@ Why this order:
 
 **Goal:** a safe place to work and test.
 
-- [ ] `cd c2 && git init`. Commit the skeleton so you can always diff and roll back.
-- [ ] Fill in `.gitattributes` first. The patterns are listed in its comments. It keeps scripts on LF line endings, and Windows CRLF endings break Bash scripts.
+- [x] `cd c2 && git init`. Commit the skeleton so you can always diff and roll back.
+- [x] Fill in `.gitattributes` first. The patterns are listed in its comments. It keeps scripts on LF line endings, and Windows CRLF endings break Bash scripts.
 - [ ] Create a **throwaway playground repo** outside the project (for example `~/c2-playground`) for manual testing. Never test on real repos.
 - [ ] Optional: install ShellCheck (`scoop install shellcheck`, `brew install shellcheck` or `apt install shellcheck`).
-- [ ] Read `BLUEPRINT.txt` sections 1, 3 and 11 once, start to finish.
+- [ ] Read `BLUEPRINT.md` sections 1, 3 and 11 once, start to finish.
 
 **Done when:** the project is a git repo with a first commit, and the playground repo exists.
 
@@ -50,29 +64,29 @@ Why this order:
 
 | # | File | Status | Key functions |
 |---|------|--------|---------------|
-| 1 | `colors.sh` | already written | `c2_colors_init`, `C_*`, `C2_SYM_*` |
-| 2 | `logger.sh` | already written | `c2_info`, `c2_warn`, `c2_redact`, `c2_format_cmd` |
-| 3 | `errors.sh` | already written | exit codes, `c2_die`, traps, `c2_mktemp` |
-| 4 | `common.sh` | **start here** | version, paths, `c2_load_settings`, Git state helpers |
-| 5 | `ui.sh` | todo | `c2_section`, `c2_kv`, `c2_status`, `c2_menu`, `c2_prompt_required` |
-| 6 | `validation.sh` | todo | `c2_is_valid_branch_name`, `c2_require_repo`, ... |
-| 7 | `confirmation.sh` | todo | `c2_confirm`, `c2_confirm_destructive`, `c2_confirm_force` |
-| 8 | `command.sh`, `git.sh`, `github.sh` | todo | `c2_run`, `c2_capture` (command); `c2_git`, `c2_git_read` (git); `c2_gh_require` (github) |
+| 1 | `colors.sh` | done | `c2_colors_init`, `C_*`, `C2_SYM_*` |
+| 2 | `logger.sh` | done | `c2_info`, `c2_warn`, `c2_redact`, `c2_format_cmd` |
+| 3 | `errors.sh` | done | exit codes, `c2_die`, traps, `c2_mktemp` |
+| 4 | `common.sh` | done | version, paths, `c2_load_settings`, Git state helpers |
+| 5 | `ui.sh` | done | `c2_section`, `c2_kv`, `c2_status`, `c2_menu`, `c2_prompt_required` |
+| 6 | `validation.sh` | done | `c2_is_valid_branch_name`, `c2_require_repo`, ... |
+| 7 | `confirmation.sh` | done | `c2_confirm`, `c2_confirm_destructive`, `c2_confirm_force` |
+| 8 | `command.sh`, `git.sh`, `github.sh` | done | `c2_run`, `c2_capture` (command); `c2_git`, `c2_git_read` (git); `c2_gh_require` (github) |
 
 Reference: BLUEPRINT sections 2 (constants and config) and 3 (API).
 
 Tips:
-- Read the three finished files first. They show the comment style and the patterns to copy.
+- The finished files show the comment style and the patterns to copy.
 - In `common.sh`, begin with version and paths, then the sourcing order, then config, then the Git helpers.
 - Test each function by hand as you write it:
   `bash -c 'source lib/core/common.sh; c2_bootstrap; c2_is_valid_branch_name "a b" && echo ok || echo bad'`
 
 **Done when:**
-- [ ] `source lib/core/common.sh` works from any directory with no output.
-- [ ] Inside the playground, `c2_current_branch`, `c2_ahead_behind` and `c2_operation_in_progress` return correct values.
-- [ ] `DRY_RUN=true`: `c2_run touch x` prints `[dry-run] ...` and creates nothing.
-- [ ] `echo n | c2_confirm "ok?"` returns 1.
-- [ ] Outside a repo, `c2_require_repo` prints the full "requires a Git repository" message and exits 8.
+- [x] `source lib/core/common.sh` works from any directory with no output.
+- [x] Inside the playground, `c2_current_branch`, `c2_ahead_behind` and `c2_operation_in_progress` return correct values.
+- [x] `DRY_RUN=true`: `c2_run touch x` prints `[dry-run] ...` and creates nothing.
+- [x] `echo n | c2_confirm "ok?"` returns 1.
+- [x] Outside a repo, `c2_require_repo` prints the full "requires a Git repository" message and exits 8.
 
 ---
 
@@ -80,7 +94,7 @@ Tips:
 
 **Goal:** `./c2.sh <anything>` reaches the right module function.
 
-- [ ] `c2.sh`, in order:
+- [x] `c2.sh`, in order:
   1. Bash 4 check.
   2. `set -Eeuo pipefail`.
   3. Resolve the root directory, following symlinks.
@@ -90,14 +104,14 @@ Tips:
   7. `c2_dispatch`.
   8. `c2_help`, then `c2_group_help`.
   9. Interactive menu. Build this last, since it depends on everything above.
-- [ ] `bin/c2`: a small launcher.
+- [x] `bin/c2`: a small launcher.
 - [ ] `config/defaults.conf`: uncomment the settings once the config loader works.
 
 **Done when:**
-- [ ] `./c2.sh --version` prints `0.1.0`, and `--help` prints usage.
-- [ ] `./c2.sh nonsense` exits with code 2 and a clear message.
-- [ ] `bin/c2 --version` works from **another directory**.
-- [ ] `./c2.sh branch --help` lists the branch actions, even though the modules are still empty.
+- [x] `./c2.sh --version` prints `0.1.0`, and `--help` prints usage.
+- [x] `./c2.sh nonsense` exits with code 2 and a clear message.
+- [x] `bin/c2 --version` works from **another directory**.
+- [x] `./c2.sh branch --help` lists the branch actions, even though the modules are still empty.
 - [ ] `./c2.sh` with no arguments shows the numbered 20-group menu, and `0` exits.
 
 ---
@@ -106,16 +120,16 @@ Tips:
 
 **Goal:** prove the whole chain on commands that can't damage anything.
 
-- [x] `repository/status.sh` + the shared parser `lib/changes/files.sh`: `c2 status [--long|-s|--json]`, read-only, no network, see [`docs/commands/status.md`](docs/commands/status.md) (shipped; `tests/repository/test_status.sh` is written but has not been fully run yet)
-- [x] `repository/info.sh` + `lib/info/` (`collect.sh`, `render.sh`): `c2 info [--verbose] [--json]`, read-only, no network (shipped; automated tests are not written yet)
+- [x] `repository/status.sh` + the shared parser `lib/changes/files.sh`: `c2 status [--long|-s|--json]`, read-only, no network, see [`docs/commands/status.md`](docs/commands/status.md) (shipped; `tests/repository/test_status.sh`)
+- [x] `repository/info.sh` + `lib/info/` (`collect.sh`, `render.sh`): `c2 info [--verbose] [--json]`, read-only, no network (shipped; `tests/info/test_info.sh`)
 - [x] `lib/git-config/` (`show`, `get`, `set`, `unset`, `list`, `common`): `c2 git-config`, Git settings through `git config`, local write scope by default, global/system writes confirmed, secrets never printed (shipped; `tests/git-config/`). `c2 repository config` was removed; `c2 config` stays the `.c2/config` command
 - [x] `lib/doctor/` (`results.sh`, `checks.sh`): the check functions and result store, used by `c2 doctor` (shipped; the Git-identity, upstream, operation-state, remote, LFS, hooks, fsck and size checks from `BLUEPRINT.md` are not built yet)
-- [ ] `commits/history.sh`, `commits/show.sh`
-- [ ] `staging/diff.sh`
-- [ ] `branches/list.sh`, `branches/compare.sh`
-- [ ] `remotes/list.sh`
-- [ ] `stash/list.sh`, `tags/list.sh`, `worktree/list.sh`
-- [ ] `history/log.sh`, `history/reflog.sh`, `history/search.sh`
+- [x] `commits/history.sh`, `commits/show.sh`
+- [x] `staging/diff.sh`
+- [x] `branches/list.sh`, `branches/compare.sh`
+- [x] `remotes/list.sh`
+- [x] `stash/list.sh`, `tags/list.sh`, `worktree/list.sh`
+- [x] `history/log.sh`, `history/reflog.sh`, `history/search.sh`
 
 Pattern for every module:
 1. Library guard.
@@ -136,13 +150,14 @@ Start `tests/helpers.sh` and `tests/core/test_core.sh` now.
 
 **Goal:** the commands people use daily.
 
-- [ ] Staging: `stage.sh`, `unstage.sh`
-- [ ] Commits: `commit.sh`, then `amend.sh`
-- [ ] Branches: `create.sh`, `switch.sh`, `rename.sh`
-- [ ] Remotes: `add.sh`, `update.sh`, `health.sh`
-- [ ] Sync: `fetch.sh`, `pull.sh`, `push.sh` (the no-force path first)
-- [ ] Repository: `init.sh`, `clone.sh`, `config.sh`
-- [ ] Stash: `create.sh`, `apply.sh`, `pop.sh`
+- [x] Staging: `stage.sh`, `unstage.sh`
+- [x] Commits: `commit.sh`
+- [ ] Commits: `amend.sh`
+- [x] Branches: `create.sh`, `switch.sh`, `rename.sh`
+- [x] Remotes: `add.sh`, `update.sh`, `health.sh`
+- [x] Sync: `fetch.sh`, `pull.sh`, `push.sh` (the no-force path first)
+- [x] Repository: `init.sh`, `clone.sh` (`config.sh` became `c2 config` and `c2 git-config`)
+- [x] Stash: `create.sh`, `apply.sh`, `pop.sh`
 
 Tip: for sync testing, create a **local bare repo** as a fake origin:
 `git init --bare /tmp/origin.git && git remote add origin /tmp/origin.git`
@@ -150,7 +165,7 @@ Tip: for sync testing, create a **local bare repo** as a fake origin:
 **Done when:**
 - [ ] In the playground you can go through this loop using only this tool: create branch → stage → commit → push → pull.
 - [ ] Every command also works with `--dry-run`, and nothing changes.
-- [ ] Tests written: `tests/repository`, `tests/commits`, `tests/branches`, `tests/remotes`.
+- [x] Tests written: `tests/repository`, `tests/commits`, `tests/branches`, `tests/remotes`.
 
 ---
 
@@ -158,15 +173,16 @@ Tip: for sync testing, create a **local bare repo** as a fake origin:
 
 **Goal:** the dangerous commands, each protected by the right confirmation level.
 
-- [ ] Branches: `delete.sh`, `cleanup.sh`
-- [ ] Remotes: `remove.sh`
-- [ ] Staging: `restore.sh`
-- [ ] Stash: `cleanup.sh`
-- [ ] Sync: `push.sh --force` (force-with-lease plus `c2_confirm_force`), then the sync workflow (`workflows/sync.sh`, see Phase on workflows)
-- [ ] Merge: `merge.sh`, `conflicts.sh`, `continue.sh`, `abort.sh`
-- [ ] Rebase: `rebase.sh`, `interactive.sh`, `continue.sh`, `skip.sh`, `abort.sh`
-- [ ] Recovery: `recover.sh`, `reset.sh`, `revert.sh`, `cherry-pick.sh`
-- [ ] Tags: `create.sh`, `delete.sh`, `push.sh`
+- [x] Branches: `delete.sh`, `cleanup.sh`
+- [x] Remotes: `remove.sh`
+- [x] Staging: `restore.sh`
+- [x] Stash: `cleanup.sh`
+- [x] Sync: `push.sh --force` (force-with-lease plus `c2_confirm_force`), then the sync workflow (`workflows/sync.sh`, see Phase on workflows)
+- [x] Merge: `merge.sh`, `conflicts.sh`, `continue.sh`, `abort.sh`
+- [ ] Rebase: `interactive.sh`
+- [x] Rebase: `rebase.sh`, `continue.sh`, `skip.sh`, `abort.sh`
+- [x] Recovery: `recover.sh`, `reset.sh`, `revert.sh`, `cherry-pick.sh`
+- [x] Tags: `create.sh`, `delete.sh`, `push.sh`
 - [ ] History: `bisect.sh`
 
 For every command, test all three answers to the confirmation:
@@ -178,9 +194,9 @@ To make a conflict on purpose: edit the same line on two branches, then merge th
 
 **Done when:**
 - [ ] No destructive command can run without a confirmation (or `--yes`).
-- [ ] `reset --hard` prints a recovery command before running.
-- [ ] A merge conflict shows the conflicted files and the next steps.
-- [ ] Tests written: `tests/sync`, `tests/merge`, `tests/rebase`, `tests/recovery`.
+- [x] `reset --hard` prints a recovery command before running.
+- [x] A merge conflict shows the conflicted files and the next steps.
+- [x] Tests written: `tests/sync`, `tests/merge`, `tests/rebase`, `tests/recovery`.
 
 ---
 
@@ -188,10 +204,10 @@ To make a conflict on purpose: edit the same line on two branches, then merge th
 
 **Goal:** the less common groups. They're independent, so build them in any order.
 
-- [ ] Worktree: `create.sh`, `remove.sh`, `prune.sh`
-- [ ] Submodules: `init.sh`, `update.sh`, `sync.sh`, `status.sh`
+- [x] Worktree: `create.sh`, `remove.sh`, `prune.sh`
+- [x] Submodules: `init.sh`, `update.sh`, `sync.sh`, `status.sh`
 - [ ] LFS: `install.sh`, `track.sh`, `status.sh`, `sync.sh` (check that `git-lfs` exists first)
-- [ ] Maintenance: `fsck.sh`, `repository-size.sh`, `gc.sh`, `prune.sh`
+- [x] Maintenance: `fsck.sh`, `repository-size.sh`, `gc.sh`, `prune.sh`
 
 **Done when:** each command runs in the playground and fails politely when its dependency is missing.
 
@@ -201,16 +217,16 @@ To make a conflict on purpose: edit the same line on two branches, then merge th
 
 **Goal:** the protective features.
 
-- [ ] Fill in the `templates/gitignore/*.gitignore` files (BLUEPRINT section 9), then connect `init --gitignore`.
-- [ ] Write the hook templates `pre-commit`, `commit-msg` and `pre-push` (BLUEPRINT section 8). Use POSIX `sh` only.
-- [ ] `hooks/install.sh`, `status.sh`, `manage.sh`
-- [ ] `security/sensitive-files.sh`, then `secrets.sh`, then `security-check.sh` (BLUEPRINT section 7)
+- [x] Fill in the `templates/gitignore/*.gitignore` files (BLUEPRINT section 9), then connect `init --gitignore`.
+- [x] Write the hook templates `pre-commit`, `commit-msg` and `pre-push` (BLUEPRINT section 8). Use POSIX `sh` only.
+- [x] `hooks/install.sh`, `status.sh`, `manage.sh`
+- [x] `security/sensitive-files.sh`, then `secrets.sh`, then `security-check.sh` (BLUEPRINT section 7)
 
 Test by committing a fake `.env` and a fake `AKIA...` key in the playground and checking they get caught.
 
 **Done when:**
-- [ ] Hooks block a fake secret, and `--no-verify` bypasses them.
-- [ ] `security security-check` exits 4 when it finds something, 0 when clean, and never prints the secret text.
+- [x] Hooks block a fake secret, and `--no-verify` bypasses them.
+- [x] `security security-check` exits 4 when it finds something, 0 when clean, and never prints the secret text.
 
 ---
 
@@ -218,7 +234,7 @@ Test by committing a fake `.env` and a fake `AKIA...` key in the playground and 
 
 **Goal:** `gh`-based features. They must degrade gracefully when `gh` is missing.
 
-- [ ] `c2_gh_require` in `lib/core/github.sh`. Make sure it's finished and tested first.
+- [x] `c2_gh_require` in `lib/core/github.sh`. Make sure it's finished and tested first.
 - [ ] `github/auth.sh` → `repository.sh` → `pull-request.sh` → `issues.sh` → `actions.sh` → `releases.sh`
 
 Use a **throwaway private GitHub repo** for manual testing.
@@ -237,16 +253,16 @@ Use a **throwaway private GitHub repo** for manual testing.
 
 Build them in this order:
 1. [x] `doctor.sh`: reuses the `lib/doctor/` checks and `lib/project/health.sh`. Read-only; automatic repair is deliberately not included and would be a separate, explicit command.
-2. [ ] `feature.sh`: branch-name normalizing plus create.
-3. [ ] `save.sh`: stage → commit → push.
-4. [ ] `sync.sh`: the sync workflow, built on `c2_sync_fetch`, `c2_sync_pull` and `c2_sync_push` (there is no `sync/sync.sh`; `c2 sync` is routed here).
-5. [ ] `cleanup.sh`: branch cleanup, worktree prune and gc.
-6. [ ] `release.sh`: the most steps, so do it last.
+2. [x] `feature.sh`: branch-name normalizing plus create.
+3. [x] `save.sh`: stage → commit (pushing is `c2 sync` or `c2 push`).
+4. [x] `sync.sh`: the sync workflow, built on `c2_sync_fetch`, `c2_sync_pull` and `c2_sync_push` (there is no `sync/sync.sh`; `c2 sync` is routed here).
+5. [x] `cleanup.sh`: branch cleanup, worktree prune and gc.
+6. [x] `release.sh`: the most steps, so do it last.
 
 **Done when:**
-- [ ] Each workflow runs start to finish in the playground.
-- [ ] `--dry-run workflow cleanup` changes nothing. To confirm, compare `git for-each-ref` output before and after.
-- [ ] `workflow release` never pushes or publishes without asking.
+- [x] Each workflow runs start to finish in the playground.
+- [x] `--dry-run workflow cleanup` changes nothing. To confirm, compare `git for-each-ref` output before and after.
+- [x] `workflow release` never pushes or publishes without asking.
 
 ---
 
@@ -254,10 +270,10 @@ Build them in this order:
 
 **Goal:** docs that match the real commands. Write them **from the finished code**, not from memory.
 
-- [ ] `docs/commands.md` (the largest). For each command: Purpose, Syntax, Arguments, Examples, Danger level, Dependencies.
-- [ ] `docs/workflows.md`, `docs/configuration.md`, `docs/installation.md`, `docs/troubleshooting.md`
-- [ ] `docs/README.md` (the index)
-- [ ] Root `README.md`. The outline and the example list are in its comments.
+- [x] `docs/commands.md` (the largest). For each command: Purpose, Syntax, Arguments, Examples, Danger level, Dependencies.
+- [x] `docs/workflows.md`, `docs/configuration.md`, `docs/installation.md`, `docs/troubleshooting.md`
+- [x] `docs/README.md` (the index)
+- [x] Root `README.md`. The outline and the example list are in its comments.
 - [ ] `LICENSE`: fill in the year and copyright holder.
 
 **Done when:** you have run every example in the README and docs, and each one works.
@@ -268,11 +284,11 @@ Build them in this order:
 
 Run this checklist at the end:
 
-- [ ] `for f in $(find . -name '*.sh') bin/c2; do bash -n "$f"; done` shows no errors.
+- [x] `for f in $(find . -name '*.sh') bin/c2; do bash -n "$f"; done` shows no errors.
 - [ ] `shellcheck` is clean on all scripts, if you installed it.
-- [ ] `bash tests/run-tests.sh` passes every test.
+- [x] `bash tests/run-tests.sh` passes every test.
 - [ ] `--help`, `--version` and the interactive menu (enter a group, run an action, go back, exit) all work.
-- [ ] It works when called from another directory, through `bin/`, and through a symlink.
+- [x] It works when called from another directory, through `bin/`, and through a symlink.
 - [ ] The dry-run and confirmation behaviour is correct.
 - [ ] No secrets or machine-specific paths: `grep -rnE "ghp_|AKIA|/Users/|C:\\\\" .` finds only the documented patterns.
 - [ ] It works on Git Bash (your machine) and, if possible, on Linux or WSL.
@@ -293,17 +309,17 @@ Run this checklist at the end:
 
 ## Progress at a glance
 
-| Phase | Area | Files | Status |
-|------:|------|------:|--------|
-| 0 | Setup | – | ☐ |
-| 1 | Core | 8 (3 done) | ◐ |
-| 2 | Entry, router, launcher | 3 | ☐ |
-| 3 | Read-only slice | 15 | ☐ |
-| 4 | Everyday changes | 19 | ☐ |
-| 5 | Destructive and history | 23 | ☐ |
-| 6 | Advanced Git | 15 | ☐ |
-| 7 | Hooks, security, templates | 6 + 9 templates | ☐ |
-| 8 | GitHub | 6 | ☐ |
-| 9 | Workflows | 6 | ☐ |
-| 10 | Documentation | 8 | ☐ |
-| 11 | Final validation | – | ☐ |
+| Phase | Area | Status |
+|------:|------|--------|
+| 0 | Setup | Done |
+| 1 | Core | Done |
+| 2 | Entry, router, launcher | Done |
+| 3 | Read-only slice | Done |
+| 4 | Everyday changes | Done except `commits amend` |
+| 5 | Destructive and history | Done except `rebase interactive` and `history bisect` |
+| 6 | Advanced Git | Done except LFS |
+| 7 | Hooks, security, templates | Done |
+| 8 | GitHub | Not started (only the `gh` wrapper in `lib/core/github.sh`) |
+| 9 | Workflows | Done except GitHub releases |
+| 10 | Documentation | Done except `LICENSE` and a changelog |
+| 11 | Final validation | Open: ShellCheck, macOS, Windows, interactive menus |

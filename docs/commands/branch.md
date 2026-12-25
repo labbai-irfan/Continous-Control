@@ -108,7 +108,7 @@ Exit: 0 (cleaned, or nothing to clean), 2 (bad args), 4 (base not found), 7
 
 ## Tests
 
-`tests/branches/test_branches.sh` — 37 assertions across all six actions: list
+`tests/branches/test_branches.sh` covers every action: list
 (incl. the bare-group default); create/`--no-switch`/existing/invalid-name/
 dry-run; switch/missing→5/no-name-no-terminal→2; compare + unknown→4; rename +
 duplicate→4; delete decline→7, merged delete, current→8, missing→4, unmerged→8,

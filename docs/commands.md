@@ -1,6 +1,6 @@
 # C2 commands
 
-Only the commands that ship today are listed. Other router entries are planned and say so when run.
+Only commands that work today are listed. Not built yet: `c2 commits amend`, `c2 history bisect`, `c2 rebase interactive`, and the `github` and `lfs` groups; they say so when run.
 `c2 help` lists every group; `c2 <command> --help` shows the full help of one command.
 
 ## Global options
@@ -38,7 +38,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 commit [-m MSG] [-a]` | Commit what is staged (`-a` stages tracked and new files first). Needs a message (prompt, or `-m` without a terminal); nothing staged exits 8; `--dry-run` commits nothing | [commit.md](commands/commit.md), the one commit implementation, used by `c2 save` |
 | `c2 save [-m MSG]` | Initialize if needed, stage, commit (through `c2 commit`) | [save.md](commands/save.md), also `c2 workflow save` |
 | `c2 doctor [--verbose] [--json]` | Check that C2 and the project are healthy | [doctor.md](commands/doctor.md), read-only, also `c2 workflow doctor` |
-| `c2 run [NAME]` | Run a user-defined workflow (a file of C2 commands); no NAME lists them | [run.md](commands/run.md), read-only operations only in v1 |
+| `c2 run [NAME]` | Run a user-defined workflow (a file of C2 commands); no NAME lists them | [run.md](commands/run.md), changes are confirmed once; destructive and network steps are refused |
 | `c2 fetch [remote] [--all] [--prune] [--tags]` | Download remote commits/branches (updates remote-tracking refs; no working-tree change) | [fetch.md](commands/fetch.md), asks before the network; `c2 --yes fetch` in CI |
 | `c2 pull [remote] [branch] [--rebase\|--merge\|--ff-only]` | Bring remote commits into the current branch (fast-forward by default) | [pull.md](commands/pull.md), asks before the network; stops on divergence/conflict with guidance |
 | `c2 push [remote] [branch] [-u] [--force] [--tags]` | Publish local commits (no force by default; `--force` = force-with-lease, confirmed) | [push.md](commands/push.md), refuses without upstream; rejected push guides to pull first |
@@ -47,7 +47,7 @@ Put them before the command: `c2 -y clone ...`
 | `c2 switch [name]` | Switch to another branch (menu if no name) | alias of `c2 branch switch`, see [branch.md](commands/branch.md) |
 | `c2 feature [name] [--base B] [--no-switch]` | Start a feature branch from the base (normalized name) | [workflows.md](workflows.md#c2-feature), also `c2 workflow feature`; reuses `c2 branch create` |
 | `c2 release [version] [--draft]` | Tag a release on a clean tree and optionally publish it | [workflows.md](workflows.md#c2-release), also `c2 workflow release`; reuses `c2 tag create`/`push` |
-| `c2 workflow cleanup [--base B]` | Prune remotes, delete merged branches, run maintenance | [workflows.md](workflows.md#c2-cleanup); reuses `c2 fetch --prune`/`c2 branch cleanup` |
+| `c2 workflow cleanup [--base B]` | Prune remotes, delete merged branches, run maintenance | [workflows.md](workflows.md#c2-workflow-cleanup); reuses `c2 fetch --prune`/`c2 branch cleanup` |
 | `c2 remote [list\|add\|remove\|update\|health]` | Manage remotes (remove/update confirmed; credentials hidden; health is a read-only reachability check) | [remote.md](commands/remote.md); bare `c2 remote` lists |
 | `c2 tag [list\|create\|delete\|push]` | Mark releases with tags (annotated by default; delete confirmed; push asks before the network) | [tag.md](commands/tag.md); bare `c2 tag` lists |
 | `c2 stash [create\|list\|apply\|pop\|cleanup]` | Set uncommitted work aside and bring it back (cleanup confirmed; `save`/`push` alias `create`) | [stash.md](commands/stash.md); bare `c2 stash` lists |
@@ -88,7 +88,7 @@ Put them before the command: `c2 -y clone ...`
 
 ## Commands that need `.c2/config`
 
-`c2 save` and `c2 doctor` (and, when implemented, `sync`) initialize the project automatically when `.c2/config` is missing, then continue. Invalid, unsupported or unreadable files are never overwritten: `save` stops with an error, while `doctor` runs and reports the problem. Everything else works with Git only.
+`c2 save` and `c2 doctor` initialize the project automatically when `.c2/config` is missing, then continue. Invalid, unsupported or unreadable files are never overwritten: `save` stops with an error, while `doctor` runs and reports the problem. Everything else works with Git only.
 
 ## Exit codes
 

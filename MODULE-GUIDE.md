@@ -330,7 +330,9 @@ c2_staging_stage() {
 
 ---
 
-## 8. Testing a module before `c2.sh` exists
+## 8. Testing a module before it is on the router list
+
+The router refuses an action until it is in `C2_IMPLEMENTED_ACTIONS` (`lib/core/router.sh`). Until then, call the function directly.
 
 Make a playground repo once:
 
@@ -344,7 +346,7 @@ Save this helper in `~/.bashrc` (adjust the path if you rename the folder):
 
 ```bash
 c2try() {   # usage: c2try <group> <action> [args...]
-    local root="/path/to/git-automation"
+    local root="$HOME/c2"
     bash -c 'set -Eeuo pipefail
              source "$0/lib/core/common.sh"; c2_bootstrap
              c2_load_module "$1" "$2"
@@ -363,7 +365,7 @@ c2try staging stage --nonsense      # should print a usage error (exit 2)
 echo $?                             # check the exit code
 ```
 
-Once `c2.sh` exists, these become `c2 stage`, `c2 stage a.txt`, `c2 --dry-run stage`.
+Once the action is on the list, these become `c2 stage`, `c2 stage a.txt`, `c2 --dry-run stage`.
 
 ---
 

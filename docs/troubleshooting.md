@@ -95,4 +95,4 @@ c2 init --yes --redetect
 
 ## A command says "not implemented yet"
 
-Only the commands listed in [commands.md](commands.md) ship today. The rest of the router is planned.
+Only the commands listed in [commands.md](commands.md) work today. `c2 help <group>` marks the others "(not built yet)".

@@ -1,15 +1,16 @@
 # Workflows
 
-A workflow is a guided, multi-step command. Two workflows ship today: **`c2 save`** and **`c2 doctor`**.
-The others are planned and say so when run (`Command not implemented yet`).
+A workflow is a guided, multi-step command. Six are built in, and you can
+[define your own](#user-defined-workflows-c2-run).
 
-| Workflow | Status |
-|----------|--------|
-| `save` | Shipped |
-| `doctor` | Shipped, read-only: see [commands/doctor.md](commands/doctor.md) |
-| `sync` | Shipped |
-| `feature` | Shipped |
-| `release`, `cleanup` | Planned |
+| Workflow | What it does |
+|----------|--------------|
+| [`c2 save`](#c2-save) | Initialize if needed, stage, commit |
+| [`c2 doctor`](#c2-doctor) | Health check of C2 and the project |
+| [`c2 sync`](#c2-sync) | Pull, then push |
+| [`c2 feature`](#c2-feature) | Start a feature branch from the base |
+| [`c2 release`](#c2-release) | Tag a release and optionally publish the tag |
+| [`c2 workflow cleanup`](#c2-workflow-cleanup) | Prune remotes, delete merged branches, run maintenance |
 
 ## The workflow contract
 
@@ -31,7 +32,7 @@ reference that satisfies them:
 | Recovery guidance | On stopping, print the next command the user should run |
 
 **The reuse rule.** A workflow calls operation functions — `c2_staging_stage`,
-`c2_commits_commit`, and (when they exist) fetch/pull/push — and never shells
+`c2_commits_commit`, `c2_sync_pull`, `c2_sync_push` — and never shells
 out to `git` or re-implements an operation. This keeps validation, safety and
 error handling in one place. It is enforced for commit by
 `tests/commits/test_commits.sh` (`test_one_commit_implementation`), which fails
@@ -43,10 +44,6 @@ grows a fallback.
 the mode to grant permission for a dangerous step (that always stays with the
 confirmation helpers, which look at `--yes`). See
 [preferences.md](commands/preferences.md).
-
-Planned workflows (`sync`, `feature`, `release`, `cleanup`) are **not** built;
-each stays a reserved name until its operations exist and its contract above is
-filled in. `sync` in particular waits on real `fetch` / `pull` / `push`.
 
 ## `c2 save`
 
@@ -150,20 +147,21 @@ with its patch bumped, `v0.1.0` if none — prompted on a terminal, required
 explicitly otherwise); run `RELEASE_CHECK_COMMAND` if configured; create an
 annotated tag via `c2 tag create`; then offer to publish it via `c2 tag push`.
 
-`RELEASE_CHECK_COMMAND` is shown and **confirmed before it runs**, because it can
-be set in a project's `.c2/config` (arbitrary shell). A non-zero check blocks the
+`RELEASE_CHECK_COMMAND` is shown and **confirmed before it runs**, because it is an
+arbitrary shell command. It comes from [your C2 settings](configuration.md),
+never from a project's `.c2/config`. A non-zero check blocks the
 release before anything is tagged. Publishing asks first; nothing is pushed
 without a yes (or `--yes`).
 
-The GitHub-release step is intentionally not built yet (the `github` group is a
-skeleton), so `--draft` is accepted but has no effect for now.
+Creating a GitHub release is not built yet (nor is the rest of the `github`
+group), so `--draft` is accepted but has no effect for now.
 
 Exit codes: 0; 2 (no version and no terminal); 4 (invalid/duplicate version, or
 a failed check); 5 (publish failed — the tag still exists locally); 7 (declined
 the check); 8 (not a repo, no commits, a dirty tree, or an operation in
 progress). Tests: `tests/workflows/test_release_cleanup.sh`.
 
-## `c2 cleanup`
+## `c2 workflow cleanup`
 
 ```bash
 c2 workflow cleanup [--base B]
@@ -186,13 +184,10 @@ in progress). Tests: `tests/workflows/test_release_cleanup.sh`.
 Beyond the built-in workflows, you can define your own: a file of C2 commands
 run in order, in `.c2/workflows/<name>` (project) or
 `${XDG_CONFIG_HOME:-$HOME/.config}/c2/workflows/<name>` (global). See
-[commands/run.md](commands/run.md). The v1 engine is **sequential and read-only**
-(`status`, `info`, `diff`, `doctor`): it validates every step before running
+[commands/run.md](commands/run.md). Steps run in order. Read-only steps
+(`status`, `info`, `diff`, `doctor`, `log`, `reflog`, `search`) always run; steps
+that change the repository (`stage`, `unstage`, `commit`, `save`) are confirmed
+once for the whole workflow; destructive and network steps are refused. C2 validates every step before running
 any, stops at the first failure with resume guidance, and `--dry-run` prints the
 plan without running it. There is no scripting language and no `eval`; each step
 is dispatched as a normal `c2` command, so it can only do what you could by hand.
-
-## Shipped workflows
-
-`save`, `doctor`, `sync`, `feature`, `release`, `cleanup`, plus the user-defined
-`run` engine — all documented above. No built-in workflow remains unimplemented.

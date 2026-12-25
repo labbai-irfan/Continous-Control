@@ -59,7 +59,7 @@ c2_hooks_install() {
     c2_require_repo
     c2_is_true "${HOOKS_ENABLED:-true}" ||
         c2_die "$E_USAGE" "Hooks are disabled (HOOKS_ENABLED=false)." \
-            "" "Enable them in .c2/config or your C2 settings, then try again."
+            "" "Set HOOKS_ENABLED=true in ${XDG_CONFIG_HOME:-~/.config}/c2/config (or unset C2_HOOKS_ENABLED), then try again."
 
     local tmpl_dir="$C2_ROOT/templates/hooks"
     local hooksdir=""

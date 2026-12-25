@@ -7,7 +7,7 @@
 #   1. require a clean working tree and at least one commit;
 #   2. decide the version (argument, or a suggested bump prompted on a TTY);
 #   3. run RELEASE_CHECK_COMMAND if configured — shown and CONFIRMED first,
-#      because it may come from a project .c2/config (arbitrary shell);
+#      because it is an arbitrary shell command;
 #   4. create an annotated tag via c2_tags_create;
 #   5. optionally publish it via c2_tags_push.
 # The GitHub release step is intentionally not built yet (the github group is a
@@ -98,8 +98,8 @@ c2_workflows_release() {
     c2_kv "Commit" "$(git rev-parse --short HEAD 2>/dev/null || true)"
     [[ "$draft" == true ]] && c2_warn "GitHub releases are not built in this version; --draft has no effect yet."
 
-    # Optional configured check — shown and confirmed because it may run shell
-    # defined in a project's .c2/config.
+    # Optional configured check — shown and confirmed because it is an arbitrary
+    # shell command (from the user's C2 settings, never the project's .c2/config).
     if [[ -n "${RELEASE_CHECK_COMMAND:-}" ]]; then
         c2_section "Release check"
         c2_kv "Command" "$RELEASE_CHECK_COMMAND"

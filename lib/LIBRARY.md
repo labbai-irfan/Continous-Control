@@ -120,7 +120,7 @@ Prefixes: `c2_init_*`, `c2_config_*`, `c2_git_config_*`, `c2_project_*`, `c2_clo
 
 ### Shipped router commands
 
-`c2 init`, `c2 config` (`show`, `get`, `set`, `validate`), `c2 git-config` (`show`, `get`, `set`, `unset`, `list`), `c2 clone`, `c2 git-init`, `c2 status`, `c2 info`, `c2 stage`, `c2 unstage`, `c2 restore`, `c2 diff` — other router entries are stubs until implemented.
+The router table `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](core/router.sh) decides what runs, and `c2 help` is built from it. User-facing list: [`docs/commands.md`](../docs/commands.md).
 
 Project initialization: [`lib/init/init.sh`](init/init.sh). Stored configuration: [`lib/config/`](config/README.md). Git `git init`: [`lib/repository/init.sh`](repository/init.sh).
 

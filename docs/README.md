@@ -10,7 +10,8 @@
 | [commands/doctor.md](commands/doctor.md) | `c2 doctor`: checks, results, exit codes, JSON, read-only guarantee |
 | [commands/status.md](commands/status.md) | `c2 status`: counts, output modes, conflicts, upstream, JSON schema, exit codes, read-only guarantee |
 | [commands/info.md](commands/info.md) | `c2 info`: repository identity, remotes (redaction), counts, JSON schema, exit codes |
-| [workflows.md](workflows.md) | `c2 save` step by step, and the planned workflows |
+| [commands/](commands/) | One page per command or group; [commands.md](commands.md) links to each |
+| [workflows.md](workflows.md) | The built-in workflows (save, doctor, sync, feature, release, cleanup) and your own (`c2 run`) |
 | [configuration.md](configuration.md) | Install-wide settings versus project configuration |
 | [troubleshooting.md](troubleshooting.md) | Common messages and what to do |
 | [clone-full-reference.md](clone-full-reference.md) | How `c2 clone` works, step by step |

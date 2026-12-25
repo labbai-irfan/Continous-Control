@@ -1,11 +1,15 @@
 # C2 implementation roadmap
 
+> **Historical log** of how the commands were built. For what is still open see
+> [ROADMAP.md](../../../ROADMAP.md). All suites named here have since been run and
+> pass.
+
 Follows [AUDIT.md](AUDIT.md). Do not start a phase until the previous one's definition of done is met. Do not move files. Do not add a terminal UI framework.
 
 ## Order of work
 
 1. ✅ Done — `c2 commit` is the only commit path and `c2 save` calls it.
-2. ✅ Done — `c2 status` passes except two Windows-only odd-name cases (control-character filenames cannot exist on NTFS; green on the Linux CI); `c2 info` and `c2 save` tests exist. See the notes under Phases 1–2.
+2. ✅ Done — `c2 status` passes; `c2 info` and `c2 save` tests exist. See the notes under Phases 1–2.
 3. ✅ Done — `c2 fetch` (`lib/sync/fetch.sh`, allow-listed): shows the remote and
    command, authorizes before the network (confirm, or `--yes`; no terminal and
    no `--yes` exits 2 without contacting the remote), `--dry-run` fetches nothing,
@@ -116,14 +120,13 @@ calling `c2_git commit`; it now finishes via `git merge --continue`
     and that authorization is passed to each step so none re-prompts. Destructive or
     network ops (restore/reset/push/merge/rebase/…) are still refused; all steps are
     validated before any run. No quoting means a commit message must be a single
-    token. Tests updated: `tests/workflows/test_run.sh` (pending a run).
+    token. Tests updated: `tests/workflows/test_run.sh`.
 
 17. ✅ Done — the read-only `commits` actions: show + history
     (`lib/commits/{show,history}.sh`, allow-listed; `c2 show` shortcut). show
     prints a commit's details/`--stat` (default HEAD); commits history is a short
     one-line log (the dated view stays `c2 log`). Both via `c2_git_read --no-pager`.
-    Tests: `tests/commits/test_commits_readonly.sh` (pending a run; direct smoke
-    passed). `commits amend` stays a skeleton: it rewrites the last commit via
+    Tests: `tests/commits/test_commits_readonly.sh`. `commits amend` stays a skeleton: it rewrites the last commit via
     `git commit --amend`, which must route through `lib/commits/commit.sh` to keep
     that file the only `git commit` path, and that change needs the commits +
     enforcement suites run to verify.
@@ -134,7 +137,7 @@ calling `c2_git commit`; it now finishes via `git merge --continue`
     folder (validates path/branch, Git enforces one-checkout-per-branch);
     remove is confirmed and refuses a dirty worktree unless `--force` (typed
     "yes"); prune previews and confirms, removing only stale records. Tests:
-    `tests/worktree/test_worktree.sh` (pending a run; direct smoke passed).
+    `tests/worktree/test_worktree.sh`.
 
 19. ✅ Done — the `maintenance` group: gc, fsck, prune, repository-size
     (`lib/maintenance/*.sh`, allow-listed; alias `c2 maint`; bare runs
@@ -142,8 +145,7 @@ calling `c2_git commit`; it now finishes via `git merge --continue`
     count-objects plus the largest blobs in history via a SIGPIPE-safe pipeline);
     plain gc is safe and unprompted, `--aggressive`/`--prune-now` confirm; prune
     confirms and keeps reflog-reachable objects, `--reflog` requires typed "yes".
-    Tests: `tests/maintenance/test_maintenance.sh` (pending a run; direct smoke
-    passed).
+    Tests: `tests/maintenance/test_maintenance.sh`.
 
 20. ✅ Done — the `hooks` group: status, install, manage
     (`lib/hooks/*.sh`, allow-listed; alias `c2 hook`; bare runs status). status is
@@ -151,8 +153,7 @@ calling `c2_git commit`; it now finishes via `git merge --continue`
     `managed-by: c2` marker), updates a c2-managed hook in place, backs up a
     different existing hook after confirmation, and refuses when HOOKS_ENABLED=false;
     manage enable/disable (rename to/from .disabled), show (print), remove (confirmed,
-    keeps a backup). Tests: `tests/hooks/test_hooks.sh` (pending a run; direct smoke
-    passed).
+    keeps a backup). Tests: `tests/hooks/test_hooks.sh`.
 
 21. ✅ Done — the `security` group: secrets, sensitive-files, security-check
     (`lib/security/*.sh`, allow-listed; bare `c2 security` runs security-check).
@@ -168,8 +169,7 @@ calling `c2_git commit`; it now finishes via `git merge --continue`
     workflows/cleanup.sh and release.sh, so one check's c2_die does not stop the
     rest), plus two checks that are not their own commands: large tracked files
     (LARGE_FILE_THRESHOLD_MB) and sensitive filenames anywhere in history.
-    Tests: `tests/security/test_security.sh` (pending a run; direct smoke of all
-    paths, including "secret never printed," passed).
+    Tests: `tests/security/test_security.sh`.
 
 22. ✅ Done — the `submodules` group: status, init, sync, update
     (`lib/submodules/*.sh`, allow-listed; alias `c2 submodules`; bare runs
@@ -183,7 +183,7 @@ calling `c2_git commit`; it now finishes via `git merge --continue`
     bare repo's default HEAD not matching the pushed branch, and git's
     file-protocol hardening needing `protocol.file.allow=always` for `update
     --remote`'s fetch — both environment/test fixes, not handler bugs. Tests:
-    `tests/submodules/test_submodules.sh` (pending a run; direct smoke passed).
+    `tests/submodules/test_submodules.sh`.
 
 Later, not scheduled: the remaining skeleton groups (lfs,
 github, `history bisect`, `rebase interactive`,
@@ -221,11 +221,8 @@ is allow-listed; `c2 save` calls it with no `git commit` fallback; tests in
 
 Shipped: `tests/info/test_info.sh` and `tests/commits/test_commits.sh` added;
 the status JSON/subdir failures are fixed. A full `bash tests/run-tests.sh`
-finishes; on Linux CI every suite is green. On local Windows/NTFS,
-`test_status.sh` reports exactly two failures — `odd names: short output…` and
-`odd names: untracked count matches` — because filenames containing a tab or
-newline cannot be created on NTFS (documented in that file's header). That is an
-environment limitation, not a code defect.
+finishes. The two "odd names" failures in `test_status.sh`, first put down to
+NTFS, were a mistake in the test and are fixed.
 
 **Objective.** Know which shipped commands are actually green.
 

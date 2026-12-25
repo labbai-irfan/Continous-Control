@@ -1,5 +1,9 @@
 # C2 architecture audit — bucket list
 
+> **Historical.** Written when 18 actions were built; most items below are done
+> since. For the current state see [ROADMAP.md](../../../ROADMAP.md) and
+> [CHECKLIST.md](../../../CHECKLIST.md).
+
 Code-verified snapshot of the repository as it exists. Verified against the
 code itself (router allow-list, handler functions, test files, renderers), not
 against the other docs. Read-only report; it changes no command behavior. The

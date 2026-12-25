@@ -9,7 +9,7 @@ C2 is a Bash program. There is nothing to compile.
 | Bash **4.2 or newer** | Older Bash stops with a clear message |
 | Git **2.23 or newer** | `c2 unstage` and `c2 restore` use `git restore`, which first appeared in 2.23. `git init -b` (2.28) is used when available, with a fallback for older versions |
 | `awk`, `sed`, `grep`, `sort`, `mktemp` | Present on every normal Linux, macOS and Git Bash install |
-| `gh` (GitHub CLI), `git-lfs` | Optional, for the GitHub and LFS commands when they ship |
+| `gh` (GitHub CLI), `git-lfs` | Optional. The GitHub and LFS commands are not built yet; `c2 doctor` reports whether `gh` is available |
 
 ## Install
 

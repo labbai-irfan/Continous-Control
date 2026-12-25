@@ -12,6 +12,7 @@ if [[ -n "${_C2_ROUTER_LOADED:-}" ]]; then return 0; fi
 _C2_ROUTER_LOADED=1
 
 declare -gA C2_SHORTCUT=()
+declare -ga C2_SHORTCUT_ORDER=() # the same words, in the order help shows them
 declare -gA C2_GROUP_ALIAS=()
 declare -gA C2_ACTION_ALIAS=()
 declare -gA C2_GROUP_DEFAULT=()
@@ -104,11 +105,14 @@ c2_router_init() {
     C2_ACTION_DESC[repository/status]="Working tree status"
     C2_ACTION_DESC[repository/info]="What this repository is: location, revision, remotes, counts"
     C2_ACTION_DESC[staging/stage]="Prepare changes for commit"
+    C2_ACTION_DESC[staging/unstage]="Remove files from the next commit (edits are kept)"
+    C2_ACTION_DESC[staging/restore]="Discard uncommitted changes (previewed and confirmed)"
     C2_ACTION_DESC[staging/diff]="View changes"
     C2_ACTION_DESC[commits/commit]="Save prepared changes"
     C2_ACTION_DESC[commits/show]="Show a commit's details and changes (read-only)"
     C2_ACTION_DESC[commits/history]="Short one-line commit history (read-only)"
-    C2_ACTION_DESC[workflows/sync]="Fetch, pull, and push in one flow"
+    C2_ACTION_DESC[workflows/save]="Initialize if needed, stage and commit"
+    C2_ACTION_DESC[workflows/sync]="Pull, then push, in one flow"
     C2_ACTION_DESC[sync/fetch]="Download remote commits and branches (no working-tree change)"
     C2_ACTION_DESC[sync/pull]="Bring remote commits into the current branch (fast-forward by default)"
     C2_ACTION_DESC[sync/push]="Publish local commits (no force by default; force needs confirmation)"
@@ -256,6 +260,7 @@ c2_router_init() {
         w="${pair%%:*}"
         rest="${pair#*:}"
         C2_SHORTCUT[$w]="$rest"
+        C2_SHORTCUT_ORDER+=("$w")
     done
 
     local impl="" key=""
@@ -308,8 +313,26 @@ c2_router_group_menu_label() {
     esac
 }
 
+# Prints the shortcuts that work, wrapped and indented. Built from the routing
+# tables, so help cannot drift from what is really implemented.
+c2_router_implemented_shortcuts() {
+    local w="" group="" action="" line=" "
+    c2_router_init
+    for w in "${C2_SHORTCUT_ORDER[@]}"; do
+        read -r group action <<<"${C2_SHORTCUT[$w]}"
+        c2_router_action_implemented "$group" "$action" || continue
+        if ((${#line} + ${#w} + 1 > 76)); then
+            printf '%s\n' "$line"
+            line=" "
+        fi
+        line+=" $w"
+    done
+    printf '%s\n' "$line"
+}
+
 c2_router_implemented_shortcuts_help() {
-    printf '%s\n' "Implemented shortcuts: init, config, git-config, save, doctor, git-init, clone, status, info, stage, unstage, restore, diff, commit"
+    printf 'Shortcuts that work now:\n%s\n' "$(c2_router_implemented_shortcuts)"
+    printf 'All groups and actions: c2 help, c2 help <group>\n'
 }
 
 c2_router_action_implemented() {
@@ -459,8 +482,7 @@ c2_router_dispatch() {
     fi
     if ! declare -F "$fn" >/dev/null 2>&1; then
         c2_die "$E_GENERAL" "Command not implemented yet: c2 $group $action" \
-            "" "This command is planned but not shipped in this C2 version." \
-            "Implemented now: c2 init, c2 config, c2 git-config, c2 preferences, c2 save, c2 doctor, c2 run, c2 sync, c2 feature, c2 fetch, c2 pull, c2 push, c2 branch, c2 switch, c2 remote, c2 tag, c2 stash, c2 release, c2 log, c2 reflog, c2 search, c2 merge, c2 recover, c2 reset, c2 revert, c2 cherry-pick, c2 rebase, c2 show, c2 clone, c2 git-init, c2 status, c2 info, c2 stage, c2 unstage, c2 restore, c2 diff, c2 commit"
+            "" "$(c2_router_implemented_shortcuts_help)"
     fi
     "$fn" "$@"
 }
@@ -487,6 +509,9 @@ c2_router_group_help() {
     for a in ${C2_GROUP_ACTIONS[$group]:-}; do
         key="${group}/${a}"
         desc="${C2_ACTION_DESC[$key]:-}"
+        if ! c2_router_action_implemented "$group" "$a"; then
+            desc="${desc:+$desc }(not built yet)"
+        fi
         if [[ -n "$desc" ]]; then
             printf '  %-22s %s\n' "$a" "$desc"
         else
@@ -507,14 +532,13 @@ Global options:
   -q, --quiet      Errors only
   -n, --dry-run    Print commands, do not run
   -y, --yes        Assume yes to confirmations
+  --interactive    Force menus and prompts for this run
+  --direct         No menus or prompts for this run (same as --no-interactive)
   --no-color       Disable color
 
 Built-in:
   menu             Interactive menu (same as bare `c2` on a TTY)
   help [group]     List groups or actions in a group
-
-Implemented shortcuts: init, config, git-config, save, doctor, git-init, clone, status, info, stage, unstage, restore, diff, commit
-(Other shortcuts are planned — use c2 help <group> for the full roadmap.)
 
 Examples:
   c2 init
@@ -523,11 +547,14 @@ Examples:
   c2 clone
   c2 git-init my-app --gitignore nodejs
   c2 stage --all
-  c2 repository status
-  c2 info
-  c2 help staging
+  c2 save -m "WIP: login form"
+  c2 branch create my-feature
+  c2 sync
+  c2 help staging                 (actions in one group)
 USAGE
-    printf '\n%sGroups (implemented actions marked with *):%s\n' "$C_BOLD" "$C_RESET"
+    printf '\nShortcuts (c2 <name>):\n'
+    c2_router_implemented_shortcuts
+    printf '\n%sGroups (* = available, others are not built yet):%s\n' "$C_BOLD" "$C_RESET"
     local g="" a="" mark=""
     for g in init config git-config preferences repository staging commits branches remotes sync merge rebase stash history recovery tags worktree submodules lfs hooks security maintenance github workflows; do
         mark=""
