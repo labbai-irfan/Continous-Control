@@ -2,6 +2,8 @@
 
 | Page | What it covers |
 |------|----------------|
+| [complete-guide.md](complete-guide.md) | Every command explained in plain words, from the first day to the rare ones |
+| [testing-guide.md](testing-guide.md) | Try every feature yourself: the command, what to press and what should happen |
 | [installation.md](installation.md) | Requirements, install, per-platform notes, uninstall |
 | [commands.md](commands.md) | Every shipped command, global options, exit codes |
 | [commands/init.md](commands/init.md) | `c2 init`: detect the project and write `.c2/config` |
