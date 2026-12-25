@@ -1,101 +1,137 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# C2 — commits group
-# File: lib/commits/amend.sh
+# C2 — commits group | c2 amend
+# Router: c2 amend = c2 commits amend  ->  c2_commits_amend
 #
-# USER COMMAND
-#   c2 commits amend  (see --help for flags)
+#   c2 amend [-m MSG] [--no-edit]
 #
-# PLAIN ENGLISH
-#   Create and inspect saved snapshots (commits). Command: amend.
+# Replaces the last commit: new message and/or the staged changes added to it.
+# Git itself is called by _c2_commits_git in commit.sh, which stays the only file
+# that runs `git commit`.
 #
-# GROUP CONTEXT
-#   Create and inspect saved snapshots (commits).
+# Rewrites history, so it always asks. When a remote-tracking branch already
+# contains the commit, "yes" must be typed. The undo command is printed.
 #
-# ROUTER CONTRACT
-#   Function: c2_commits_amend "$@"
-#   Help:     c2_commits_amend_help
-#   Loaded by: c2_load_module commits amend
-#
-# DEPENDENCIES
-#   Git; lib/core/*; support libraries per lib/LIBRARY.md when needed.
-#
-# DANGER
-#   See BLUEPRINT.md section 5 (danger level).
-#
-# FULL FLOW (implement in c2_commits_amend)
-#   1. Parse flags and positional args (-- ends option parsing; paths after).
-#   2. c2_require_repo (+ c2_require_branch / c2_require_no_operation as needed).
-#   3. If nothing to do -> c2_info and return 0.
-#   4. CLI args present -> run without menus; else interactive guide if TTY.
-#   5. Use c2_git / c2_git_try for mutations; c2_git_read for output.
-#   6. Destructive steps -> c2_confirm / c2_confirm_destructive / c2_confirm_force.
-#   7. Print plain-language summary and suggested next command.
-#   Details: BLUEPRINT.md section 5 — commits / amend.
-#
-# INTERACTIVE UX (recommended for non-coders)
-#   - Default: c2 sync / c2 workflow sync for "stay up to date".
-#   - Advanced: fetch, pull, push separately (this module).
-#   - Use c2_menu; multi-pick: lib/core/picker.sh; domain lists: see lib/LIBRARY.md (e.g. changes/files.sh).
-#
-# EDGE CASES
-#   - Non-TTY without args: E_USAGE with hints (--yes, paths, --all).
-#   - --dry-run: c2_git prints [dry-run], no changes.
-#   - Merge/rebase in progress: c2_require_no_operation.
-#   - No upstream: suggest c2 push --set-upstream or c2 workflow save.
-#
-# IMPLEMENTATION STATUS
-#   PLANNED, NOT IMPLEMENTED. Only the help text exists; this action is not on
-#   the router allow-list, so c2 refuses to run it until it is built.
-#
-# RELATED COMMANDS
-#   c2 --help commits   |   c2 workflow sync   |   c2 status
-#
-# MANUAL TESTS
-#   Playground repo; c2 --dry-run commits
-#   See tests/commits/ when available.
+# Exit codes: 0 amended (or dry-run); 2 usage (no -m/--no-edit without a
+# terminal, bad message); 5 Git or a hook refused; 7 cancelled; 8 not a
+# repository, no commits, detached HEAD, operation in progress, nothing to change.
 # ==============================================================================
-#
-# Implementation notes:
-#   - Library guard below — never execute this file directly.
-#   - Use only lib/core helpers (MODULE-GUIDE.md).
-#
-# ------------------------------------------------------------------------------
-# c2_commits_amend
-#   See FULL FLOW in the header above.
-# ------------------------------------------------------------------------------
-#
-# ------------------------------------------------------------------------------
-# c2_commits_amend_help
-#   Router calls this for -h / --help.
-# ------------------------------------------------------------------------------
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     echo "ERROR: ${BASH_SOURCE[0]} is a library and must be sourced, not executed." >&2
     exit 2
 fi
 
-# ==============================================================================
-# HELP  (shown by: c2 ... --help)
-# ==============================================================================
+c2_load_module commits commit
 
 c2_commits_amend_help() {
     cat <<'HELP'
 Usage:
-  c2 amend [-m MSG] [--no-edit]
+  c2 amend [-m MSG | --no-edit]
 
 Change the last commit: its message and/or add the currently staged changes.
 
 Options:
-  -m, --message MSG  New commit message
+  -m, --message MSG  New commit message (replaces the whole old message)
   --no-edit          Keep the current message
   -h, --help         Show this help
+
+Staged changes are always included, also with -m. Without an option C2 asks for
+the message; press Enter to keep the current one. Without a terminal, pass -m or
+--no-edit, and --yes (before the command) to confirm.
 
 Examples:
   c2 amend -m "Better message"
   c2 amend --no-edit            # add staged changes to the last commit
+  c2 --dry-run amend --no-edit
 
 Warnings:
   Rewrites history. If the commit is already pushed you must type "yes",
   and you will need "c2 push --force" afterwards.
 HELP
+}
+
+c2_commits_amend() {
+    local msg="" have_msg=false no_edit=false
+
+    while (($# > 0)); do
+        case "$1" in
+            -h | --help) c2_commits_amend_help; return 0 ;;
+            -m | --message)
+                (($# >= 2)) || c2_die "$E_USAGE" "Missing value for $1" "Run: c2 amend --help"
+                msg="$2"
+                have_msg=true
+                shift 2
+                ;;
+            --no-edit) no_edit=true; shift ;;
+            -*) c2_die_unknown_option "$1" "c2 amend --help" ;;
+            *) c2_die "$E_USAGE" "Unexpected argument: $1" "Run: c2 amend --help" ;;
+        esac
+    done
+    if [[ "$have_msg" == true && "$no_edit" == true ]]; then
+        c2_die "$E_USAGE" "Use either -m or --no-edit, not both." "Run: c2 amend --help"
+    fi
+
+    c2_require_repo
+    c2_has_commits || c2_die "$E_REPO_STATE" "There is no commit to amend yet." \
+        "" "Make the first one:  c2 commit -m \"message\""
+    c2_require_no_operation
+    c2_require_branch
+
+    local old="" old_short="" subject="" staged=false
+    old="$(git rev-parse HEAD)"
+    old_short="$(git rev-parse --short HEAD)"
+    subject="$(git log -1 --format=%s)"
+    if _c2_commits_has_staged; then staged=true; fi
+
+    c2_section "Amend last commit"
+    c2_kv "Commit" "$old_short  $subject"
+
+    if [[ "$have_msg" == false && "$no_edit" == false ]]; then
+        c2_interaction_may_prompt || c2_die "$E_USAGE" "Say what to do with the commit message." \
+            "" "New message:     c2 amend -m \"message\"" \
+            "Keep the message:  c2 amend --no-edit"
+        # An empty answer keeps the whole message, body included.
+        c2_prompt msg "New message (Enter keeps the current one)" "" ||
+            c2_cancelled "No answer; nothing was changed."
+        if [[ -n "${msg//[[:space:]]/}" ]]; then have_msg=true; fi
+    fi
+
+    if [[ "$have_msg" == true ]]; then
+        _c2_commits_check_message "$msg" "c2 amend -m \"message\""
+        c2_kv "New message" "${msg%%$'\n'*}"
+        if [[ -n "$(git log -1 --format=%b)" ]]; then
+            c2_warn "The current message has more than one paragraph; all of it is replaced."
+        fi
+    elif [[ "$staged" == false ]]; then
+        c2_die "$E_REPO_STATE" "Nothing is staged and the message stays the same, so there is nothing to amend." \
+            "" "Stage changes first:  c2 stage" \
+            "Or change the message:  c2 amend -m \"message\""
+    fi
+    if [[ "$staged" == true ]]; then
+        c2_kv "Adding" "these staged changes:"
+        git --no-pager diff --cached --stat
+    fi
+
+    local -a gargs=(--amend)
+    if [[ "$have_msg" == true ]]; then gargs+=(-m "$msg"); else gargs+=(--no-edit); fi
+
+    local pushed=""
+    pushed="$(git for-each-ref --contains "$old" --format='%(refname:short)' refs/remotes)"
+    pushed="${pushed%%$'\n'*}"
+    if [[ -n "$pushed" ]]; then
+        c2_confirm_force \
+            "This commit is already on $pushed. Amending replaces it, so people who have it will get a diverged branch, and you will need: c2 push --force" \
+            "$(c2_format_cmd git commit "${gargs[@]}")" "yes"
+    else
+        c2_confirm_or_cancel "Replace commit $old_short?" "Y"
+    fi
+
+    _c2_commits_git "${gargs[@]}"
+    if c2_is_dry_run; then return 0; fi
+
+    c2_success "Amended: $old_short is now $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
+    c2_info "Undo (keeps your files as they are):  git reset --soft $old_short"
+    if [[ -n "$pushed" ]]; then
+        c2_info "Update the remote when ready:  c2 push --force"
+    fi
 }

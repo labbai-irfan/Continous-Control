@@ -23,7 +23,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 - [x] Changed-file engine `lib/changes/files.sh` (one `git status` parse; `c2_changes_count_staged`)
 - [x] CI `.github/workflows/tests.yml` (on push/PR: ShellCheck, and the suite on Linux; macOS and Windows run too but do not block yet)
 
-## 2. Shipped commands (43) — all routed, allow-listed, handler present
+## 2. Shipped commands — all routed, allow-listed, handler present
 
 | Command | Interface | Handler | Tests | Doc page |
 |---------|-----------|---------|:-----:|:--------:|
@@ -40,6 +40,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 | `c2 restore [paths] [opts]` | discard (destructive) | `lib/staging/restore.sh` | [x] | [x] |
 | `c2 diff [--staged\|--stat] [REF]` | view changes | `lib/staging/diff.sh` | [x] | [x] |
 | `c2 commit [-m\|-a]` | commit staged | `lib/commits/commit.sh` | [x] | [x] |
+| `c2 amend [-m\|--no-edit]` | change the last commit (confirmed; typed yes if pushed) | `lib/commits/amend.sh` | [x] | [x] |
 | `c2 save [-m]` | init→stage→commit | `lib/workflows/save.sh` | [x] | [x] |
 | `c2 doctor [--verbose\|--json]` | health check (read-only) | `lib/workflows/doctor.sh` | [x] | [x] |
 | `c2 run [NAME]` | run a user workflow | `lib/workflows/run.sh` | [x] | [x] |
@@ -67,7 +68,7 @@ macOS, Windows, and the interactive menus. Refresh with `bash tests/run-tests.sh
 
 ¹ clone is documented via `lib/clone/README.md` + the overview table.
 
-Allow-list total: **83 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
+Allow-list total: **84 actions**. Global flags: `-h -V -v -q -n -y --interactive --direct/--no-interactive --no-color`.
 
 ## 3. Interaction system (Auto / Interactive / Direct)
 
@@ -124,7 +125,7 @@ Allow-list total: **83 actions**. Global flags: `-h -V -v -q -n -y --interactive
 - [x] `hooks` group done (status/install/manage; marker-tracked, backups); the three templates perform real checks
 - [x] `security` group done (secrets/sensitive-files/security-check; heuristic, read-only, nothing uploaded)
 - [x] `submodules` group done (status/init/sync/update; update asks before network)
-- [ ] Still skeleton: lfs, github, `history bisect`, `rebase interactive`, and `commits amend` (needs routing through commit.sh to keep the one-commit rule)
+- [ ] Still skeleton: lfs, github, `history bisect`, `rebase interactive`
 - [ ] Remaining doctor checks: identity, upstream, operation-state, remote, LFS, hooks, fsck, size
 
 ---

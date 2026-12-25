@@ -3,8 +3,8 @@
 # C2 — commits group | c2 commit
 # Router: c2 commit → c2_commits_commit
 #
-# The ONE commit implementation. `c2 save` calls c2_commits_commit; nothing else
-# runs `git commit`.
+# The ONE commit implementation. `c2 save` calls c2_commits_commit and `c2 amend`
+# uses the helpers below; no other file runs `git commit`.
 #
 #   c2 commit [-m MSG] [--all]
 #
@@ -58,6 +58,33 @@ _c2_commits_has_staged() {
         ! git diff --cached --quiet 2>/dev/null
     else
         [[ -n "$(git ls-files --cached 2>/dev/null)" ]]
+    fi
+}
+
+# _c2_commits_check_message MSG USAGE: stop (exit 2) on an empty message, or on a
+# non-conventional one when CONVENTIONAL_COMMITS=true.
+_c2_commits_check_message() {
+    local msg="$1" usage="$2"
+    if [[ -z "${msg//[[:space:]]/}" ]]; then
+        c2_die "$E_USAGE" "The commit message is empty." "Use: $usage"
+    fi
+    if c2_is_true "${CONVENTIONAL_COMMITS:-false}" &&
+        [[ ! "$msg" =~ ^[a-z]+(\([^\)]+\))?!?:\ .+ ]]; then
+        c2_die "$E_USAGE" "The commit message does not follow Conventional Commits." \
+            "" "Expected: type(scope): text   for example: fix(auth): handle expired tokens" \
+            "(CONVENTIONAL_COMMITS=true is set.)"
+    fi
+}
+
+# _c2_commits_git ARGS...: the only `git commit` call in C2. Stops (exit 5) when
+# Git or a hook refuses.
+_c2_commits_git() {
+    local rc=0
+    c2_git_try commit "$@" || rc=$?
+    if ((rc != 0)); then
+        c2_die "$E_GIT" "Git did not create the commit (exit $rc)." \
+            "" "A hook may have rejected it, or Git reported an error above." \
+            "Nothing was committed. Your staged changes are unchanged."
     fi
 }
 
@@ -118,25 +145,12 @@ c2_commits_commit() {
             c2_die "$E_USAGE" "Commit message required." "Use: c2 commit -m \"message\""
         fi
     fi
-    if [[ -z "${msg//[[:space:]]/}" ]]; then
-        c2_die "$E_USAGE" "The commit message is empty." "Use: c2 commit -m \"message\""
-    fi
-    if c2_is_true "${CONVENTIONAL_COMMITS:-false}" &&
-        [[ ! "$msg" =~ ^[a-z]+(\([^\)]+\))?!?:\ .+ ]]; then
-        c2_die "$E_USAGE" "The commit message does not follow Conventional Commits." \
-            "" "Expected: type(scope): text   for example: fix(auth): handle expired tokens" \
-            "(CONVENTIONAL_COMMITS=true is set.)"
-    fi
+    _c2_commits_check_message "$msg" "c2 commit -m \"message\""
 
-    local before="" after="" rc=0
+    local before="" after=""
     before="$(git rev-parse -q --verify HEAD 2>/dev/null || true)"
 
-    c2_git_try commit -m "$msg" || rc=$?
-    if ((rc != 0)); then
-        c2_die "$E_GIT" "Git did not create the commit (exit $rc)." \
-            "" "A hook may have rejected it, or Git reported an error above." \
-            "Nothing was committed. Your staged changes are unchanged."
-    fi
+    _c2_commits_git -m "$msg"
 
     if c2_is_dry_run; then
         return 0

@@ -2,11 +2,10 @@
 
 ## Implementation status (2026-12-25)
 
-**Built:** 83 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
+**Built:** 84 of 96 routed actions, listed in [`docs/commands.md`](docs/commands.md). `C2_IMPLEMENTED_ACTIONS` in [`lib/core/router.sh`](lib/core/router.sh) is the authority.
 
 **Not built (help text only):**
 
-- `c2 commits amend`
 - `c2 history bisect`, `c2 rebase interactive`
 - the `github` group: auth, repository, pull-request, issues, actions, releases (and so `c2 release --draft`)
 - the `lfs` group: install, track, status, sync
@@ -151,7 +150,7 @@ Start `tests/helpers.sh` and `tests/core/test_core.sh` now.
 
 - [x] Staging: `stage.sh`, `unstage.sh`
 - [x] Commits: `commit.sh`
-- [ ] Commits: `amend.sh`
+- [x] Commits: `amend.sh`
 - [x] Branches: `create.sh`, `switch.sh`, `rename.sh`
 - [x] Remotes: `add.sh`, `update.sh`, `health.sh`
 - [x] Sync: `fetch.sh`, `pull.sh`, `push.sh` (the no-force path first)
@@ -314,7 +313,7 @@ Run this checklist at the end:
 | 1 | Core | Done |
 | 2 | Entry, router, launcher | Done |
 | 3 | Read-only slice | Done |
-| 4 | Everyday changes | Done except `commits amend` |
+| 4 | Everyday changes | Done |
 | 5 | Destructive and history | Done except `rebase interactive` and `history bisect` |
 | 6 | Advanced Git | Done except LFS |
 | 7 | Hooks, security, templates | Done |

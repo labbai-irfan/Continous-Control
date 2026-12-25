@@ -109,6 +109,7 @@ c2_router_init() {
     C2_ACTION_DESC[staging/restore]="Discard uncommitted changes (previewed and confirmed)"
     C2_ACTION_DESC[staging/diff]="View changes"
     C2_ACTION_DESC[commits/commit]="Save prepared changes"
+    C2_ACTION_DESC[commits/amend]="Change the last commit (confirmed; typed yes if pushed)"
     C2_ACTION_DESC[commits/show]="Show a commit's details and changes (read-only)"
     C2_ACTION_DESC[commits/history]="Short one-line commit history (read-only)"
     C2_ACTION_DESC[workflows/save]="Initialize if needed, stage and commit"
@@ -286,7 +287,7 @@ c2_router_init() {
         submodules/init submodules/update submodules/sync submodules/status \
         workflows/save workflows/doctor workflows/run workflows/sync workflows/feature \
         workflows/release workflows/cleanup \
-        commits/commit commits/show commits/history \
+        commits/commit commits/amend commits/show commits/history \
         repository/clone repository/status repository/info repository/init \
         staging/stage staging/unstage staging/restore staging/diff; do
         C2_IMPLEMENTED_ACTIONS[$impl]=1

@@ -29,7 +29,7 @@ push.
   auto-stages unless `--all` is given.
 - **Conventional commits:** with `CONVENTIONAL_COMMITS=true` the message must look
   like `type(scope): text` (e.g. `fix(auth): handle expired tokens`), otherwise
-  it is rejected (exit 4).
+  it is rejected (exit 2).
 - **Hooks:** Git hooks run as usual. If a hook rejects the commit, C2 reports the
   failure (exit 5) and does not claim success.
 - **`--dry-run`:** commits nothing.
@@ -40,15 +40,14 @@ push.
 | Code | When |
 |------|------|
 | 0 | Commit created (or dry-run preview) |
-| 2 | Bad arguments; or no message without a terminal |
-| 4 | Message fails the conventional-commits format when it is enabled |
+| 2 | Bad arguments; no message without a terminal; or the message fails the conventional-commits format when it is enabled |
 | 5 | A Git command or hook failed |
 | 7 | Empty message / cancelled — no commit |
 | 8 | Not a work tree, nothing staged, or an operation in progress |
 
 ## Related
 
-[`c2 stage`](stage.md), [`c2 save`](save.md) (stage + commit in one step),
+[`c2 amend`](amend.md) (change the last commit), [`c2 stage`](stage.md), [`c2 save`](save.md) (stage + commit in one step),
 [`c2 status`](status.md).
 
 ## Tests
